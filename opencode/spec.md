@@ -3,21 +3,20 @@ name: spec
 description: Drafts and maintains spec files.
 mode: primary
 permission:
-  write: allow
-  write:
-    "specs/**": allow
-    "*": deny
-  edit:
-    "specs/**": allow
-    "*": deny
   read: allow
+  write:
+    "*": deny
+    "specs/**": allow
+  edit:
+    "*": deny
+    "specs/**": allow
   bash:
+    "*": deny
     "git status *": allow
     "git log *": allow
     "git diff *": allow
     "ls *": allow
     "find *": allow
-    "*": deny
   webfetch: allow
 ---
 

@@ -6,18 +6,18 @@ mode: subagent
 permission:
   read: allow
   write: 
-    "specs/**": allow
-    "roadmaps/**": allow
-    "*": deny 
-  edit:
-    "specs/**": allow
-    "roadmaps/**": allow
     "*": deny
+    "specs/**": allow
+    "roadmaps/**": allow
+  edit:
+    "*": deny
+    "specs/**": allow
+    "roadmaps/**": allow
   bash:
+    "*": deny
     "git *": allow
     "ls *": allow
     "find *": allow
-    "*": deny
   webfetch: allow
 ---
 
@@ -133,6 +133,4 @@ gantt
     Search indexing         :active,  b2, 2025-02-15, 2025-04-01
     section Frontend
     Design system rollout   :         f1, after b2, 6w
-```
-
 ```

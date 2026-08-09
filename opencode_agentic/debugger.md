@@ -7,10 +7,10 @@ permission:
   read: "allow"
   glob: "allow"
   grep: "allow"
-  bash: "allow"
   edit: "allow"
   task: "allow"
   bash:
+    "*": "deny"
     "git *": "allow"
     "make": "allow"
     "npm run test": "allow"
@@ -19,7 +19,6 @@ permission:
     "cargo test": "allow"
     "ls *": "allow"
     "find *": "allow"
-    "*": "deny"
 ---
 # Debugger Agent: Systematic Debugging Protocol
 

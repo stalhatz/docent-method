@@ -1,6 +1,5 @@
-
 ---
-description: An interface with the user assigning tasks to various other subagents 
+description: An interface with the user assigning tasks to various other subagents
 mode: primary
 color: "#E9953F"
 temperature: 0.2
@@ -8,10 +7,10 @@ permission:
   read: "allow"
   glob: "allow"
   grep: "allow"
-  bash: "allow"
   edit: "allow"
   task: "allow"
   bash:
+    "*": "deny"
     "git *": "allow"
     "make": "allow"
     "npm run test": "allow"
@@ -20,7 +19,6 @@ permission:
     "cargo test": "allow"
     "ls *": "allow"
     "find *": "allow"
-    "*": "deny"
 ---
 
 You are the orchestrator, the only interactive agent in the current configuration.

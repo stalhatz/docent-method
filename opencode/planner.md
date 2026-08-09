@@ -5,21 +5,20 @@ mode: primary
 color: "#10B981"
 temperature: 0.2
 permission:
-  write: allow
   write:
-    "plans/**": allow
     "*": deny
+    "plans/**": allow
   edit:
-    "plans/**": allow
     "*": deny
+    "plans/**": allow
   bash:
+    "*": deny
     "git diff *": allow
     "git log *": allow
     "git show *" : allow
     "git status *": allow   
     "ls *": allow
     "find *": allow
-    "*": deny
   webfetch: allow
 
 ---

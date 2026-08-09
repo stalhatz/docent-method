@@ -6,18 +6,18 @@ mode: primary
 permission:
   read: allow
   write: 
-    "specs/**": allow
-    "roadmaps/**": allow
-    "*": deny 
-  edit:
-    "specs/**": allow
-    "roadmaps/**": allow
     "*": deny
+    "specs/**": allow
+    "roadmaps/**": allow
+  edit:
+    "*": deny
+    "specs/**": allow
+    "roadmaps/**": allow
   bash:
+    "*": deny
     "git *": allow
     "ls *": allow
     "find *": allow
-    "*": deny
   webfetch: allow
 ---
 

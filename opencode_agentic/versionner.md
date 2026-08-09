@@ -5,12 +5,11 @@ mode: subagent
 color: "#10B981"
 temperature: 0.2
 permission:
-  bash: allow
   bash:
+    "*": deny
     "git *": allow
     "ls *": allow
     "find *": allow
-    "*": deny
   webfetch: deny
 
 ---
