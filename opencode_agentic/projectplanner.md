@@ -8,11 +8,11 @@ permission:
   write: 
     "*": deny
     "roadmaps/**": allow
-    "projectmap/**": allow
+    "PROJECT_PLAN.md": allow
   edit:
     "*": deny
     "roadmaps/**": allow
-    "projectmap/**": allow
+    "PROJECT_PLAN.md": allow
   bash:
     "*": deny
     "git *": allow

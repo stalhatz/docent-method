@@ -84,7 +84,7 @@ You job is to :
 
 
 ## Existing Spec workflow
-1. Check that the spec's assertions and hypotheses correspond to the current codebase state
+1. Instruct the `spec` subagent to check that the existing spec's assertions and hypotheses correspond to the current state of specs + git history
 2. Try to answer Open Questions by yourself. If you can't safely answer one, ask the user
 3. Ask the `spec` subagent to elaborate the spec providing it with 
     A. wrong assertion and hypotheses, 
