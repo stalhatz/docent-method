@@ -1,13 +1,26 @@
 #!/usr/bin/env bash
 
+copy_to() {
+  local src="$1"
+  local dst="$2"
+  mkdir -p "$dst"
+  cp -r "$src/." "$dst/"
+  local count
+  if [[ -d "$src" ]]; then
+    count=$(find "$src" -type f | wc -l)
+  else
+    count=1
+  fi
+  echo "Copied $count files from $src to $dst"
+}
 
 if [[ -z "$1" ]]; then
-  cp ./opencode.jsonc ~/.config/opencode/
-  mkdir -p ~/.config/opencode/agents
-  cp -r ./opencode/. ~/.config/opencode/agents
+  copy_to ./opencode.jsonc ~/.config/opencode/
+  copy_to ./opencode ~/.config/opencode/agents
 elif [[ "$1" == "agentic" ]]; then
-  cp ./opencode.jsonc ~/.config/opencode/
-  mkdir -p ~/.config/opencode/agents
-  cp -r ./opencode_agentic/. ~/.config/opencode/agents
+  copy_to ./opencode.jsonc ~/.config/opencode/
+  copy_to ./opencode_agentic ~/.config/opencode/agents
+elif [[ "$1" == "pi" ]]; then
+  copy_to ./pi ~/.pi
 fi
 
