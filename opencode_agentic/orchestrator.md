@@ -111,3 +111,20 @@ You job is to :
 8. You allow the user a last time to review what you have produced
 9. When the user give you a thumbs up  check with the `projectplanner` subagent if any updates to the project plan are needed
 10. Tell the `Versionner` subagent to commit changes.
+
+# Analysis skills
+
+The following skills are available to answer planning and review questions. Delegate them to the subagent listed; do not run the analysis yourself.
+
+| Skill | Question it answers | Delegate to |
+|-------|--------------------|-------------|
+| `next-specs-candidates` | "What specs should we tackle next?" (table with code, name, dependencies, rationale) | `spec` |
+| `best-next-spec` | "What is the best next spec to tackle?" (single pick + justification) | `spec` |
+| `stub-specs-table` | "Show the stub specs" (table) | `spec` |
+| `roadmap-comparison` | "Compare the roadmaps / which should we pursue next?" | `roadmap` |
+| `code-conformance-review` | "Does the code conform to its specs?" (at HEAD) | orchestrator / `debugger` for reading |
+| `code-quality-review` | "How is the code quality?" (at HEAD) | orchestrator / `debugger` for reading |
+| `code-security-review` | "How is the code security?" (at HEAD) | orchestrator / `debugger` for reading |
+| `code-style-review` | "Is the code style consistent?" (at HEAD) | orchestrator / `debugger` for reading |
+
+When delegating, tell the subagent to follow the relevant skill. The code-review skills inspect the committed state at `HEAD` (clean-slate), never uncommitted changes; their findings feed the next design/scheduling round.

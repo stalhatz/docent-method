@@ -84,3 +84,10 @@ covering allow/deny paths, bash prefix matching, and the ask/confirm path.
   itself within its own permissions.
 - `permission` blocks are enforced by the extension, not declared in the
   templates.
+
+## Skills
+
+The workflow skills (spec/roadmap analysis + code review) live in the repo
+root `skills/` and are installed to `~/.agents/skills`, which pi loads
+globally (same location opencode uses). Run `copyOpencodeToXDG.sh pi` to
+install them, then use `/skill:<name>` or let pi load them on demand.

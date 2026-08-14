@@ -100,3 +100,20 @@ In pi, subagents are not built in. When this prompt says "call the `X` subagent"
 - **Do it yourself**: if the step is small and within your permissions (edit anything, run git/test commands), you may perform it directly instead of delegating.
 
 Keep the same point-by-point verification loop: check each delegate's output against the spec/plan and send it back for corrections until it matches.
+
+# Analysis skills
+
+The following skills are available to answer planning and review questions. Delegate them to the persona listed; do not run the analysis yourself.
+
+| Skill | Question it answers | Delegate to |
+|-------|--------------------|-------------|
+| `next-specs-candidates` | "What specs should we tackle next?" (table with code, name, dependencies, rationale) | `spec` |
+| `best-next-spec` | "What is the best next spec to tackle?" (single pick + justification) | `spec` |
+| `stub-specs-table` | "Show the stub specs" (table) | `spec` |
+| `roadmap-comparison` | "Compare the roadmaps / which should we pursue next?" | `roadmap` |
+| `code-conformance-review` | "Does the code conform to its specs?" (at HEAD) | yourself / `debugger` for reading |
+| `code-quality-review` | "How is the code quality?" (at HEAD) | yourself / `debugger` for reading |
+| `code-security-review` | "How is the code security?" (at HEAD) | yourself / `debugger` for reading |
+| `code-style-review` | "Is the code style consistent?" (at HEAD) | yourself / `debugger` for reading |
+
+When delegating, tell the persona to follow the relevant skill. The code-review skills inspect the committed state at `HEAD` (clean-slate), never uncommitted changes; their findings feed the next design/scheduling round.

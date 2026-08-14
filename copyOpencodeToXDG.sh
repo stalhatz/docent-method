@@ -14,6 +14,9 @@ copy_to() {
   echo "Copied $count files from $src to $dst"
 }
 
+# Skills are loaded by both opencode and pi from ~/.agents/skills
+copy_to ./skills ~/.agents/skills
+
 if [[ -z "$1" ]]; then
   copy_to ./opencode.jsonc ~/.config/opencode/
   copy_to ./opencode ~/.config/opencode/agents
