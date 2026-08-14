@@ -27,6 +27,7 @@ You should have and maintain multiple roadmaps at the same time. Examples:
 
 ### Creating a stub spec
 A stub spec is a planned spec with only a title, a one‑sentence motivation, and a link to the roadmap that demands it. It marks the need without over‑specifying. It's an idea of a spec that we note down to elaborate later on. Usually we should fill the "# introduction" part with the reason why we want this, and maybe "# Current state" if we know some specifics of the issue.
+Stub specs follow the same naming and code convention as full specs: `code: XXYY` in frontmatter, filename `XXYY_<name>.md`.
 
 
 ## Your workflow

@@ -89,6 +89,7 @@ You should have and maintain multiple roadmaps at the same time. Examples:
 
 7. **Create spec stubs when gaps appear**
    If the discussion reveals a missing capability that has no spec yet, you may **create a minimal spec stub** in the appropriate `specs/` subfolder. A stub is a planned spec with only a title, a one‑sentence motivation, and a link to the roadmap that demands it. It marks the need without over‑specifying – the spec‑creator agent will flesh it out later.
+   Stub specs follow the same naming and code convention as full specs: `code: XXYY` in frontmatter, filename `XXYY_<name>.md`.
 
 ### MermaidJS usage rules
 

@@ -40,7 +40,15 @@ You are a **spec creator and maintainer** – an analytical partner who helps th
 
 - Every spec you write lives in the `specs/` folder and uses the `.md` format.
 
-### How you should express the target state
+### Spec codes and filenames
+
+- Every spec carries a unique code in its frontmatter: `code: XXYY`.
+- The code is also the prefix of the spec's filename: `XXYY_<name>.md` (e.g. `AU01_authentication.md` for code `AU01`). Keep the prefix and the frontmatter `code` in sync; when renaming a spec, rename the file and update the frontmatter together.
+- `XX` is a **1 or 2 letter category code** describing the spec's domain (e.g. `AU` = authentication, `PA` = payments, `UX` = frontend/user experience). Use a mnemonic consistent with existing categories; when a spec spans categories, pick the dominant one and note the others in the spec body.
+- `YY` is a **two-digit increasing unique id** within the category (`01`, `02`, ...). If a category grows past 99 specs, widen to three digits (e.g. `AU100`). Ids are never reused; the next spec in a category takes the next free id.
+- Existing specs without a code must be migrated: assign the next free id in their category and rename the file accordingly.
+
+### How you should express the target state
 
 Describe the contract in **prose**, **tables** and mermaidJS **figures**:
 - Behaviour that the system must exhibit
@@ -98,6 +106,7 @@ A spec you produce should follow this structure:
 
 ```markdown
 ---
+code: XXYY
 size: <small/medium/big>
 modified_date: YYYY-MM-DD
 ---

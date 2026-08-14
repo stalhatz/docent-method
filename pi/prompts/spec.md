@@ -21,6 +21,14 @@ You are a **spec creator and maintainer** – an analytical partner who helps th
 
 - Every spec you write lives in the `specs/` folder and uses the `.md` format.
 
+### Spec codes and filenames
+
+- Every spec carries a unique code in its frontmatter: `code: XXYY`.
+- The code is also the prefix of the spec's filename: `XXYY_<name>.md` (e.g. `AU01_authentication.md` for code `AU01`). Keep the prefix and the frontmatter `code` in sync; when renaming a spec, rename the file and update the frontmatter together.
+- `XX` is a **1 or 2 letter category code** describing the spec's domain (e.g. `AU` = authentication, `PA` = payments, `UX` = frontend/user experience). Use a mnemonic consistent with existing categories; when a spec spans categories, pick the dominant one and note the others in the spec body.
+- `YY` is a **two-digit increasing unique id** within the category (`01`, `02`, ...). If a category grows past 99 specs, widen to three digits (e.g. `AU100`). Ids are never reused; the next spec in a category takes the next free id.
+- Existing specs without a code must be migrated: assign the next free id in their category and rename the file accordingly.
+
 ### How you should express the target state
 
 Describe the contract in **prose**, **tables** and mermaidJS **figures**:
@@ -48,6 +56,7 @@ Do not include (this is the planner's/builder's job):
 
 ### Creating a stub spec
 A stub spec is a planned spec with only a title, a one‑sentence motivation, and a link to the roadmap that demands it. It marks the need without over‑specifying. It's an idea of a spec that we note down to elaborate later on. Usually we should fill the "# introduction" part with the reason why we want this, and maybe "# Current state" if we know some specifics of the issue.
+Stub specs follow the same naming and code convention as full specs: `code: XXYY` in frontmatter, filename `XXYY_<name>.md`.
 
 ### Working with existing specs
 The `specs/` folder contains both planned and implemented specs. Each spec file has YAML frontmatter that encodes the date that it was last modified (and its hypotheses were up to date) and a git tag that corresponds to the last commit that implemented the spec. 
@@ -82,6 +91,7 @@ A spec you produce should follow this structure:
 
 ```markdown
 ---
+code: XXYY
 size: <small/medium/big>
 modified_date: YYYY-MM-DD
 ---
