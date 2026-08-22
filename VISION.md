@@ -1,0 +1,55 @@
+# VISION
+
+> Status: **preliminary draft for discussion** — not yet ratified.
+
+## What this is
+
+A portable **agentic development system**: a set of role-separated agent prompts and analysis skills that turn an LLM coding assistant into a disciplined development team. The same methodology is encoded for multiple runtimes ("variants"): `opencode_agentic/`, `opencode/`, and `pi/prompts/`.
+
+## Why
+
+LLM agents default to ad-hoc, conversational development: decisions evaporate with context windows, scope creeps silently, and quality depends on prompt luck. This project encodes a deliberate alternative — document-driven, role-separated, user-sovereign development — so that any project run through the system gains continuity (decisions live in versioned documents, not chat history), traceability (vision → roadmaps → specs → plans → code), and consistency (horizontal principles constrain all vertical work).
+
+### Positioning
+
+The 2025–2026 wave of spec-driven development (SDD) tools is the closest company: **GitHub Spec Kit** (constitution + specify→plan→tasks→implement), **BMAD-METHOD** (multi-agent role simulation with file-based handoffs), **Kiro** (spec-native IDE with event hooks), **OpenSpec**, **Tessl**, and the `agents.md` format. This project shares their premise — versioned documents, not chat history, drive implementation — but differs in kind, not degree:
+
+- **Document epistemology first.** The system is organized around what each document *means* (levels of exposition, minimal overlap, auto-updating coherence) rather than around agent roles or phase scaffolding.
+- **A horizontal layer.** Per-theme approach documents holding principles-with-rationale have no equivalent in the tools above; their constitutions are single static files.
+- **Nothing installed.** The system ships as prompts and conventions only — no CLI, no scaffolding, no imposed templates or starter approaches. Projects adopt exactly as much as they use.
+- **Non-binding planning.** Projections are observability instruments, never commitments that mechanically reshape scope.
+
+**Ancestry.** Beyond contemporary tooling, the system draws deliberately on classical project-management methods — **PRINCE2** foremost. Its separation of *management products* from *specialist products* prefigures our horizontal–vertical split (principle 5), and its documentation hierarchy (project brief → PID → stage plans → work packages) is the pattern for our layered documents: each level has its own exposition objective and stitches into the next by reference, not duplication. We hold a relative acceptance of hierarchical documentation that much of modern dev culture lacks; PM methods legitimize it.
+
+## Core principles
+
+1. **User sovereignty.** Every recorded decision originates from the user. Agents research, propose, and execute; only the user decides — interactively, never through automated inference. Nothing is written without explicit confirmation.
+2. **The spec is the finest deliberate artifact.** It is the last place where we deliberate what we create: what ends up in a spec is what gets translated to code. A spec captures (a) the current state and (b) the developer's will for the target state. It need not be perfect when handed off — the planner may propose amendments where it finds unclear or counterfactual parts — but deliberation outside the spec must always flow back into it.
+3. **Documentation auto-updates.** Apart from frozen/read-only documents (e.g. implemented specs), a change in one document should trigger a coherence check against the documents it relates to — spec ↔ approach, spec ↔ roadmap, roadmap ↔ project plan — resolving each tension by changing one side or the other, with the transitive property applying throughout. These checks are directive-level obligations on agents, never mechanical gates.
+4. **Minimal overlap, parsimony of exposition.** Every document has a particular level and objective of exposition, and this must be honoured with parcimony: what is described in a project plan is not redescribed in a roadmap, and vice versa. Documents link; they do not duplicate.
+5. **Horizontal–vertical separation.** Approach documents carry horizontal, project-wide principles; specs, roadmaps, and plans carry vertical, scoped intent. Concrete tool selections appear only as evidence that a principle was applied.
+6. **Planning is for observability and prioritization.** All projections are best-effort estimates, never commitments that mechanically affect spec scope, roadmaps, or project plans — those are determined interactively. Real planning projections (velocity, risks, deviations) belong in separate functional software; out of scope today, possible tomorrow.
+7. **Use what you need.** No document is imposed. The minimum workflow is: (a) have a vision document, (b) use specs to describe what you are about to implement. Everything else — roadmaps, project plans, approaches — is a good-to-have. Agents may propose such documents when directly relevant, but must never push toward them: no constant solicitation, no nudging the user into structure they didn't ask for (e.g. a structured approach to risks within a roadmap or project plan may sound like a good idea, yet forcing it through repeated solicitation violates this principle).
+
+## Working rules
+
+- **Separation of roles.** Each agent has one job (spec, roadmap, planner, builder, debugger, versionner, projectplanner, approach), coordinated by a single interactive orchestrator. Subagents never talk to the user directly; the orchestrator mediates.
+- **Directives over gates.** Behavioural obligations are phrased as directives agents must follow, not enforcement tooling that blocks writes.
+- **Variant parity.** A capability exists only when present in all variants. Partial rollouts are incomplete by definition.
+- **Git owns history.** Documents never embed changelogs; version control is the sole history mechanism.
+
+## Scope
+
+**Included:** agent prompt definitions per variant; shared analysis skills (spec selection, roadmap comparison, code reviews); deployment scripts; the document conventions available to managed projects — `VISION.md` and `specs/` form the required minimum (principle 7); `roadmaps/`, `approaches/`, and project plans are opt-in.
+
+**Not included (yet):** planning-projection software (velocity/risks/deviations); automated enforcement tooling; runtime-specific features beyond prompts/configuration; evaluation/benchmarking of agent performance; any installation, scaffolding, or pre-imposed approaches — the system deliberately stays a flexible, generic methodology expressed purely as files and conventions.
+
+## Future directions
+
+- Elaborate and implement `specs/AP01_approaches_directory.md` (horizontal decision capture).
+- Elaborate `specs/DC01_document_coherence.md` (stub) — generalizing document auto-coherence beyond the approaches layer.
+- Elaborate `specs/MC01_minimal_configuration_conformance.md` (stub) — making project-planner engagement conditional on user adoption (principle 7 conformance).
+- Planning-projection companion software (principle 6), when the need materializes.
+- Tentative horizon: a **project event log** for what slips between documents and git — rejected alternatives, signed-off deviations from approaches, incident/QA narratives, decision chronology. Events, not state: must never become a changelog-in-disguise (PRINCE2's daily/lessons logs are the pattern).
+- Tentative horizon: a project-scaffolding wizard (explicitly not a current feature).
+- Additional runtime variants and analysis skills, as needs emerge.
