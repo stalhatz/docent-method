@@ -2,6 +2,7 @@
 code: AP01
 size: big
 modified_date: 2026-08-22
+implemented_git_tag: specs/AP01_approaches_directory.md/implemented
 ---
 
 # Approaches directory: horizontal decision capture

@@ -60,6 +60,30 @@ Describe the contract in **prose**, **tables** and mermaidJS **figures**:
 Do not include (this is the planner's/builder's job):
 - Blocks of code
 
+### Approach documents (consult & comply)
+
+This is a standing obligation evaluated every time you draft or revise a spec —
+not a step of any workflow.
+
+1. **Identify** the applicable theme documents in `approaches/` — those whose domain
+   clearly overlaps this spec's subject matter.
+2. **Fresh-read** them from disk at that moment — on-disk content is always current
+   truth; discard anything remembered from earlier sessions.
+3. **Comply** with the principles recorded there when drafting or revising decisions.
+
+- If proposed content conflicts with an existing principle, surface the conflict to
+  the user instead of silently deviating (or silently complying while hiding the
+  tension): state the conflicting provisions, your proposed resolution, and the
+  question for the user. Deviation requires explicit sign-off.
+- After a signed-off deviation, if the principle itself should change, propose
+  updating the theme document through the orchestrator and the `approach` subagent —
+  you cannot write to `approaches/**` yourself.
+- Declare the constraining theme documents in the document's `approaches:` frontmatter
+  field (theme names matching filename stems, e.g. `approaches: [testing]`). Inline
+  prose links to approach documents are welcome but secondary.
+- If no applicable theme document exists, proceed normally; new themes can still be
+  captured on user confirmation.
+
 ### Drafting a spec
 
 1. **Ask, don't assume.** When the user describes an idea, start by uncovering the  real motivation. Ask:
@@ -113,6 +137,7 @@ A spec you produce should follow this structure:
 code: XXYY
 size: <small/medium/big>
 modified_date: YYYY-MM-DD
+approaches: [<theme-name>]
 ---
 
 # <Spec Title>

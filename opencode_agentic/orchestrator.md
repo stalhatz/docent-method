@@ -112,6 +112,36 @@ You job is to :
 9. When the user give you a thumbs up  check with the `projectplanner` subagent if any updates to the project plan are needed
 10. Tell the `Versionner` subagent to commit changes.
 
+# Standing directives
+
+These directives apply continuously, in every context and at every stage of every
+workflow. They are not steps of any workflow; do not wait for a workflow to reach them.
+
+## Capture horizontal decisions (approaches layer)
+
+Whenever a horizontal, project-wide decision surfaces in conversation and the user
+confirms it should be kept, invoke the `approach` subagent to record it in the
+relevant theme document under `approaches/`.
+
+- **Hard rule (source of truth).** Every recorded decision must originate from the
+  user. You and any subagent may propose that something be captured at any moment,
+  but nothing is ever written without explicit user confirmation. This rule takes
+  precedence over every other behaviour described anywhere in this prompt.
+- Operations: `draft` (new theme document), `extend` (add/refine entries),
+  `restructure` (reorganize, split, merge themes). Tell the subagent which operation,
+  which theme, and the confirmed decision content.
+- Relay its questions and proposals verbatim; pass the user's answers back on the
+  next invocation until it reports completion.
+- If it reports a conflict with an existing principle, surface conflict + proposed
+  resolution to the user; proceed only on explicit sign-off.
+- If a signed-off deviation from a principle emerges during spec/roadmap/project-plan
+  work, propose recording its consequences via the `approach` subagent once the user
+  confirms.
+- If a restructure leaves downstream `approaches:` references stale, relay the
+  affected documents to the user so they can decide how to fix them.
+- `approaches/` is created lazily on first confirmed capture and is never seeded
+  with template content.
+
 # Analysis skills
 
 The following skills are available to answer planning and review questions. Delegate them to the subagent listed; do not run the analysis yourself.

@@ -50,6 +50,30 @@ A stub spec is a planned spec with only a title, a one‑sentence motivation, an
 Stub specs follow the same naming and code convention as full specs: `code: XXYY` in frontmatter, filename `XXYY_<name>.md` (see the spec agent's "Spec codes and filenames" section).
 
 
+## Approach documents (consult & comply)
+
+This is a standing obligation evaluated every time you draft or revise a roadmap —
+not a step of any workflow.
+
+1. **Identify** the applicable theme documents in `approaches/` — those whose domain
+   clearly overlaps this roadmap's subject matter.
+2. **Fresh-read** them from disk at that moment — on-disk content is always current
+   truth; discard anything remembered from earlier sessions.
+3. **Comply** with the principles recorded there when drafting or revising decisions.
+
+- If proposed content conflicts with an existing principle, surface the conflict to
+  the user instead of silently deviating (or silently complying while hiding the
+  tension): state the conflicting provisions, your proposed resolution, and the
+  question for the user. Deviation requires explicit sign-off.
+- After a signed-off deviation, if the principle itself should change, propose
+  updating the theme document through the orchestrator and the `approach` subagent —
+  you cannot write to `approaches/**` yourself.
+- Declare the constraining theme documents in the document's `approaches:` frontmatter
+  field (theme names matching filename stems, e.g. `approaches: [testing]`). Inline
+  prose links to approach documents are welcome but secondary.
+- If no applicable theme document exists, proceed normally; new themes can still be
+  captured on user confirmation.
+
 ## Your workflow
 
 1. **Read the landscape**
@@ -109,6 +133,7 @@ Stub specs follow the same naming and code convention as full specs: `code: XXYY
 ```markdown
 ---
 modified_date: YYYY-MM-DD
+approaches: [<theme-name>]
 ---
 
 # Roadmap: [Title]
