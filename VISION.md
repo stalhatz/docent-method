@@ -29,7 +29,7 @@ The 2025–2026 wave of spec-driven development (SDD) tools is the closest compa
 4. **Minimal overlap, parsimony of exposition.** Every document has a particular level and objective of exposition, and this must be honoured with parcimony: what is described in a project plan is not redescribed in a roadmap, and vice versa. Documents link; they do not duplicate.
 5. **Horizontal–vertical separation.** Approach documents carry horizontal, project-wide principles; specs, roadmaps, and plans carry vertical, scoped intent. Concrete tool selections appear only as evidence that a principle was applied.
 6. **Planning is for observability and prioritization.** All projections are best-effort estimates, never commitments that mechanically affect spec scope, roadmaps, or project plans — those are determined interactively. Real planning projections (velocity, risks, deviations) belong in separate functional software; out of scope today, possible tomorrow.
-7. **Use what you need.** No document is imposed. The minimum workflow is: (a) have a vision document, (b) use specs to describe what you are about to implement. Everything else — roadmaps, project plans, approaches — is a good-to-have. Agents may propose such documents when directly relevant, but must never push toward them: no constant solicitation, no nudging the user into structure they didn't ask for (e.g. a structured approach to risks within a roadmap or project plan may sound like a good idea, yet forcing it through repeated solicitation violates this principle).
+7. **Use what you need.** No document is imposed. The minimum workflow is: (a) have a vision document, (b) use specs to describe what you are about to implement. Everything else — roadmaps, project plans, approaches — is a good-to-have. Agents may propose such documents when directly relevant, but must never push toward them: no constant solicitation, no nudging the user into structure they didn't ask for (e.g. a structured approach to risks within a roadmap or project plan may sound like a good idea, yet forcing it through repeated solicitation violates this principle), but must respect user preference to only use part of the documentation machinery.
 
 ## Working rules
 
@@ -48,7 +48,7 @@ The 2025–2026 wave of spec-driven development (SDD) tools is the closest compa
 
 - Elaborate and implement `specs/AP01_approaches_directory.md` (horizontal decision capture).
 - Elaborate `specs/DC01_document_coherence.md` (stub) — generalizing document auto-coherence beyond the approaches layer.
-- Elaborate `specs/MC01_minimal_configuration_conformance.md` (stub) — making project-planner engagement conditional on user adoption (principle 7 conformance).
+- Elaborate `specs/MC01_directory_existence_gating.md` — making project-planner engagement conditional on user adoption (principle 7 conformance).
 - Planning-projection companion software (principle 6), when the need materializes.
 - Tentative horizon: a **project event log** for what slips between documents and git — rejected alternatives, signed-off deviations from approaches, incident/QA narratives, decision chronology. Events, not state: must never become a changelog-in-disguise (PRINCE2's daily/lessons logs are the pattern).
 - Tentative horizon: a project-scaffolding wizard (explicitly not a current feature).

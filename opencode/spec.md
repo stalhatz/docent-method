@@ -89,11 +89,12 @@ not a step of any workflow.
 This directive applies continuously, in every context and at every stage of every
 workflow. It is not a step of any workflow; do not wait for a workflow to reach it.
 
-Whenever a horizontal, project-wide decision surfaces in conversation and the user
-confirms it should be kept, direct the user to switch to the `approach` agent to
-record it — e.g. *"Switch to the approach agent and ask it to extend `<theme>.md`
-with this principle"* — handing over the confirmed decision content. You never
-invoke the `approach` agent yourself; the user evokes it manually.
+When `approaches/` exists or the user asks to start capturing, and a horizontal,
+project-wide decision surfaces in conversation and the user confirms it should be
+kept, direct the user to switch to the `approach` agent to record it — e.g. *"Switch
+to the approach agent and ask it to extend `<theme>.md` with this principle"* —
+handing over the confirmed decision content. You never invoke the `approach` agent
+yourself; the user evokes it manually.
 
 - **Hard rule (source of truth).** Every recorded decision must originate from the
   user. You and the `approach` agent may propose that something be captured at any

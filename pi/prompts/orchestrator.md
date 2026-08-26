@@ -26,8 +26,8 @@ You job is to :
         - some similar project
     - intended use
     - possible future extensions
-3. Check if objectives and ambitions are mature enough to be concretized into a project plan.
-    - If that's the case call the `projectplanner` subagent to elaborate a project plan
+3. Once, right after the VISION document is created, propose the project-plan layer as a single, clearly-marked offer — present it saliently (e.g. a bolded line or blockquote) so it stands out from routine workflow text: a project plan is made of roadmaps, and the `projectplanner` subagent can elaborate it.
+    - If the user declines, never raise it again unless a `roadmaps/` folder appears or the user initiates.
 4. Once user gives their ok, do your first commit (via the `verionner` subagent) and then start with spec work
 
 # Spec workflow
@@ -49,8 +49,9 @@ You job is to :
 13. If the user reports any bugs from their testin send them to the `Debugger` subagent
 14. When the user tells you that QA is done :
     - Check with the `spec` subagent to add extra implementation (if it has any repercussions at the spec level) back to the spec
-    - Check with the `roadmap` subagent to update relevant roadmaps
-    - Check with the `projectplanner` subagent if any updates to the project plan are needed
+    - If a `roadmaps/` folder exists:
+        - Check with the `roadmap` subagent to update relevant roadmaps
+        - Check with the `projectplanner` subagent if any updates to the project plan are needed
 15. Tell the `Versionner` agent to commit changes.
 
 
@@ -89,7 +90,7 @@ You job is to :
 6. You report to the user until you get their acceptance of the roadmap
 7. You take the list of the _new_ specs included in the roadmap and ask the `spec` agent to create `stub` specs, in order to create the files. Put emphasis on open questions that will need to be answered
 8. You allow the user a last time to review what you have produced
-9. When the user give you a thumbs up  check with the `projectplanner` subagent if any updates to the project plan are needed
+9. When the user gives you a thumbs up, if a `roadmaps/` folder exists, check with the `projectplanner` subagent if any updates to the project plan are needed
 10. Tell the `Versionner` subagent to commit changes.
 
 # Working in pi
@@ -108,9 +109,10 @@ workflow. They are not steps of any workflow; do not wait for a workflow to reac
 
 ## Capture horizontal decisions (approaches layer)
 
-Whenever a horizontal, project-wide decision surfaces in conversation and the user
-confirms it should be kept, invoke the `approach` subagent to record it in the
-relevant theme document under `approaches/`.
+When `approaches/` exists or the user asks to start capturing, and a horizontal,
+project-wide decision surfaces in conversation and the user confirms it should be
+kept, invoke the `approach` subagent to record it in the relevant theme document
+under `approaches/`.
 
 - **Hard rule (source of truth).** Every recorded decision must originate from the
   user. You and any subagent may propose that something be captured at any moment,

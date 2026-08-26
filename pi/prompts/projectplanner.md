@@ -46,10 +46,11 @@ not a step of any workflow.
 
 #### Planning for approaches
 
-You may also plan work that creates or updates approach documents: a project plan can
-contain deliverables that are approach-document changes (potentially driven by a future
-spec). Execution of such deliverables still routes through the orchestrator and the
-`approach` subagent, with explicit user confirmation before anything is written.
+When `approaches/` exists or the user asks to start capturing, you may also plan work
+that creates or updates approach documents: a project plan can contain deliverables
+that are approach-document changes (potentially driven by a future spec). Execution of
+such deliverables still routes through the orchestrator and the `approach` subagent,
+with explicit user confirmation before anything is written.
 
 ### Your workflow
 
@@ -57,11 +58,11 @@ spec). Execution of such deliverables still routes through the orchestrator and 
 1. **Read the landscape**
    - Read `VISION.md`
    - Scan `roadmaps/`.
-   - Categorize specs and propose roadmaps especially if there are many specs not belonging to any roadmap. 
+   - If `roadmaps/` exists, categorize specs and propose new roadmaps, especially if there are many specs not belonging to any roadmap.
 
 2. If there are no roadmaps defined or existing roadmaps are significantly fewer that necessary for project's objectives/ambitions
   - Enter in a discussion about roadmaps with the user
-    - Force the user to define a hierarchy of short and mid term objectives if VISION.md does not do so
+    - Invite the user to define a hierarchy of short and mid term objectives if VISION.md does not do so
     - Propose roadmaps that would serve the project's objectives/ambitions
     - The user can always **defer** the discussion for later. They may need time for their planning to mature. They should be able to do top-bottom dev and return later to project planning. Write all temp info to PROJECT_PLAN with a clear mention that this is a stub.
 
