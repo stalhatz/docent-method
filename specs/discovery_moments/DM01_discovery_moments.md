@@ -8,7 +8,7 @@ modified_date: 2026-08-26
 
 ## Introduction
 
-[MC01](MC01_directory_existence_gating.md) establishes the one-time project-plan discovery proposal — once, right after VISION creation, the orchestrator proposes the project-plan layer (which entails roadmaps) — as the only discovery exception. Every other agent-initiated proposal is gated on the layer's directory existing. This leaves the optional layers (approaches, roadmaps, project plan) discoverable only at that single moment; a user running the minimal workflow afterwards receives no further signal that these layers exist or that they have become relevant. This spec extends discovery to additional, natural moments across all three optional layers, while keeping the discovery-vs-annoyance tradeoff bounded: each moment fires at most once, and never re-fires after a decline unless the layer is adopted or the user initiates.
+[MC01](../minimal_configuration/MC01_directory_existence_gating.md) establishes the one-time project-plan discovery proposal — once, right after VISION creation, the orchestrator proposes the project-plan layer (which entails roadmaps) — as the only discovery exception. Every other agent-initiated proposal is gated on the layer's directory existing. This leaves the optional layers (approaches, roadmaps, project plan) discoverable only at that single moment; a user running the minimal workflow afterwards receives no further signal that these layers exist or that they have become relevant. This spec extends discovery to additional, natural moments across all three optional layers, while keeping the discovery-vs-annoyance tradeoff bounded: each moment fires at most once, and never re-fires after a decline unless the layer is adopted or the user initiates.
 
 ## Current state
 
@@ -39,13 +39,13 @@ Each moment fires once; after a decline it is never repeated unless the layer is
 ## Related specs
 
 ### Depends upon (if applicable)
-- [MC01_directory_existence_gating](MC01_directory_existence_gating.md) — provides the directory-existence gate and the one-time project-plan proposal that this spec builds upon.
+- [MC01_directory_existence_gating](../minimal_configuration/MC01_directory_existence_gating.md) — provides the directory-existence gate and the one-time project-plan proposal that this spec builds upon.
 
 ### Enables (if applicable)
 None yet.
 
 ### Extends (if applicable)
-- [MC01_directory_existence_gating](MC01_directory_existence_gating.md) — extends MC01's single discovery exception (the one-time project-plan proposal) with additional one-shot discovery moments for approaches and roadmaps.
+- [MC01_directory_existence_gating](../minimal_configuration/MC01_directory_existence_gating.md) — extends MC01's single discovery exception (the one-time project-plan proposal) with additional one-shot discovery moments for approaches and roadmaps.
 
 ### Supersedes (if applicable)
 None.

@@ -58,7 +58,7 @@ The gate is **purely negative**: it subtracts agent-initiated proposals when a l
 
 ### The three instances become conditional
 
-1. **VISION workflow step 3 — the one-time discovery proposal.** The unconditional maturity check is replaced by a single, bounded discovery proposal: once, right after the VISION document is created, the orchestrator proposes the project-plan layer (a project plan, which entails the roadmaps layer — a project plan is made of roadmaps). The proposal must be presented as a single, clearly-marked offer in a salient markdown format (e.g. a bolded line or blockquote) so it stands out from routine workflow text — added on 2026-08-23 from a QA finding. If the user declines, the orchestrator never raises it again unless a `roadmaps/` folder appears or the user initiates. This is the only discovery exception within MC01's scope; the extended-discovery idea is stubbed separately as [DM01_discovery_moments](DM01_discovery_moments.md).
+1. **VISION workflow step 3 — the one-time discovery proposal.** The unconditional maturity check is replaced by a single, bounded discovery proposal: once, right after the VISION document is created, the orchestrator proposes the project-plan layer (a project plan, which entails the roadmaps layer — a project plan is made of roadmaps). The proposal must be presented as a single, clearly-marked offer in a salient markdown format (e.g. a bolded line or blockquote) so it stands out from routine workflow text — added on 2026-08-23 from a QA finding. If the user declines, the orchestrator never raises it again unless a `roadmaps/` folder appears or the user initiates. This is the only discovery exception within MC01's scope; the extended-discovery idea is stubbed separately as [DM01_discovery_moments](../discovery_moments/DM01_discovery_moments.md).
 
 2. **Spec workflow step 14 — conditional on `roadmaps/`.** Both the `roadmap` update check and the `projectplanner` check run only when a `roadmaps/` folder exists. Otherwise both are skipped silently — no `roadmap` or `projectplanner` invocation, no mention of roadmaps or the project plan. The sibling `spec` update check in the same step stays unconditional — specs are part of the minimal configuration (audit finding F-03/F-04).
 
@@ -114,25 +114,25 @@ The `opencode/` variant has no VISION workflow and no orchestrated spec/roadmap 
 None — all open questions were resolved by the user on 2026-08-23. The resolutions are folded into the target state above:
 
 1. **Full audit** — completed on 2026-08-23; all findings (F-03/F-04, F-13…F-17, F-18/F-19, F-20…F-22, F-23/F-24) are accepted and folded into the target state.
-2. **Extended discovery mechanism** — moved to the new stub [DM01_discovery_moments](DM01_discovery_moments.md); the one-time project-plan proposal remains the only discovery exception in MC01's scope.
+2. **Extended discovery mechanism** — moved to the new stub [DM01_discovery_moments](../discovery_moments/DM01_discovery_moments.md); the one-time project-plan proposal remains the only discovery exception in MC01's scope.
 3. **Discovery proposal scope** — confirmed: the one-time proposal is project-plan-only (which entails roadmaps) and does not mention approaches.
 4. **Naming** — confirmed: keep "Directory existence as the adoption signal for optional layers" and the filename `MC01_directory_existence_gating.md`.
 
 ## Related specs
 
 ### Depends upon (if applicable)
-- [AP01_approaches_directory](AP01_approaches_directory.md) — implemented (commit 649deb2); provides the capture directive that this spec gates, and the lazy-creation rule preserved here. The three prompt instances this spec corrects exist in the current orchestrators.
+- [AP01_approaches_directory](../approaches/AP01_approaches_directory.md) — implemented (commit 649deb2); provides the capture directive that this spec gates, and the lazy-creation rule preserved here. The three prompt instances this spec corrects exist in the current orchestrators.
 
 ### Enables (if applicable)
-- [DM01_discovery_moments](DM01_discovery_moments.md) — stub; extends MC01's one-time discovery proposal with additional one-shot discovery moments at natural junctures across the optional layers.
+- [DM01_discovery_moments](../discovery_moments/DM01_discovery_moments.md) — stub; extends MC01's one-time discovery proposal with additional one-shot discovery moments at natural junctures across the optional layers.
 
 ### Extends (if applicable)
-- [AP01_approaches_directory](AP01_approaches_directory.md) — makes its standing capture directive conditional on `approaches/` existing (or the user asking to start capturing). A deliberate extension of implemented behaviour through a distinct scope (gating), not a modification of AP01's capture mechanics.
+- [AP01_approaches_directory](../approaches/AP01_approaches_directory.md) — makes its standing capture directive conditional on `approaches/` existing (or the user asking to start capturing). A deliberate extension of implemented behaviour through a distinct scope (gating), not a modification of AP01's capture mechanics.
 
 ### Supersedes (if applicable)
 - The former stub `specs/MC01_minimal_configuration_conformance.md` (code MC01) is absorbed into this document: its file is renamed to the present filename and its content replaced. Its open questions are answered here: adoption signal = directory existence; AP01 conditionality = yes; rollout coordination = moot (AP01 already landed); naming and full audit = resolved on 2026-08-23 (see Open questions).
 
-[DC01_document_coherence](DC01_document_coherence.md) is unaffected — document coherence is orthogonal to proposal gating.
+[DC01_document_coherence](../document_coherence/DC01_document_coherence.md) is unaffected — document coherence is orthogonal to proposal gating.
 
 ## Technical details
 

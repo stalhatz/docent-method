@@ -46,9 +46,9 @@ The 2025–2026 wave of spec-driven development (SDD) tools is the closest compa
 
 ## Future directions
 
-- Elaborate and implement `specs/AP01_approaches_directory.md` (horizontal decision capture).
-- Elaborate `specs/DC01_document_coherence.md` (stub) — generalizing document auto-coherence beyond the approaches layer.
-- Elaborate `specs/MC01_directory_existence_gating.md` — making project-planner engagement conditional on user adoption (principle 7 conformance).
+- Elaborate and implement `specs/approaches/AP01_approaches_directory.md` (horizontal decision capture).
+- Elaborate `specs/document_coherence/DC01_document_coherence.md` (stub) — generalizing document auto-coherence beyond the approaches layer.
+- Elaborate `specs/minimal_configuration/MC01_directory_existence_gating.md` — making project-planner engagement conditional on user adoption (principle 7 conformance).
 - Planning-projection companion software (principle 6), when the need materializes.
 - Tentative horizon: a **project event log** for what slips between documents and git — rejected alternatives, signed-off deviations from approaches, incident/QA narratives, decision chronology. Events, not state: must never become a changelog-in-disguise (PRINCE2's daily/lessons logs are the pattern).
 - Tentative horizon: a project-scaffolding wizard (explicitly not a current feature).

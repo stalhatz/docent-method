@@ -38,7 +38,7 @@ None.
 None yet.
 
 ### Extends (if applicable)
-- [AP01_approaches_directory](AP01_approaches_directory.md) – generalizes AP01's conflict-surfacing behaviour beyond the approaches layer to every document pair. Per VISION principle 4 (parsimony), this spec must NOT redescribe AP01's mechanisms; it references them.
+- [AP01_approaches_directory](../approaches/AP01_approaches_directory.md) – generalizes AP01's conflict-surfacing behaviour beyond the approaches layer to every document pair. Per VISION principle 4 (parsimony), this spec must NOT redescribe AP01's mechanisms; it references them.
 
 ### Supersedes (if applicable)
 None.

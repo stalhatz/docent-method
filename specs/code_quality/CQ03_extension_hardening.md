@@ -1,0 +1,52 @@
+---
+code: CQ03
+size: small
+modified_date: 2026-08-27
+---
+
+# Extension hardening
+
+## Introduction
+
+The pi persona-permissions extension (`pi/extensions/persona-permissions.ts`, exercised by `pi/test.cjs`) ports the opencode agents' `permission:` blocks into pi's runtime sandbox. Several defects compromise its maintainability and correctness: a dead code branch, duplicated bash allowlists, a path-normalization bug, and gaps in test coverage. Part of the [code quality roadmap](../roadmaps/code_quality.md).
+
+## Current state
+
+- **Dead branch.** `decide()` has `if (UNRULED_TOOL_DEFAULT === "deny")` at L208–210, but `UNRULED_TOOL_DEFAULT` is hardcoded to `"allow"` (L67), so the branch is unreachable.
+- **Duplicated allowlists.** The orchestrator (L74) and debugger (L126) bash allowlists are identical; projectplanner (L83), roadmap (L113), and versionner (L119) all share `["git *","ls *","find *"]`.
+- **Path-boundary bug.** `normalizePath` (L166–171) strips `process.cwd()` via a bare `startsWith` (L168), so with cwd `/home/user/proj` the prefix is wrongly stripped from `/home/user/proj2/x`.
+- **Test gaps.** `test.cjs` covers the known personas but lacks cases for unknown-persona fail-open, glob edge cases, and deny-only write/edit rules.
+- **README drift.** `pi/README.md` L44–53 is a second prose copy of the `PERSONAS` table in `persona-permissions.ts`, at risk of semantic drift.
+
+## Target state
+
+- The dead `UNRULED_TOOL_DEFAULT === "deny"` branch is **removed outright** — the never-used deny semantics are not implemented.
+- Repeated bash allowlists are extracted into shared named constants (one for the orchestrator/debugger set, one for the `["git *","ls *","find *"]` set), referenced by all affected personas.
+- `normalizePath` strips the cwd prefix only on a path-boundary match (e.g. cwd followed by a `/`), so sibling-prefix paths are not mangled.
+- `test.cjs` gains cases for: unknown-persona fail-open (via env var) — **decided behaviour: fail open but with a notify**; glob edge cases (`*` alone, `**` mid-pattern); and deny-only write/edit rules.
+- The `pi/README.md` permission table (L44–53) is noted as a follow-up to keep in sync with the `PERSONAS` source.
+
+## Open questions
+
+1. **Fail-open notify shape.** For an unknown persona, should the notify be a `ui.notify` (only when UI present) or a logged notice regardless of UI?
+2. **Glob edge expectations.** What exactly must `*` alone and `**` mid-pattern resolve to (e.g. `*` matches across `/`, `**` crosses path segments)? Confirm against `globToRegex` L139–158 current behaviour.
+3. **Constant naming.** Are `ORCHESTRATOR_BASH_ALLOW` / `GIT_LS_FIND_ALLOW` (or similar) acceptable names, or is a different grouping preferred?
+4. **README scope.** Is the README table sync a hardening item in this spec, or a follow-up note only?
+
+## Related specs
+
+### Depends upon (if applicable)
+None.
+
+### Enables (if applicable)
+None yet.
+
+### Extends (if applicable)
+None.
+
+### Supersedes (if applicable)
+None.
+
+## Technical details
+
+None yet — stub.
