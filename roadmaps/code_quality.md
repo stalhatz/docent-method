@@ -71,7 +71,7 @@ gantt
 ## Spec-by-spec assessment
 
 ### CQ01 — Deployment script robustness (M) — implemented (2026-08-30)
-- **Status:** implemented and QA-passed — integration suite [`tests/test_copyOpencodeToXDG.sh`](../tests/test_copyOpencodeToXDG.sh), 9 test groups / 54 assertions, 54/54 green (2026-08-30). Changes sit uncommitted on top of HEAD 8cd7f3a, about to be committed. The implementation conforms to the two approaches captured along the way: [atomic state changes](../approaches/atomic_state_changes.md) and [skills location](../approaches/skills_location.md) (declared in this roadmap's frontmatter).
+- **Status:** implemented and QA-passed — integration suite [`tests/test_copyOpencodeToXDG.sh`](../tests/test_copyOpencodeToXDG.sh), 9 test groups / 54 assertions, 54/54 green (2026-08-30). Implemented at commit 2415b1a (tagged `specs/code_quality/CQ01_deployment_script_robustness.md/implemented`). The implementation conforms to the two approaches captured along the way: [atomic state changes](../approaches/atomic_state_changes.md) and [skills location](../approaches/skills_location.md) (declared in this roadmap's frontmatter).
 - **Value:** fixed a real, user-visible failure (`./opencode.jsonc` was never deployed; the script lied about it — bug introduced in commit 44c7604, now fixed). The repo's "deploy me" story is restored.
 - **Risk:** was trivial; realized trivially — bug provenance known, fix test-covered.
 - **Effort / worthiness:** ~half a day budgeted; the delivered superset took ≈3 days (2026-08-28 → 08-30). Worth it.
@@ -131,7 +131,7 @@ Overlap check against all existing/planned specs and git history (2026-08-27) �
 - **[DC01](../specs/document_coherence/DC01_document_coherence.md) (stub)** — conceptual neighbor, not overlap: DC01 = coherence *duties across managed project document kinds* (vision↔roadmap↔spec↔plan↔approach); CQ04 = eliminating this repo's *own prompt-file triplication*. They meet at one point: CQ04 makes DC01-style manual syncing unnecessary for prompt files. Cross-referenced both ways.
 - **[DM01](../specs/discovery_moments/DM01_discovery_moments.md) (stub)** — no overlap.
 - **[SO01](../specs/spec_organization/SO01_spec_directory_organization.md) (stub, new 2026-08-27)** — no overlap; documents the spec-directory-organization convention (specs grouped into category directories) that this roadmap's spec links now follow.
-- **Git history** — no prior code-quality/refactor work; all findings verified at HEAD (8cd7f3a); the `copy_to` bug originates in 44c7604 and is fixed by CQ01 — at the time of this update (2026-08-30) the CQ01 changes (script, spec, test suite, `approaches/`) are uncommitted, queued to land on top of 8cd7f3a.
+- **Git history** — no prior code-quality/refactor work; all findings verified at HEAD (8cd7f3a); the `copy_to` bug originates in 44c7604 and is fixed by CQ01, landed at commit 2415b1a (script, spec, test suite, `approaches/`).
 
 ## Defer/drop candid assessment
 
