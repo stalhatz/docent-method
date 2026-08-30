@@ -1,5 +1,6 @@
 ---
-modified_date: 2026-08-27
+modified_date: 2026-08-30
+approaches: [atomic_state_changes, skills_location]
 ---
 
 # Roadmap: code quality & maintainability of the system's own assets
@@ -25,18 +26,18 @@ What we are trying to achieve, in order of leverage:
 
 ## Planned specs
 
-The four specs below are being created as stubs (`CQ01`–`CQ04`, category `CQ` = code quality) in parallel with this roadmap; each stub links back here.
+The four specs below were created as stubs (`CQ01`–`CQ04`, category `CQ` = code quality) in parallel with this roadmap; each stub links back here. **Status as of 2026-08-30:** CQ01 has been elaborated, implemented, and QA-passed; CQ02–CQ04 remain stubs.
 
-| Code | Spec | Scope | Effort |
-|---|---|---|---|
-| CQ01 | Deployment script robustness | `copy_to` file-vs-directory handling, `set -euo pipefail`, truthful copy counts, arg validation, post-copy `test -f` verification | S |
-| CQ02 | Test harness portability | Resolve pi's install location dynamically (`require.resolve`-style, `PI_PKG_DIR` env override as fallback); `npm test` works out of the box | S |
-| CQ03 | Extension hardening | Remove the dead `UNRULED_TOOL_DEFAULT === "deny"` branch outright, shared bash-allowlist constants, `normalizePath` path-boundary fix, missing test cases; unknown-persona via env var → fail open with notify; README permission table → follow-up note | S |
-| CQ04 | Prompt single-source-of-truth | Poetry + Python + Jinja2 generation of the three prompt variants from a single source; committed output; `--check` drift detection | L |
+| Code | Spec | Scope | Effort | Status |
+|---|---|---|---|---|
+| [CQ01](../specs/code_quality/CQ01_deployment_script_robustness.md) | Deployment script robustness | `copy_to` file-vs-directory handling, `set -euo pipefail`, truthful copy counts, arg validation, post-copy `test -f` verification. Delivered superset (user-approved 2026-08-28): transactional snapshot/rollback, `--project <dir>` target, `--dry-run` preview | M | **implemented** (2026-08-30, QA-passed) |
+| [CQ02](../specs/code_quality/CQ02_test_harness_portability.md) | Test harness portability | Resolve pi's install location dynamically (`require.resolve`-style, `PI_PKG_DIR` env override as fallback); `npm test` works out of the box | S | planned (stub) |
+| [CQ03](../specs/code_quality/CQ03_extension_hardening.md) | Extension hardening | Remove the dead `UNRULED_TOOL_DEFAULT === "deny"` branch outright, shared bash-allowlist constants, `normalizePath` path-boundary fix, missing test cases; unknown-persona via env var → fail open with notify; README permission table → follow-up note | S | planned (stub) |
+| [CQ04](../specs/code_quality/CQ04_prompt_single_source_of_truth.md) | Prompt single-source-of-truth | Poetry + Python + Jinja2 generation of the three prompt variants from a single source; committed output; `--check` drift detection | L | planned (stub) |
 
 ## Selected scenario — quick wins first
 
-The three S-effort fixes are independent of each other and of CQ04, small, and immediately verifiable by the user's own workflow. CQ04 is the only large item, so it is sequenced last, with its internal staging (audit → restructure → verify) shown in the Gantt.
+The three quick-win fixes (CQ01–CQ03) are independent of each other and of CQ04, small, and immediately verifiable by the user's own workflow. CQ04 is the only large item, so it is sequenced last, with its internal staging (audit → restructure → verify) shown in the Gantt. **Update (2026-08-30):** CQ01 is implemented and QA-passed — one day ahead of its planned window — so the sequence now resumes at CQ02.
 
 | Scenario | Sequence | Benefits | Costs / risks |
 |---|---|---|---|
@@ -54,7 +55,7 @@ gantt
     dateFormat YYYY-MM-DD
     axisFormat %b %d
     section Quick wins
-    CQ01 deployment script            :cq1, 2026-08-31, 3d
+    CQ01 deployment script            :done, cq1, 2026-08-31, 3d
     CQ02 test harness portability     :cq2, after cq1, 2d
     CQ03 extension hardening          :cq3, after cq2, 4d
     section Milestones
@@ -69,13 +70,16 @@ gantt
 
 ## Spec-by-spec assessment
 
-### CQ01 — Deployment script robustness (S)
-- **Value:** fixes a real, user-visible failure (`./opencode.jsonc` is never deployed; the script lies about it — bug introduced in commit 44c7604). Restores the repo's "deploy me" story.
-- **Risk:** trivial. Bug provenance known.
-- **Effort / worthiness:** ~half a day. Unquestionably worth it.
-- **Maintainability:** strict mode + truthful counts make future edits fail loudly instead of silently.
+### CQ01 — Deployment script robustness (M) — implemented (2026-08-30)
+- **Status:** implemented and QA-passed — integration suite [`tests/test_copyOpencodeToXDG.sh`](../tests/test_copyOpencodeToXDG.sh), 9 test groups / 54 assertions, 54/54 green (2026-08-30). Changes sit uncommitted on top of HEAD 8cd7f3a, about to be committed. The implementation conforms to the two approaches captured along the way: [atomic state changes](../approaches/atomic_state_changes.md) and [skills location](../approaches/skills_location.md) (declared in this roadmap's frontmatter).
+- **Value:** fixed a real, user-visible failure (`./opencode.jsonc` was never deployed; the script lied about it — bug introduced in commit 44c7604, now fixed). The repo's "deploy me" story is restored.
+- **Risk:** was trivial; realized trivially — bug provenance known, fix test-covered.
+- **Effort / worthiness:** ~half a day budgeted; the delivered superset took ≈3 days (2026-08-28 → 08-30). Worth it.
+- **Maintainability:** strict mode + truthful counts + snapshot/rollback make future edits fail loudly (or roll back) instead of silently.
 - **Dependencies:** none.
 - **Scope (confirmed 2026-08-27):** post-copy `test -f` verification is **in scope**; stale-file cleanup (rsync-style sync semantics) is **explicitly out of scope** — the script remains a copy, not a sync.
+- **Delivered scope (expanded 2026-08-28, user-approved):** beyond the confirmed scope above, the rewrite added **transactional snapshot/rollback deployment** (destination always ends at its initial or intended target state, never partially deployed), a **`--project <dir>`** target following each runtime's project-local conventions, and a **`--dry-run`** preview. The snapshot/rollback mechanism **supersedes** the earlier stale-file note: sync is still not performed — atomicity is achieved through rollback, not deletion. Size bump S→M recorded in the spec's Notes.
+- **Roadmap impact:** this is the "deploy restored" half of milestone M1; M1 completes once CQ02 lands `npm test`.
 
 ### CQ02 — Test harness portability (S)
 - **Value:** restores the *documented* workflow (`npm test`, `pi/README.md` lines 67–71). The hardcoded `/home/stalhatz/.local/...` default is the portability antithesis of this repo's promise.
@@ -122,13 +126,15 @@ gantt
 
 Overlap check against all existing/planned specs and git history (2026-08-27) — **no overlap requiring merge or re-scoping**:
 
-- **[AP01](../specs/approaches/AP01_approaches_directory.md) (implemented)** — no overlap; this roadmap's frontmatter omits `approaches:` because no `approaches/` folder exists yet.
+- **[AP01](../specs/approaches/AP01_approaches_directory.md) (implemented)** — no overlap with the planned specs; touchpoint only: AP01's `approaches/` layer now exists, and two theme documents it hosts directly constrain this roadmap's deployment work — [atomic_state_changes](../approaches/atomic_state_changes.md) and [skills_location](../approaches/skills_location.md), both realized by CQ01 and declared in this roadmap's frontmatter.
 - **[MC01](../specs/minimal_configuration/MC01_directory_existence_gating.md) (implemented)** — touchpoint only: MC01 edited the same prompt files CQ04 restructures. **CQ04 must preserve MC01's implemented gating** (directory-existence gates in the orchestrators, spec/roadmap workflow steps, capture-directive gating) — a constraint on CQ04's spec, not duplicated scope.
 - **[DC01](../specs/document_coherence/DC01_document_coherence.md) (stub)** — conceptual neighbor, not overlap: DC01 = coherence *duties across managed project document kinds* (vision↔roadmap↔spec↔plan↔approach); CQ04 = eliminating this repo's *own prompt-file triplication*. They meet at one point: CQ04 makes DC01-style manual syncing unnecessary for prompt files. Cross-referenced both ways.
 - **[DM01](../specs/discovery_moments/DM01_discovery_moments.md) (stub)** — no overlap.
 - **[SO01](../specs/spec_organization/SO01_spec_directory_organization.md) (stub, new 2026-08-27)** — no overlap; documents the spec-directory-organization convention (specs grouped into category directories) that this roadmap's spec links now follow.
-- **Git history** — no prior code-quality/refactor work; all findings verified at HEAD (19ca9e6); the `copy_to` bug originates in 44c7604.
+- **Git history** — no prior code-quality/refactor work; all findings verified at HEAD (8cd7f3a); the `copy_to` bug originates in 44c7604 and is fixed by CQ01 — at the time of this update (2026-08-30) the CQ01 changes (script, spec, test suite, `approaches/`) are uncommitted, queued to land on top of 8cd7f3a.
 
 ## Defer/drop candid assessment
+
+**Update (2026-08-30):** CQ01 is delivered — the judgement below is confirmed for it; it stands unchanged for the remaining three.
 
 All four specs are warranted. The only one that could be **deferred** is CQ04 — but the already-observed semantic divergence (missing section, changed step-7 semantics) is concrete evidence that deferral means accepting progressive drift. If no further multi-variant rollouts are expected, Scenario C is defensible; if they are (and AP01/MC01 suggest they will keep coming), CQ04 is the highest-leverage item on this roadmap.

@@ -1,12 +1,13 @@
 ---
-modified_date: 2026-08-27
+modified_date: 2026-08-30
+approaches: [atomic_state_changes, skills_location]
 ---
 
 # Project Plan
 
 ## Objective hierarchy
 
-_Why do we want this?_ This repo is a portable agentic development system that ships as "prompts and conventions only" (VISION). Its own executable assets are the first thing any adopter touches, and they currently undermine the product promise: a deployment script that silently copies nothing and a documented `npm test` that fails out of the box. At the same time, the planning machinery itself has just become operational — `roadmaps/` now exists — so the project gains a layer that can sequence this repair work and everything after it.
+_Why do we want this?_ This repo is a portable agentic development system that ships as "prompts and conventions only" (VISION). Its own executable assets are the first thing any adopter touches, and they have been undermining the product promise: a deployment script that silently copied nothing (**repaired — CQ01 implemented**) and a documented `npm test` that still fails out of the box. At the same time, the planning machinery itself has just become operational — `roadmaps/` now exists — so the project gains a layer that can sequence this repair work and everything after it.
 
 _What are we trying to achieve?_ Two strands, in order of leverage:
 
@@ -20,20 +21,22 @@ _What are we trying to achieve?_ Two strands, in order of leverage:
 - **CQ04 generation tool** (Poetry + Python + Jinja2) is the user-approved exception to VISION's "nothing installed": maintenance-only, never ships to or installs in managed projects; the generated prompt markdown is committed.
 - **Variant parity** must survive CQ04 — a capability exists only when present in all variants.
 - VISION.md is a **preliminary draft** (not yet ratified); this plan projects against it and may need revision if ratification changes the hierarchy.
-- No `approaches/` directory exists; per the roadmap's convention the `approaches:` frontmatter field is omitted, and no approach documents constrain this plan.
+- The `approaches/` layer exists (since 2026-08-28) and constrains this plan's deployment-related work via two horizontal principles — **atomic state changes** and **skills location** (declared in the frontmatter). CQ01 was their first implementation.
 
 ## Roadmaps
 
-### RM01 — code quality & maintainability (active; the repo's only roadmap)
+### RM01 — code quality & maintainability (active; the repo's only roadmap; CQ01 implemented)
 
 [roadmaps/code_quality.md](roadmaps/code_quality.md) carries four specs in its selected "quick wins first" scenario:
 
-| Code | Spec | Scope (one line) | Effort |
-|---|---|---|---|
-| CQ01 | Deployment script robustness | truthful copy counts, `set -euo pipefail`, arg validation, post-copy `test -f` verification | S |
-| CQ02 | Test harness portability | dynamic install-location resolution; `npm test` works out of the box | S |
-| CQ03 | Extension hardening | dead-branch removal, allowlist dedup, `normalizePath` fix, unknown-persona fail-open-with-notify, test growth | S |
-| CQ04 | Prompt single-source-of-truth | Poetry+Python+Jinja2 generation of the three prompt variants from one source; committed output | L |
+| Code | Spec | Scope (one line) | Effort | Status |
+|---|---|---|---|---|
+| CQ01 | Deployment script robustness | file-vs-directory `copy_to`, `set -euo pipefail`, arg validation + `--dry-run`, atomic snapshot/rollback deployment, `--project <dir>` target, post-copy verification with truthful counts | M | **implemented** (2026-08-30, QA-passed) |
+| CQ02 | Test harness portability | dynamic install-location resolution; `npm test` works out of the box | S | stub |
+| CQ03 | Extension hardening | dead-branch removal, allowlist dedup, `normalizePath` fix, unknown-persona fail-open-with-notify, test growth | S | stub |
+| CQ04 | Prompt single-source-of-truth | Poetry+Python+Jinja2 generation of the three prompt variants from one source; committed output | L | stub |
+
+CQ01's effort was bumped **S → M** mid-flight (user-approved 2026-08-28) when the spec grew to include transactional deployment, the project target, and `--dry-run` — the plan's scope line above reflects the delivered surface, not the original stub.
 
 Dependencies within RM01: **CQ02 before CQ03** (the new assertions need a runnable harness); **CQ04 last** (a regression net must exist before the large restructure; internal staging: audit → restructure → verify).
 
@@ -82,11 +85,13 @@ A proposed second roadmap would carry **DC01** (document coherence duties across
 
 This serves the vision directly: the "portable, installable" promise is repaired before the structural debt is paid, and the planning machinery proves itself by sequencing two loose stubs into a coherent pipeline. RM01 is the crucial roadmap being pushed now; RM02 is its natural continuation, contingent only on D2.
 
+**Progress (2026-08-30):** CQ01 is **implemented and QA-passed** — the sandboxed integration suite `tests/test_copyOpencodeToXDG.sh` passes 54/54 assertions — completing ahead of its planned window (baseline start 2026-08-31). It delivered the expanded, user-approved scope (atomic snapshot/rollback deployment, `--project` target, `--dry-run`; effort S→M) and is the first implementation of both `approaches/` principles (atomic state changes; skills location). The scenario's next spec is CQ02; M1's deploy-script half is already achieved.
+
 ### Milestones
 
 | Milestone | Date | Content |
 |---|---|---|
-| M1 | 2026-09-04 | Deploy script truthful + `npm test` restored |
+| M1 | 2026-09-04 | Deploy script truthful (**achieved 2026-08-30** via CQ01) + `npm test` restored (pending CQ02) |
 | M2 | 2026-09-10 | Extension hardened, tests grown |
 | M3 | 2026-10-08 | Prompts single-sourced, `--check` clean, MC01 preserved |
 | M4 (pending D2) | 2026-10-29 | DC01 + DM01 elaborated and roadmapped |
@@ -99,7 +104,7 @@ gantt
     dateFormat YYYY-MM-DD
     axisFormat %b %d
     section RM01 (Code quality)
-    CQ01 deployment script                    :cq1, 2026-08-31, 3d
+    CQ01 deployment script                    :done, cq1, 2026-08-31, 3d
     CQ02 test harness portability             :cq2, after cq1, 2d
     CQ03 extension hardening                  :cq3, after cq2, 4d
     M1 deploy + npm test restored             :milestone, m1, 2026-09-04, 0d
