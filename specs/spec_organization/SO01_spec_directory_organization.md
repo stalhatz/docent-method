@@ -1,7 +1,7 @@
 ---
 code: SO01
 size: small
-modified_date: 2026-08-27
+modified_date: 2026-08-31
 ---
 
 # Spec directory organization
@@ -24,6 +24,7 @@ Each spec lives at `specs/<category>/XXYY_<name>.md`, where `<category>` is the 
 | CQ | code quality | `specs/code_quality/` |
 | DC | document coherence | `specs/document_coherence/` |
 | DM | discovery moments | `specs/discovery_moments/` |
+| EL | event log | `specs/event_log/` |
 | MC | minimal configuration | `specs/minimal_configuration/` |
 | SO | spec organization | `specs/spec_organization/` |
 

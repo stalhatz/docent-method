@@ -1,5 +1,5 @@
 ---
-modified_date: 2026-08-30
+modified_date: 2026-08-31
 approaches: [atomic_state_changes, skills_location]
 ---
 
@@ -128,7 +128,7 @@ Overlap check against all existing/planned specs and git history (2026-08-27) �
 
 - **[AP01](../specs/approaches/AP01_approaches_directory.md) (implemented)** — no overlap with the planned specs; touchpoint only: AP01's `approaches/` layer now exists, and two theme documents it hosts directly constrain this roadmap's deployment work — [atomic_state_changes](../approaches/atomic_state_changes.md) and [skills_location](../approaches/skills_location.md), both realized by CQ01 and declared in this roadmap's frontmatter.
 - **[MC01](../specs/minimal_configuration/MC01_directory_existence_gating.md) (implemented)** — touchpoint only: MC01 edited the same prompt files CQ04 restructures. **CQ04 must preserve MC01's implemented gating** (directory-existence gates in the orchestrators, spec/roadmap workflow steps, capture-directive gating) — a constraint on CQ04's spec, not duplicated scope.
-- **[DC01](../specs/document_coherence/DC01_document_coherence.md) (stub)** — conceptual neighbor, not overlap: DC01 = coherence *duties across managed project document kinds* (vision↔roadmap↔spec↔plan↔approach); CQ04 = eliminating this repo's *own prompt-file triplication*. They meet at one point: CQ04 makes DC01-style manual syncing unnecessary for prompt files. Cross-referenced both ways.
+- **[document coherence roadmap](document_coherence.md) (new, 2026-08-31)** — conceptual neighbour, not overlap: the old DC01 stub was superseded 2026-08-31 and its coherence *duties across managed project document kinds* (vision↔roadmap↔spec↔plan↔approach) are now DC02 of that roadmap; CQ04 = eliminating this repo's *own prompt-file triplication*. They meet at one point: CQ04 makes DC-style manual syncing unnecessary for prompt files, and DC03 sequences its rollout after CQ04. Cross-referenced both ways.
 - **[DM01](../specs/discovery_moments/DM01_discovery_moments.md) (stub)** — no overlap.
 - **[SO01](../specs/spec_organization/SO01_spec_directory_organization.md) (stub, new 2026-08-27)** — no overlap; documents the spec-directory-organization convention (specs grouped into category directories) that this roadmap's spec links now follow.
 - **Git history** — no prior code-quality/refactor work; all findings verified at HEAD (8cd7f3a); the `copy_to` bug originates in 44c7604 and is fixed by CQ01, landed at commit 2415b1a (script, spec, test suite, `approaches/`).
