@@ -25,18 +25,18 @@ What we are trying to achieve, in order of leverage:
 
 ## Planned specs
 
-The four specs below were created as stubs (`CQ01`–`CQ04`, category `CQ` = code quality) in parallel with this roadmap; each stub links back here. **Status as of 2026-08-30:** CQ01 has been elaborated, implemented, and QA-passed; CQ02–CQ04 remain stubs.
+The four specs below were created as stubs (`CQ01`–`CQ04`, category `CQ` = code quality) in parallel with this roadmap; each stub links back here. **Status as of 2026-08-30:** CQ01 has been elaborated, implemented, and QA-passed; CQ02–CQ04 remain stubs. **Update (2026-09-04):** CQ02 is implemented — CQ01–CQ02 done, CQ03–CQ04 remain stubs.
 
 | Code | Spec | Scope | Status |
 |---|---|---|---|
 | [CQ01](../specs/code_quality/CQ01_deployment_script_robustness.md) | Deployment script robustness | `copy_to` file-vs-directory handling, `set -euo pipefail`, truthful copy counts, arg validation, post-copy `test -f` verification. Delivered superset (user-approved 2026-08-28): transactional snapshot/rollback, `--project <dir>` target, `--dry-run` preview | **implemented** (2026-08-30, QA-passed) |
-| [CQ02](../specs/code_quality/CQ02_test_harness_portability.md) | Test harness portability | Resolve pi's install location dynamically (`require.resolve`-style, `PI_PKG_DIR` env override as fallback); `npm test` works out of the box | planned (stub) |
+| [CQ02](../specs/code_quality/CQ02_test_harness_portability.md) | Test harness portability | Resolve pi's install location dynamically (`require.resolve`-style, `PI_PKG_DIR` env override as fallback); `npm test` works out of the box | **implemented** (2026-09-04, 66/66 verified, generic) |
 | [CQ03](../specs/code_quality/CQ03_extension_hardening.md) | Extension hardening | Remove the dead `UNRULED_TOOL_DEFAULT === "deny"` branch outright, shared bash-allowlist constants, `normalizePath` path-boundary fix, missing test cases; unknown-persona via env var → fail open with notify; README permission table → follow-up note | planned (stub) |
 | [CQ04](../specs/code_quality/CQ04_prompt_single_source_of_truth.md) | Prompt single-source-of-truth | Poetry + Python + Jinja2 generation of the three prompt variants from a single source; committed output; `--check` drift detection | planned (stub) |
 
 ## Selected scenario — quick wins first
 
-The three quick-win fixes (CQ01–CQ03) are independent of each other and of CQ04, small, and immediately verifiable by the user's own workflow. CQ04 is the only large item, so it is sequenced last, with its internal staging (audit → restructure → verify) detailed in the assessment below. **Update (2026-08-30):** CQ01 is implemented and QA-passed — one day ahead of its planned window — so the sequence now resumes at CQ02.
+The three quick-win fixes (CQ01–CQ03) are independent of each other and of CQ04, small, and immediately verifiable by the user's own workflow. CQ04 is the only large item, so it is sequenced last, with its internal staging (audit → restructure → verify) detailed in the assessment below. **Update (2026-08-30):** CQ01 is implemented and QA-passed — one day ahead of its planned window — so the sequence now resumes at CQ02. **Update (2026-09-04):** CQ02 is implemented — the sequence now resumes at CQ03.
 
 | Scenario | Sequence | Benefits | Costs / risks |
 |---|---|---|---|
@@ -63,7 +63,8 @@ This roadmap's sequencing is calendarized — best-effort projections, observabi
 - **Delivered scope (expanded 2026-08-28, user-approved):** beyond the confirmed scope above, the rewrite added **transactional snapshot/rollback deployment** (destination always ends at its initial or intended target state, never partially deployed), a **`--project <dir>`** target following each runtime's project-local conventions, and a **`--dry-run`** preview. The snapshot/rollback mechanism **supersedes** the earlier stale-file note: sync is still not performed — atomicity is achieved through rollback, not deletion. Size bump S→M recorded in the spec's Notes.
 - **Roadmap impact:** this delivers the "deploy restored" half of the plan's M1 checkpoint ([PROJECT_PLAN.md](../PROJECT_PLAN.md) owns the calendar); M1 completes once CQ02 lands `npm test`.
 
-### CQ02 — Test harness portability
+### CQ02 — Test harness portability — implemented (2026-09-04)
+- **Status:** implemented (2026-09-04, user-requested commit) — `pi/test.cjs` resolves pi's install location via dynamic chain P1 `PI_PKG_DIR` override → P2 `require.resolve`-style lookup → P3 `npm root -g` runtime lookup, with per-step validation; invalid override fails loud (no silent fallback); redundant L12 `PI_PERSONA` line removed; no hardcoded paths retained. Verification: 66/66 assertions green live with zero knobs.
 - **Value:** restores the *documented* workflow (`npm test`, `pi/README.md` lines 67–71). The hardcoded `/home/stalhatz/.local/...` default is the portability antithesis of this repo's promise.
 - **Risk:** low; the env-var override proves the mechanics work — only the default resolution is wrong.
 - **Maintainability:** removes a machine-specific dependency from a package meant to be `pi install`-ed anywhere.

@@ -7,7 +7,7 @@ approaches: [atomic-state-changes, skills-location, planning-document-layers]
 
 ## Objective hierarchy
 
-_Why do we want this?_ This repo is a portable agentic development system that ships as "prompts and conventions only" (VISION). Its own executable assets are the first thing any adopter touches, and they have been undermining the product promise: a deployment script that silently copied nothing (**repaired — CQ01 implemented**) and a documented `npm test` that still fails out of the box. At the same time, the planning machinery is operational — `roadmaps/` now carries two roadmaps — so the project has a layer that sequences this repair work and everything after it.
+_Why do we want this?_ This repo is a portable agentic development system that ships as "prompts and conventions only" (VISION). Its own executable assets are the first thing any adopter touches, and they have been undermining the product promise: a deployment script that silently copied nothing (**repaired — CQ01 implemented**) and a documented `npm test` that failed out of the box (**repaired — CQ02 implemented**). At the same time, the planning machinery is operational — `roadmaps/` now carries two roadmaps — so the project has a layer that sequences this repair work and everything after it.
 
 _What are we trying to achieve?_ Two strands, in order of leverage:
 
@@ -25,20 +25,20 @@ _What are we trying to achieve?_ Two strands, in order of leverage:
 
 ## Roadmaps
 
-### RM01 — code quality & maintainability (active; CQ01 implemented)
+### RM01 — code quality & maintainability (active; CQ01–CQ02 implemented)
 
 [roadmaps/code_quality.md](roadmaps/code_quality.md) carries four specs in its selected "quick wins first" scenario:
 
 | Code | Spec | Scope (one line) | Effort | Status |
 |---|---|---|---|---|
 | CQ01 | Deployment script robustness | file-vs-directory `copy_to`, `set -euo pipefail`, arg validation + `--dry-run`, atomic snapshot/rollback deployment, `--project <dir>` target, post-copy verification with truthful counts | M | **implemented** (2026-08-30, QA-passed) |
-| CQ02 | Test harness portability | dynamic install-location resolution; `npm test` works out of the box | S | stub |
+| CQ02 | Test harness portability | dynamic install-location resolution; `npm test` works out of the box | S | **implemented** (2026-09-04, verified 66/66) |
 | CQ03 | Extension hardening | dead-branch removal, allowlist dedup, `normalizePath` fix, unknown-persona fail-open-with-notify, test growth | S | stub |
 | CQ04 | Prompt single-source-of-truth | Poetry+Python+Jinja2 generation of the three prompt variants from one source; committed output | L | stub |
 
 CQ01's effort was bumped **S → M** mid-flight (user-approved 2026-08-28) when the spec grew to include transactional deployment, the project target, and `--dry-run` — the plan's scope line above reflects the delivered surface, not the original stub.
 
-Dependencies within RM01: **CQ02 before CQ03** (the new assertions need a runnable harness); **CQ04 last** (a regression net must exist before the large restructure; internal staging: audit → restructure → verify).
+Dependencies within RM01: **CQ02 done** (its runnable-harness prerequisite for CQ03 is now satisfied, so CQ03 is next); **CQ04 last** (a regression net must exist before the large restructure; internal staging: audit → restructure → verify).
 
 ### RM02 — document coherence (active-candidate: roadmapped, not yet started; accepted 2026-09-04; first bars open 2026-09-07)
 
@@ -49,8 +49,8 @@ With D2 resolved, the old "document coherence & discovery" candidate **splits**:
 ## Sequencing & dependencies
 
 - **CQ01** — independent; immediate trust fix for the deploy story.
-- **CQ02** — independent; prerequisite for CQ03's new tests, hence ordered before it.
-- **CQ03** — depends on CQ02; the repo's security-sensitive file, mitigated by growing the test suite in the same spec.
+- **CQ02** — **implemented 2026-09-04** (verified 66/66); its runnable-harness prerequisite for CQ03 is now satisfied.
+- **CQ03** — depends on CQ02 (now satisfied — unblocked, next); the repo's security-sensitive file, mitigated by growing the test suite in the same spec.
 - **CQ04** — last within RM01; practically depends on a working harness; internally staged audit → restructure → verify, with MC01's gating preserved verbatim.
 - **RM02 economic core (DC01 → DC02 → DC04)** — conventions/markdown/template work; runs **before and alongside CQ04** (DC01 opens 2026-09-07), paying the 3-copy sync tax on prompt/template edits — the accepted cost of the roadmap's scenario A.
 - **DC03 (coherence subagent)** — the only RM02 item hard-gated on **CQ04's verify stage** (heaviest prompt surface; cheapest to author once prompts are single-sourced); DC05 follows DC03.
@@ -91,13 +91,13 @@ This serves the vision directly: the "portable, installable" promise is repaired
 
 **Progress (2026-08-30):** CQ01 is **implemented and QA-passed** — the sandboxed integration suite `tests/test_copyOpencodeToXDG.sh` passes 54/54 assertions — completing ahead of its planned window (baseline start 2026-08-31). It delivered the expanded, user-approved scope (atomic snapshot/rollback deployment, `--project` target, `--dry-run`; effort S→M) and is the first implementation of both `approaches/` principles (atomic state changes; skills location). The scenario's next spec is CQ02; M1's deploy-script half is already achieved.
 
-**Progress (2026-09-04):** the document-coherence roadmap was **accepted** as RM02 — superseding the old DC01 stub; six stubs created (DC01–DC05 plus EL01, hosted and deferred). VISION principle 3 was amended the same day to its advisory-machinery form; the roadmap's assumptions cite it. CQ01 status unchanged — implemented, QA-passed.
+**Progress (2026-09-04):** the document-coherence roadmap was **accepted** as RM02 — superseding the old DC01 stub; six stubs created (DC01–DC05 plus EL01, hosted and deferred). VISION principle 3 was amended the same day to its advisory-machinery form; the roadmap's assumptions cite it. CQ01 status unchanged — implemented, QA-passed. **CQ02 is implemented and verified 66/66** — `npm test` works out of the box with zero knobs — so **M1's both halves are achieved** (deploy script via CQ01 2026-08-30 + `npm test` via CQ02 2026-09-04); the scenario's next spec is CQ03.
 
 ### Milestones
 
 | Milestone | Date | Content |
 |---|---|---|
-| M1 | 2026-09-04 | Deploy script truthful (**achieved 2026-08-30** via CQ01) + `npm test` restored (pending CQ02) |
+| M1 | 2026-09-04 | Deploy script truthful (**achieved 2026-08-30** via CQ01) + `npm test` restored (**achieved 2026-09-04** via CQ02) — **both halves achieved** |
 | M2 | 2026-09-10 | Extension hardened, tests grown |
 | M3 | 2026-10-08 | Prompts single-sourced, `--check` clean, MC01 preserved |
 | M4 | ~2026-10-09 | RM02 economic core live — relation graph + coherence protocol + staleness stamps |
@@ -115,7 +115,7 @@ gantt
     axisFormat %b %d
     section RM01 (Code quality)
     CQ01 deployment script                    :done, cq1, 2026-08-31, 3d
-    CQ02 test harness portability             :cq2, after cq1, 2d
+    CQ02 test harness portability             :done, cq2, after cq1, 2d
     CQ03 extension hardening                  :cq3, after cq2, 4d
     M1 deploy + npm test restored             :milestone, m1, 2026-09-04, 0d
     M2 extension hardened, tests grown        :milestone, m2, 2026-09-10, 0d

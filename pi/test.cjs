@@ -1,15 +1,89 @@
 // Test harness: loads persona-permissions.ts via pi's own jiti loader
 // and simulates tool_call events.
 // Usage: node test.cjs   (or: npm test)
-// PI_PKG_DIR overrides the pi install location if it differs from the default.
+// PI_PKG_DIR overrides the pi install location (explicit opt-out; otherwise auto-detected).
 const { createRequire } = require("module");
+const fs = require("fs");
+const path = require("path");
+const childProcess = require("child_process");
 const requireFromTmp = createRequire("/tmp/piperm/");
-const piPkgDir =
-  process.env.PI_PKG_DIR ||
-  "/home/stalhatz/.local/lib/node_modules/@earendil-works/pi-coding-agent";
-const jiti = requireFromTmp(piPkgDir + "/node_modules/jiti")(__filename);
 
-process.env.PI_PERSONA = process.env.TEST_PERSONA || "planner";
+function failHarness(msg) {
+  console.error(msg);
+  process.exit(1);
+}
+
+function tryLoadJiti(dir) {
+  try {
+    if (typeof dir !== "string" || dir.trim() === "") return null;
+    if (!fs.statSync(dir).isDirectory()) return null;
+    return requireFromTmp(path.join(dir, "node_modules", "jiti"))(__filename);
+  } catch (e) {
+    return null;
+  }
+}
+
+let piPkgDir = null;
+let jiti = null;
+
+const piPkgDirOverride =
+  typeof process.env.PI_PKG_DIR === "string" ? process.env.PI_PKG_DIR.trim() : "";
+if (piPkgDirOverride !== "") {
+  jiti = tryLoadJiti(piPkgDirOverride);
+  if (jiti !== null) {
+    piPkgDir = piPkgDirOverride;
+  } else {
+    failHarness(
+      `PI_PKG_DIR="${piPkgDirOverride}" is invalid: directory does not exist or has no loadable jiti loader. Point it at the pi install directory (e.g. export PI_PKG_DIR=$(npm root -g)/@earendil-works/pi-coding-agent).`
+    );
+  }
+}
+
+if (jiti === null) {
+  try {
+    const resolvedPkgJson = require.resolve(
+      "@earendil-works/pi-coding-agent/package.json",
+      { paths: [__dirname] }
+    );
+    const candidateDir = path.dirname(resolvedPkgJson);
+    const loaded = tryLoadJiti(candidateDir);
+    if (loaded !== null) {
+      jiti = loaded;
+      piPkgDir = candidateDir;
+    }
+  } catch (e) {
+    // Fall through to the next resolution step.
+  }
+}
+
+if (jiti === null) {
+  try {
+    const globalRoot = childProcess
+      .execFileSync("npm", ["root", "-g"], { encoding: "utf8" })
+      .trim();
+    if (globalRoot !== "") {
+      const candidateDir = path.join(
+        globalRoot,
+        "@earendil-works",
+        "pi-coding-agent"
+      );
+      const loaded = tryLoadJiti(candidateDir);
+      if (loaded !== null) {
+        jiti = loaded;
+        piPkgDir = candidateDir;
+      }
+    }
+  } catch (e) {
+    // Fall through to the error path below.
+  }
+}
+
+if (jiti === null) {
+  failHarness(
+    "pi package '@earendil-works/pi-coding-agent' not found. Install it with: npm i -g @earendil-works/pi-coding-agent — or set PI_PKG_DIR to its install directory (e.g. export PI_PKG_DIR=$(npm root -g)/@earendil-works/pi-coding-agent)."
+  );
+}
+
 const mod = jiti(__dirname + "/extensions/persona-permissions.ts");
 
 let handler = null;
