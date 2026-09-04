@@ -1,7 +1,7 @@
 ---
 code: DC03
 size: medium
-modified_date: 2026-08-31
+modified_date: 2026-09-04
 ---
 
 # Coherence subagent
@@ -19,14 +19,14 @@ Coherence duties, where they exist at all, live scattered as prose across the or
 - `coherence` subagent in all three variants; invoked ONLY by the orchestrator, only after user-initiated managed-document changes — never self-initiating (mirrors MC01/DM01 anti-solicitation bounds).
 - Deny-all writes, report-only: detector never resolver — resolution routes through the owning agents.
 - Verdict = edge list + stale/conflicting/dangling entries + recommended owner per finding, in AP01's conflict-output shape (provisions / proposed resolution / question to user).
-- Method: a **`coherence-scan` skill carrying the canonical commands** — DC01's command-sheet recipes (forward-edge read, reverse-edge `grep -l`, stamp comparison) as agent-runnable verbatim lines (we define the format, we ship the commands). Placement obeys the [skills_location](../../approaches/skills_location.md) approach: `skills/` → `.agents/skills`, never runtime-private.
+- Method: a **`coherence-scan` skill carrying the canonical commands** — DC01's command-sheet recipes (forward-edge read, reverse-edge `grep -l`, stamp comparison) as agent-runnable verbatim lines (we define the format, we ship the commands). Placement obeys the [skills-location](../../approaches/skills-location.md) approach: `skills/` → `.agents/skills`, never runtime-private.
 - Role precedent: `approach` owns writes to one document family; `coherence` owns reads across all families.
 - Prompt capped to protocol + output shape (prompt-bloat risk guard).
 
 ## Open questions
 
 1. **Verdict shape** — exact fields; per-finding owner recommendation.
-2. **Skill packaging** — coherence-scan shipped with DC03 or fast-follow (placement obeys skills_location either way).
+2. **Skill packaging** — coherence-scan shipped with DC03 or fast-follow (placement obeys skills-location either way).
 3. **Multi-turn relay** when the verdict needs user input (subagents can't talk to the user directly).
 4. **Permissions** — read-only bash beyond deny-all (`git log`, `grep`, `find`)?
 5. **Orchestrator wiring** — standing directive vs workflow step (AP01's non-procedural placement precedent vs DC04's chokepoint note).

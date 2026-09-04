@@ -1,6 +1,6 @@
 ---
-modified_date: 2026-08-31
-approaches: [atomic_state_changes, skills_location]
+modified_date: 2026-09-04
+approaches: [atomic-state-changes, skills-location, planning-document-layers]
 ---
 
 # Project Plan
@@ -12,12 +12,12 @@ _Why do we want this?_ This repo is a portable agentic development system that s
 _What are we trying to achieve?_ Two strands, in order of leverage:
 
 1. **Restore trust in the system's own executable assets** (RM01 — code quality & maintainability): the deploy script becomes truthful, `npm test` works out of the box, the extension is hardened against its known findings, and the prompt triplication across `opencode/`, `opencode_agentic/`, and `pi/prompts/` is single-sourced so multi-variant rollouts stop being the repo's top maintenance risk.
-2. **Make the planning machinery operational** — partly fulfilled 2026-08-31: the machinery now carries two roadmaps (RM01 active; RM02 roadmapped via the accepted document-coherence roadmap, sequenced in its own file). The next sequencing act is executing RM02. **DM01** (discovery moments) remains the one loose stub — deliberately not part of RM02, a candidate for a future roadmap — so capabilities keep shipping through a roadmapped pipeline rather than accumulating unowned.
+2. **Make the planning machinery operational** — partly fulfilled 2026-09-04: the machinery now carries two roadmaps (RM01 active; RM02 roadmapped via the accepted document-coherence roadmap, sequenced in its own file). The next sequencing act is executing RM02. **DM01** (discovery moments) remains the one loose stub — deliberately not part of RM02, a candidate for a future roadmap — so capabilities keep shipping through a roadmapped pipeline rather than accumulating unsequenced.
 
 ### Assumptions & constraints
 
 - Solo maintainer; **no CI**; git is the sole history mechanism (VISION working rules — no changelogs).
-- No hard deadline; horizon of roughly two months from the RM01 kickoff (2026-08-31), extended to mid-November 2026 by RM02's best-effort Gantt (projections are observability, never commitments — VISION principle 6).
+- No hard deadline; horizon of roughly two months from the RM01 kickoff (2026-08-31), extended to mid-November 2026 by this plan's best-effort calendar projections over RM02's dependency sequence (projections are observability, never commitments — VISION principle 6).
 - **CQ04 generation tool** (Poetry + Python + Jinja2) is the user-approved exception to VISION's "nothing installed": maintenance-only, never ships to or installs in managed projects; the generated prompt markdown is committed.
 - **Variant parity** must survive CQ04 — a capability exists only when present in all variants.
 - VISION.md is a **preliminary draft** (not yet ratified); this plan projects against it and may need revision if ratification changes the hierarchy.
@@ -40,7 +40,7 @@ CQ01's effort was bumped **S → M** mid-flight (user-approved 2026-08-28) when 
 
 Dependencies within RM01: **CQ02 before CQ03** (the new assertions need a runnable harness); **CQ04 last** (a regression net must exist before the large restructure; internal staging: audit → restructure → verify).
 
-### RM02 — document coherence (active-candidate: roadmapped, not yet started; accepted 2026-08-31; Gantt opens 2026-09-07)
+### RM02 — document coherence (active-candidate: roadmapped, not yet started; accepted 2026-09-04; first bars open 2026-09-07)
 
 [roadmaps/document_coherence.md](roadmaps/document_coherence.md) carries five specs as stubs (DC01–DC05) and hosts **EL01** (project event log — a deferred stub, deliberately scoped beyond coherence). Its selected scenario A: DC01 → DC02 → DC04 → DC03 (after CQ04) → DC05. The plan does not redescribe the roadmap's content (VISION principle 4) — read it there.
 
@@ -61,13 +61,13 @@ With D2 resolved, the old "document coherence & discovery" candidate **splits**:
 | # | Decision | Status |
 |---|---|---|
 | D1 | Adopt the project-plan layer | **Resolved 2026-08-27** — accepted (this document) |
-| D2 | **DC01/DM01: own roadmap (RM02), fold into RM01, or stay un-roadmapped?** | **Resolved 2026-08-31** — the coherence strand got its own roadmap (RM02 = document coherence, supplanting the old DC01 stub); DM01 stays un-roadmapped — a loose stub, optionally a future candidate roadmap, explicitly not part of RM02 |
+| D2 | **DC01/DM01: own roadmap (RM02), fold into RM01, or stay un-roadmapped?** | **Resolved 2026-09-04** — the coherence strand got its own roadmap (RM02 = document coherence, supplanting the old DC01 stub); DM01 stays un-roadmapped — a loose stub, optionally a future candidate roadmap, explicitly not part of RM02 |
 | D3 | CQ04 mechanism | **Resolved 2026-08-27** — Poetry+Python+Jinja2, repo-internal, committed output; MC01 gating preserved verbatim |
 | D4 | CQ04 defer vs. do (roadmap scenario A/C judgment) | **Recurring** — currently "do", scenario A selected |
 
 ## Alternative scenarios
 
-*Resolved 2026-08-31: A* — RM02 got its own roadmap; the coherence strand is roadmapped, DM01 stayed un-roadmapped (git holds the full history; this table is kept only as the historical form-view). RM02's internal sequence is governed by the roadmap's own scenario A, not by this table.
+*Resolved 2026-09-04: A* — RM02 got its own roadmap; the coherence strand is roadmapped, DM01 stayed un-roadmapped (git holds the full history; this table is kept only as the historical form-view). RM02's internal sequence is governed by the roadmap's own scenario A, not by this table.
 
 | Scenario | Roadmap sequence | Risk score |
 |---|---|---|
@@ -85,13 +85,13 @@ With D2 resolved, the old "document coherence & discovery" candidate **splits**:
 
 ## Selected scenario
 
-**A — quick wins first; RM02's economic core alongside CQ04.** RM01 runs exactly as its roadmap already sequences it: CQ01→CQ02→CQ03 restore the two trust-building workflows (deployment, tests) within the first week, CQ03 grows the regression net, and CQ04 executes the large restructure against that net. RM02 (accepted 2026-08-31) starts its economic core — DC01, DC02, DC04, cheap convention work — before and alongside CQ04, and gates only its heaviest prompt-surface item, the DC03 coherence subagent, on CQ04's verify stage; DC05 follows. Internal sequencing is the roadmap's job — the plan defers to it (VISION principle 4).
+**A — quick wins first; RM02's economic core alongside CQ04.** RM01 runs exactly as its roadmap already sequences it: CQ01→CQ02→CQ03 restore the two trust-building workflows (deployment, tests) within the first week, CQ03 grows the regression net, and CQ04 executes the large restructure against that net. RM02 (accepted 2026-09-04) starts its economic core — DC01, DC02, DC04, cheap convention work — before and alongside CQ04, and gates only its heaviest prompt-surface item, the DC03 coherence subagent, on CQ04's verify stage; DC05 follows. Internal sequencing is the roadmap's job — the plan defers to it (VISION principle 4).
 
 This serves the vision directly: the "portable, installable" promise is repaired before the structural debt is paid, and the planning machinery proves itself twice — sequencing RM01's repair work, and maturing the coherence ambition from a loose stub into a full roadmap instead of letting it accumulate. RM01 remains the crucial roadmap being pushed now; RM02's execution is the next sequencing act.
 
 **Progress (2026-08-30):** CQ01 is **implemented and QA-passed** — the sandboxed integration suite `tests/test_copyOpencodeToXDG.sh` passes 54/54 assertions — completing ahead of its planned window (baseline start 2026-08-31). It delivered the expanded, user-approved scope (atomic snapshot/rollback deployment, `--project` target, `--dry-run`; effort S→M) and is the first implementation of both `approaches/` principles (atomic state changes; skills location). The scenario's next spec is CQ02; M1's deploy-script half is already achieved.
 
-**Progress (2026-08-31):** the document-coherence roadmap was **accepted** as RM02 — superseding the old DC01 stub; six stubs created (DC01–DC05 plus EL01, hosted and deferred). VISION principle 3 was amended the same day to its advisory-machinery form; the roadmap's assumptions cite it. CQ01 status unchanged — implemented, QA-passed.
+**Progress (2026-09-04):** the document-coherence roadmap was **accepted** as RM02 — superseding the old DC01 stub; six stubs created (DC01–DC05 plus EL01, hosted and deferred). VISION principle 3 was amended the same day to its advisory-machinery form; the roadmap's assumptions cite it. CQ01 status unchanged — implemented, QA-passed.
 
 ### Milestones
 
@@ -100,11 +100,11 @@ This serves the vision directly: the "portable, installable" promise is repaired
 | M1 | 2026-09-04 | Deploy script truthful (**achieved 2026-08-30** via CQ01) + `npm test` restored (pending CQ02) |
 | M2 | 2026-09-10 | Extension hardened, tests grown |
 | M3 | 2026-10-08 | Prompts single-sourced, `--check` clean, MC01 preserved |
-| M4 | ~2026-10-09 | RM02 economic core live — relation graph + coherence protocol + staleness stamps (= RM02 roadmap's M1) |
-| M5 | ~2026-11-02 | Coherence detector live in all variants (DC03; = RM02 roadmap's M2) |
-| M6 | ~2026-11-16 | Section contracts — coherence checks read paragraphs, not files (= RM02 roadmap's M3) |
+| M4 | ~2026-10-09 | RM02 economic core live — relation graph + coherence protocol + staleness stamps |
+| M5 | ~2026-11-02 | Coherence detector live in all variants (DC03) |
+| M6 | ~2026-11-16 | Section contracts — coherence checks read paragraphs, not files |
 
-> M4–M6 are best-effort projections from RM02's own Gantt — observability, never commitments (VISION principle 6).
+> M4–M6 are best-effort calendar projections over RM02's dependency sequence — observability, never commitments (VISION principle 6).
 
 ### Diagrams
 

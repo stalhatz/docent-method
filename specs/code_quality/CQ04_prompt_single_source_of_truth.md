@@ -1,7 +1,7 @@
 ---
 code: CQ04
 size: big
-modified_date: 2026-08-31
+modified_date: 2026-09-04
 ---
 
 # Prompt single-source-of-truth

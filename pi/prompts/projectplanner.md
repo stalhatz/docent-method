@@ -75,7 +75,7 @@ with explicit user confirmation before anything is written.
 ### MermaidJS usage rules
 
 - Wrap diagrams in triple backticks with `mermaid`.
-- Use **Gantt** for time‑sequenced roadmaps (tasks, durations, dependencies).
+- Use **Gantt** to calendar the sequences that roadmaps define (tasks, durations, dependencies) — the roadmap itself stays date-free; the plan owns the calendar.
 - Use **timeline** for milestone‑only views.
 - Keep diagrams simple; avoid 50+ tasks – break into sub‑roadmaps if needed.
 - Always include a date axis or version markers so the reader understands

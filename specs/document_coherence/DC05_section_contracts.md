@@ -1,7 +1,7 @@
 ---
 code: DC05
 size: medium
-modified_date: 2026-08-31
+modified_date: 2026-09-04
 ---
 
 # Section contracts

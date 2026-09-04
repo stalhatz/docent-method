@@ -1,7 +1,7 @@
 ---
 code: EL01
 size: big
-modified_date: 2026-08-31
+modified_date: 2026-09-04
 ---
 
 # Project event log
@@ -30,7 +30,7 @@ Git and current document state are the project's only memory; everything a journ
 4. **Journal confirmation UX** — per-entry vs batch-confirm (AP01's hard rule implies per-entry).
 5. **Queue retention/GC** beyond consumption-is-compaction.
 6. **Gating form** under MC01 — `events/` absent ⇒ fully silent?
-7. **One spec or split** queue vs journal at elaboration (user decision 2026-08-31: one stub now, split if elaboration warrants).
+7. **One spec or split** queue vs journal at elaboration (user decision 2026-09-04: one stub now, split if elaboration warrants).
 
 ## Related specs
 

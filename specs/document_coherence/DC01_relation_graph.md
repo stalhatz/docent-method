@@ -1,7 +1,7 @@
 ---
 code: DC01
 size: small
-modified_date: 2026-08-31
+modified_date: 2026-09-04
 ---
 
 # Relation graph
@@ -29,6 +29,7 @@ Relations exist only as inline prose links inside documents, plus the one struct
 2. **Managed-document definition.** Which kinds carry edges (VISION, roadmaps, specs, plans, approaches — code? READMEs?).
 3. **Migration list.** Enumerate docs receiving edges (implemented docs' metadata in scope).
 4. **`supersedes`** — edge or prose?
+5. **Estimate metadata** — the spec is ground-truth for its own effort/estimate ([planning-document-layers](../../approaches/planning-document-layers.md); `size:` is the degenerate form). Does DC01's frontmatter format define a richer estimate field (story points / person-hours / whatever the user's plan consumes), and how does the plan read it?
 
 ## Related specs
 
@@ -44,7 +45,7 @@ None.
 - [AP01_approaches_directory](../approaches/AP01_approaches_directory.md) — generalizes the `approaches:` greppable-edge precedent to all managed-document pairs; AP01's mechanisms referenced, not redescribed (VISION principle 4).
 
 ### Supersedes (if applicable)
-None — new scope carried on the old DC01 code slot by user decision 2026-08-31.
+None — new scope carried on the old DC01 code slot by user decision 2026-09-04.
 
 ## Technical details
 

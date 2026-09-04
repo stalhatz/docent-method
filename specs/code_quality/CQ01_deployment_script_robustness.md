@@ -3,7 +3,7 @@ code: CQ01
 size: M
 modified_date: 2026-08-30
 implemented_git_tag: specs/code_quality/CQ01_deployment_script_robustness.md/implemented
-approaches: [atomic_state_changes, skills_location]
+approaches: [atomic-state-changes, skills-location]
 ---
 
 # Deployment script robustness

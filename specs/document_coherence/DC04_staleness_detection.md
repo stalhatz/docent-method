@@ -1,7 +1,7 @@
 ---
 code: DC04
 size: small
-modified_date: 2026-08-31
+modified_date: 2026-09-04
 ---
 
 # Staleness detection
