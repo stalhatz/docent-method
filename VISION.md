@@ -35,6 +35,7 @@ The 2025–2026 wave of spec-driven development (SDD) tools is the closest compa
 
 - **Separation of roles.** Each agent has one job (spec, roadmap, planner, builder, debugger, versionner, projectplanner, approach), coordinated by a single interactive orchestrator. Subagents never talk to the user directly; the orchestrator mediates.
 - **Roadmap semantics.** A roadmap represents an internally coherent capability for the product/project. It groups and orders the specs that enable this capability, making their dependencies and order explicit and justified. In this sense it is both a planning tool as well as an observability one. Specs can (and ideally should) belong to multiple roadmaps.
+- **Spec semantics.** A spec is a notional unit of change, not a size slice — kept as small as possible under notional conciseness and E2E testability. Each functional spec states its observable surface and the real-complexity QA that exercises it; refactor/testing specs are automatic pass/fail; documentation changes only on explicit precise agreement. Same-level applies softly to siblings in the same roadmap/category only.
 - **Directives over gates.** Behavioural obligations are phrased as directives agents must follow, not enforcement tooling that blocks writes.
 - **Variant parity.** A capability exists only when present in all variants. Partial rollouts are incomplete by definition.
 - **Git owns history.** Documents never embed changelogs; version control is the sole history mechanism.
