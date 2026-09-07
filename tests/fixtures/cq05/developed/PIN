@@ -1,0 +1,5 @@
+age: developed
+lineage: TT01 task-tracker (CLI to-do: add/list/done, file-backed JSON, deterministic, no deps)
+moment: plan-elaboration (works up a plan from existing roadmaps)
+carries: toy CLI + roadmaps + specs/plans + docs (no approaches at this age)
+delta: accepts --tag/--due flags and list --tag filtering; Init rejects them

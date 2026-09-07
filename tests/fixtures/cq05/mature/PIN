@@ -1,0 +1,5 @@
+age: mature
+lineage: TT01 task-tracker (CLI to-do: add/list/done, file-backed JSON, deterministic, no deps)
+moment: spec-from-rich-project (creates a spec from a roadmap in a rich project)
+carries: toy CLI + roadmaps + specs/plans + docs + approaches (storage-format)
+delta: accepts --tag/--due flags and list --tag filtering; Init rejects them

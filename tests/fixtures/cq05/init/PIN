@@ -1,0 +1,5 @@
+age: init
+lineage: TT01 task-tracker (CLI to-do: add/list/done, file-backed JSON, deterministic, no deps)
+moment: creation-time (starts from nothing)
+carries: toy CLI only (no specs, roadmaps, plans, or approaches at this age)
+delta: rejects --tag/--due flags (exit 2); Developed/Mature accept them
