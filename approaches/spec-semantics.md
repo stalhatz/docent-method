@@ -24,7 +24,7 @@ The obligations are directives over gates: they tell agents how to shape and jud
 
 ### Scope
 
-A **horizontal principle** (per VISION principle 5, horizontal–vertical separation): it governs all specs in all managed projects using the system outputs, in every prompt variant, independent of any particular project or format. It does not govern this meta-repo itself, which dogfoods the system where applicable — bootstrapping acknowledged. It takes no position on *how* a spec presents its observable surface or QA beyond the floor above; each spec's own exposition remains its own.
+A **horizontal principle** (per VISION principle 5, horizontal–vertical separation): it governs all specs in all managed projects using the system outputs, in every prompt variant, independent of any particular project or format. It does not govern this meta-repo itself, which dogfoods the system where applicable — bootstrapping acknowledged. It takes no position on *how* a spec presents its observable surface or QA beyond the floor above and the readability bar in [SO03](../specs/spec_organization/SO03_spec_readability_prompt_imposition.md); readability directives constrain existing sections only and add no artifact.
 
 ## Objectives
 

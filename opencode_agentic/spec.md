@@ -143,19 +143,19 @@ approaches: [<theme-name>]
 # <Spec Title>
 
 ## Introduction
-_Why are we doing this? What problem or opportunity does it address?_
+_Why are we doing this? What problem or opportunity does it address? Open with the need in first-principles terms a stranger grasps — who it serves and what is at stake — before any project-local framing._
 
 ## Current state
-_Description of current behaviour or state that needs to be changed. This should be exposed at the level of the spec. For example, for the case of a refactoring it should discuss code properties, while for a feature it should mostly focus on user-visible behaviour_
+_Description of current behaviour or state that needs to be changed. This should be exposed at the level of the spec. For example, for the case of a refactoring it should discuss code properties, while for a feature it should mostly focus on user-visible behaviour. Speak of roles, properties, and behaviour — what a part does, what breaks, what changes and for whom; place every concrete file, symbol, schema, and line reference in ## Technical details._
 
 ## Target state
 
-_Description of the target behaviour or state_. This is explained in as much detail as it is useful to drive the implementation planner, without entering implementation details.
+_Description of the target behaviour or state_. This is explained in as much detail as it is useful to drive the implementation planner, without entering implementation details. Speak of roles, properties, and behaviour — what a part does, what breaks, what changes and for whom; place every concrete file, symbol, schema, and line reference in ## Technical details. Prefer plain expanded wording on first use of any shorten-able term.
 ## Observable surface
-_What the user (or an external observer) can see change. If nothing is observable, say so ("none observable") — that marks the spec as a refactor/testing or documentation candidate rather than functional._
+_What the user (or an external observer) can see change. If nothing is observable, say so ("none observable") — that marks the spec as a refactor/testing or documentation candidate rather than functional. Speak of roles, properties, and behaviour — what a part does, what breaks, what changes and for whom; place every concrete file, symbol, schema, and line reference in ## Technical details. State the claim in sentences legible on their own without chasing references._
 
 ## QA
-_The real-complexity QA exercise enabling good user judgement of the surface above: what is exercised, with test data as real as possible. Void-function mocks are explicitly insufficient here (they remain fine for unit/regression). QA artifacts may be reused at gates but are not automatic testing._
+_The real-complexity QA exercise enabling good user judgement of the surface above: what is exercised, with test data as real as possible. Void-function mocks are explicitly insufficient here (they remain fine for unit/regression). QA artifacts may be reused at gates but are not automatic testing. Speak of roles, properties, and behaviour — what a part does, what breaks, what changes and for whom; place every concrete file, symbol, schema, and line reference in ## Technical details. State the claim in sentences legible on their own without chasing references._
 ## Open questions
 _Anything still unclear that needs to be asked before deciding on an implementation plan._
 
@@ -179,10 +179,20 @@ A managed-spec is never split to fit a size bucket: minimization stops at notion
 
 The Observable-surface plus QA pair carries the whole demonstrable claim: a low-context reader grasps what the managed-spec does without opening a second spec. Related-specs links are context-only tracing — helpful for finding neighbours, never essential to the claim.
 
+Readability bar — self-contained demonstrable claim (guidance): prefer sentences where each reads clearly from the page alone, so a reader grasps the claim after a single reading on the page itself; Related-specs links offer context-only tracing toward neighbours — carrying forward limb A from structural self-containment to sentence-level legibility.
+
 Concrete code or code-structure references (file paths, symbols, schemas, call shapes) are constrained to `## Technical details`. Current state, Target state, Observable surface and QA speak notionally, at the level the managed-spec tackles; a concrete anchor really needed to keep the QA exercise real-as-possible is named in Technical details and alluded to notionally above.
+
+Readability bar — notional prose with anchors (hard requirement): each section evokes an anchor notionally by what it does; all concrete file, symbol, schema, and line references appear in Technical details, including each bare range and line number; the behavioural sections carry the QA exercise through notional allusion, each exact location waiting below — carrying forward limb B as allusion above and anchor below. A violating section is returned for rewrite.
 
 Every managed-spec or meta-spec referenced by code is cited at least once by name with code in parenthesis — e.g. Task Tracker (TT01) — so codes stay greppable and traceable while prose stays readable. Related-specs link syntax is unchanged.
 
+Readability bar — expanded plain words (guidance): prefer plain wording throughout; on first use of any shorten-able term, spells the term in expanded plain words with an explicit introduction, continuing the short form only where reuse follows; reaffirming the locked citation rule above as a readability requirement rather than a greppability one; ratified theme language settled in the vision or approach themes stands as shared vocabulary, counting as common ground rather than private shorthand.
+
 The Introduction is written from a VISION.md-level, low-context perspective: it reformulates the need in first-principles terms (who it serves, what problem or opportunity motivates it) before any project-local framing, and links the governing theme where one applies rather than pasting it.
 
+Readability bar — pedagogical Introduction (hard requirement): the opening states what is at stake in words a reader with no prior project knowledge understands; the need is restated in first-principles terms — who the change serves and what problem or opportunity motivates it — before any project-local framing; prior decisions, review findings, and neighbouring work follow the opening; the Introduction teaches project understanding as a building block for a newcomer who meets the project cold. A violating Introduction is returned for rewrite.
+
 A managed-spec never fixes details belonging to the planner: Target-state language avoids naming the very objects code uses unless really needed, speaking instead of their notional role at the level the managed-spec tackles. Anything the planner must still decide stays open or under Open questions.
+
+These hand-rolled deltas migrate into the Prompt Single Source of Truth (CQ04) generator if and when that work lands; the generator must preserve these rules unchanged.
