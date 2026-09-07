@@ -52,3 +52,7 @@ This skill is executed by the **roadmap agent** (the orchestrator delegates the 
    - **First concrete move:** e.g. "Plan spec `<code>` of this roadmap", "Elaborate stub `<code>`", "Create stub specs to cover gap X".
 
 Be ready to argue for deferring or dropping a roadmap entirely if it has weak vision alignment or is permanently blocked.
+
+## Spec-semantics guard
+
+Respect the no-split rule: never recommend splitting a managed-spec to fit a size bucket (never split to fit) — minimization stops at notional conciseness and independent E2E-testable surface. Scope same-level comparisons to siblings in the same roadmap/category only — compare siblings in the same roadmap or category, never across categories or roadmaps. Treat the managed-spec's `size:` frontmatter as ground truth for effort (link, never duplicate it).

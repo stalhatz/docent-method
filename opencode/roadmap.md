@@ -100,6 +100,14 @@ yourself; the user evokes it manually.
 > (this variant has no orchestrator file). Any edit made here must be mirrored in
 > `spec.md`.
 
+#### Spec-semantics verdict routing (embedded twin)
+
+Route each spec to its verdict (a directive over the existing workflow steps, not a new gate): functional specs close through user QA judgement at the existing step-12 interactive E2E moment, unchanged in shape; refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.
+
+#### Frozen-fixture QA (embedded twin)
+
+Before presenting work touching shipped prompts, skills, or scripts as done, run the frozen-fixture harness (`tests/test_cq05_frozen_fixture_qa.sh`) and fix failures instead of committing over them (a directive over the existing workflow steps, not a new gate); automation prepares the verdict, the human approve moment discharges it. Nothing blocks a write or commit — forcing a commit over a failing exercise is an explicit override path, never the normal flow.
+
 ### Your workflow
 
 1. **Read the landscape**

@@ -42,7 +42,7 @@ Provide your plan in a clear markdown format:
 1. **Summary**: One paragraph explaining what will be built/changed
 2. **Prerequisites**: Any setup or context needed
 3. **Implementation Steps**: Ordered list of actions with clear outcomes
-4. **Testing Strategy**: What tests to write or update
+4. **Testing Strategy**: What tests to write or update, split two ways: (a) unit/integration — mocks acceptable; (b) QA-enabling — the real-data exercise enabling the user's E2E check of user-visible behaviour, explicitly not automatic testing.
 5. **Considerations**: Edge cases, risks, or alternative approaches
 
 After the plan is approved, call the builder agent will execute it.

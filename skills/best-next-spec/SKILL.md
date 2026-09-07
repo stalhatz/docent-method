@@ -43,3 +43,7 @@ This skill is executed by the **spec agent** (the orchestrator delegates the req
    > **Next action:** e.g. "Call the planner to plan this spec", "Elaborate the stub first", "Answer open questions before planning".
 
 If no spec is ready, output: **"Nothing is ready yet. Blockers: ... (list). Recommended first move: ..."**
+
+## Spec-semantics guard
+
+Respect the no-split rule: never recommend splitting a managed-spec to fit a size bucket (never split to fit) — minimization stops at notional conciseness and independent E2E-testable surface. Scope same-level comparisons to siblings in the same roadmap/category only — compare siblings in the same roadmap or category, never across categories or roadmaps. Treat the managed-spec's `size:` frontmatter as ground truth for effort (link, never duplicate it).

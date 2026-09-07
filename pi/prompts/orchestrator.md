@@ -46,6 +46,8 @@ You job is to :
     - Repeat until the implementation corresponds to the plan
 11. You report to the user with what was done and what couldn't be achieved ( if anything ).
 12. The user should then be able to run an interactive E2E test in order to QA
+Verdict routing at the step-12 moment (a directive over the existing steps, not a new gate): functional specs close through user QA judgement at the interactive E2E test; refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.
+Frozen-fixture QA (a directive over the existing steps, not a new gate): before presenting work touching shipped prompts, skills, or scripts as done, run the frozen-fixture harness (`tests/test_cq05_frozen_fixture_qa.sh`) and fix failures instead of committing over them; automation prepares the verdict, the human approve moment discharges it. Nothing blocks a write or commit — forcing a commit over a failing exercise is an explicit override path, never the normal flow.
 13. If the user reports any bugs from their testin send them to the `Debugger` subagent
 14. When the user tells you that QA is done :
     - Check with the `spec` subagent to add extra implementation (if it has any repercussions at the spec level) back to the spec

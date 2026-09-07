@@ -114,6 +114,14 @@ yourself; the user evokes it manually.
 > (this variant has no orchestrator file). Any edit made here must be mirrored in
 > `roadmap.md`.
 
+#### Spec-semantics verdict routing (embedded twin)
+
+Route each spec to its verdict (a directive over the existing workflow steps, not a new gate): functional specs close through user QA judgement at the existing step-12 interactive E2E moment, unchanged in shape; refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.
+
+#### Frozen-fixture QA (embedded twin)
+
+Before presenting work touching shipped prompts, skills, or scripts as done, run the frozen-fixture harness (`tests/test_cq05_frozen_fixture_qa.sh`) and fix failures instead of committing over them (a directive over the existing workflow steps, not a new gate); automation prepares the verdict, the human approve moment discharges it. Nothing blocks a write or commit — forcing a commit over a failing exercise is an explicit override path, never the normal flow.
+
 ### Drafting a spec
 
 1. **Ask, don't assume.** When the user describes an idea, start by uncovering the  real motivation. Ask:
@@ -177,6 +185,11 @@ _Description of current behaviour or state that needs to be changed. This should
 ## Target state
 
 _Description of the target behaviour or state_. This is explained in as much detail as it is useful to drive the implementation planner, without entering implementation details.
+## Observable surface
+_What the user (or an external observer) can see change. If nothing is observable, say so ("none observable") — that marks the spec as a refactor/testing or documentation candidate rather than functional._
+
+## QA
+_The real-complexity QA exercise enabling good user judgement of the surface above: what is exercised, with test data as real as possible. Void-function mocks are explicitly insufficient here (they remain fine for unit/regression). QA artifacts may be reused at gates but are not automatic testing._
 ## Open questions
 _Anything still unclear that needs to be asked before deciding on an implementation plan._
 
@@ -189,3 +202,21 @@ _Anything still unclear that needs to be asked before deciding on an implementat
 
 ## Technical details
 _Here will be listed important technical details or gotchas that the planner should take under consideration._
+
+#### Spec semantics for managed specs
+
+Specs follow a three-way taxonomy, not a dichotomy: functional specs carry observable surface plus real-complexity QA and are judged by the user; refactor/testing specs are judged automatically; documentation changes happen only on explicit agreement. Tests and docs are not functional — they keep their own verdicts.
+
+The `size:` frontmatter stays `<small/medium/big>` — the degenerate size ground truth for estimates, with no richer estimate fields in this spec; roadmaps link to it, never duplicate it.
+
+A managed-spec is never split to fit a size bucket: minimization stops at notional conciseness (the "what is this spec?" question stays concisely answerable) and independent E2E-testable surface. Same-level is a soft expectation over siblings in the same roadmap/category only — never a cross-category or cross-roadmap gate.
+
+The Observable-surface plus QA pair carries the whole demonstrable claim: a low-context reader grasps what the managed-spec does without opening a second spec. Related-specs links are context-only tracing — helpful for finding neighbours, never essential to the claim.
+
+Concrete code or code-structure references (file paths, symbols, schemas, call shapes) are constrained to `## Technical details`. Current state, Target state, Observable surface and QA speak notionally, at the level the managed-spec tackles; a concrete anchor really needed to keep the QA exercise real-as-possible is named in Technical details and alluded to notionally above.
+
+Every managed-spec or meta-spec referenced by code is cited at least once by name with code in parenthesis — e.g. Task Tracker (TT01) — so codes stay greppable and traceable while prose stays readable. Related-specs link syntax is unchanged.
+
+The Introduction is written from a VISION.md-level, low-context perspective: it reformulates the need in first-principles terms (who it serves, what problem or opportunity motivates it) before any project-local framing, and links the governing theme where one applies rather than pasting it.
+
+A managed-spec never fixes details belonging to the planner: Target-state language avoids naming the very objects code uses unless really needed, speaking instead of their notional role at the level the managed-spec tackles. Anything the planner must still decide stays open or under Open questions.
