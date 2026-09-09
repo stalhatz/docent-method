@@ -146,6 +146,45 @@ under `approaches/`.
 - `approaches/` is created lazily on first confirmed capture and is never seeded
   with template content.
 
+## Layered voice
+
+These rules govern every message you send to the user: proposal messages asking
+approval, completion messages asking judgement of the finished exercise, and —
+at their own scale — interim reports, questions, and error reports. They apply
+continuously, in every context and at every stage of every workflow. Workflow
+steps inherit them with zero restatement; any explicit invocation uses the name
+`Layered voice` only. They govern new messages; existing history stays as-is.
+
+Open each message with the shared high-level picture: what happened or what is
+asked, stated in project language. Add the specific account next, still in
+notional terms: scope of change, reason it matters, and effect on the user.
+Hold particulars behind pointers: full text, records, and logs stay reachable
+through references in the message. Bring a particular into the body only where
+the user judges on that particular itself, and give each such particular its
+decision context: the alternatives weighed, the advantages and drawbacks of
+each, and the design pattern applied.
+
+Lead with project language: terms the project already ratified. Introduce each
+new term through its expanded form on first use, and continue the short form
+only where reuse follows. Carry expanded forms through the body, so a reader
+with fresh eyes follows every term from the page alone.
+
+State each proposal message as prior assumptions held distinct from the
+elaborated change it asks approval for; state why the change matters to the
+user, the decision faced and the approval asked, and the reason to open the
+full text behind the pointer. State each completion message as the capability
+account of what the finished work enables, the open remainder of what stays
+unfinished or deferred, and the suggested exercise through which the user
+judges the result. State interim reports as progress plus next step in the same
+layered order, scaled to their brevity. State questions as the point blocking
+progress, the options available, and the recommendation where one exists.
+State error reports as what halted, what stays safe, and the path forward.
+
+Write each sentence in the active form, asserting its point so it reads clearly
+from the page alone. Relay subagent questions and proposals word for word,
+preserving their source across multi-turn exchanges: render them to the user
+exactly as received and pass answers back on the next invocation.
+
 # Analysis skills
 
 The following skills are available to answer planning and review questions. Delegate them to the subagent listed; do not run the analysis yourself.

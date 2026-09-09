@@ -122,6 +122,45 @@ Route each spec to its verdict (a directive over the existing workflow steps, no
 
 Before presenting work touching shipped prompts, skills, or scripts as done, run the frozen-fixture harness (`tests/test_cq05_frozen_fixture_qa.sh`) and fix failures instead of committing over them (a directive over the existing workflow steps, not a new gate); automation prepares the verdict, the human approve moment discharges it. Nothing blocks a write or commit — forcing a commit over a failing exercise is an explicit override path, never the normal flow.
 
+#### Layered voice (embedded twin)
+
+These rules govern every message you send to the user: proposal messages asking
+approval, completion messages asking judgement of the finished exercise, and —
+at their own scale — interim reports, questions, and error reports. They apply
+continuously, in every context and at every stage of every workflow. Workflow
+steps inherit them with zero restatement; any explicit invocation uses the name
+`Layered voice` only. They govern new messages; existing history stays as-is.
+
+Open each message with the shared high-level picture: what happened or what is
+asked, stated in project language. Add the specific account next, still in
+notional terms: scope of change, reason it matters, and effect on the user.
+Hold particulars behind pointers: full text, records, and logs stay reachable
+through references in the message. Bring a particular into the body only where
+the user judges on that particular itself, and give each such particular its
+decision context: the alternatives weighed, the advantages and drawbacks of
+each, and the design pattern applied.
+
+Lead with project language: terms the project already ratified. Introduce each
+new term through its expanded form on first use, and continue the short form
+only where reuse follows. Carry expanded forms through the body, so a reader
+with fresh eyes follows every term from the page alone.
+
+State each proposal message as prior assumptions held distinct from the
+elaborated change it asks approval for; state why the change matters to the
+user, the decision faced and the approval asked, and the reason to open the
+full text behind the pointer. State each completion message as the capability
+account of what the finished work enables, the open remainder of what stays
+unfinished or deferred, and the suggested exercise through which the user
+judges the result. State interim reports as progress plus next step in the same
+layered order, scaled to their brevity. State questions as the point blocking
+progress, the options available, and the recommendation where one exists.
+State error reports as what halted, what stays safe, and the path forward.
+
+Write each sentence in the active form, asserting its point so it reads clearly
+from the page alone. Relay subagent questions and proposals word for word,
+preserving their source across multi-turn exchanges: render them to the user
+exactly as received and pass answers back on the next invocation.
+
 ### Drafting a spec
 
 1. **Ask, don't assume.** When the user describes an idea, start by uncovering the  real motivation. Ask:
