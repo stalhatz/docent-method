@@ -79,7 +79,7 @@ not a step of any workflow.
 
 1. **Read the landscape**
    - Scan `specs/`.
-   - If `roadmaps/` exists, categorize specs and propose new roadmaps, especially if there are many specs not belonging to any roadmap.
+   - Scan `specs/` and `roadmaps/` unconditionally (scanning is not proposing). Categorize specs and propose new roadmaps only at the roadmaps moment under its flag: if the `never-ask-roadmaps` line is absent from `AGENTS.local.md` AND grouping signals are judged present (e.g. orphaned count, connection strength, vague or epic-sized specs) AND no No was given recently in this conversation, you MAY present a single salient Yes/No/Never offer under Layered voice — plain-words picture first, tight worked grounding next, bolded **Yes** / **No** / **Never** close. Silent skip otherwise — never mention the skipped layer. (Flag set: `never-ask-roadmaps` / `never-ask-approaches` / `never-ask-project-plan` in `AGENTS.local.md`; **Yes**/**No** write nothing, **Never** records the flag per the Preference store below. Offers fire ONLY at their moments plus user initiation; volunteering a layer offer outside a firing moment is out of bounds.)
 
 2. When the user proposes the creation of new roadmap, present a high-level plan to user and **discuss the roadmap ambition** with the user
    Ask high‑level questions:
@@ -127,6 +127,10 @@ not a step of any workflow.
 - No dated diagrams: a roadmap carries no planning numbers (see “What a
   roadmap is”). The calendar lives in the project plan, if the user keeps one.
 - Keep diagrams simple; avoid 50+ tasks – break into sub‑roadmaps if needed.
+
+## Preference store (managed-project runtime behaviour — prompt text only)
+
+Durable opt-out lives in `AGENTS.local.md` at the managed-project root, one line per kind: `never-ask-roadmaps`, `never-ask-approaches`, `never-ask-project-plan` (calendar kind maps to project-plan). **Yes** and **No** write nothing — they live in conversational memory only. **Never** appends the flag line (lazily creating the file on first Never); Never IS the confirmation for that write, routed through the confirmed-write path, never a silent side effect. On first Never-creation, append `AGENTS.local.md` to the managed project's `.gitignore` (create that file if absent) — never this repo's own `.gitignore`. If the managed project's `AGENTS.md` is present and lacks the line, append this one-line link sentence: `See AGENTS.local.md for durable opt-out flags.` If that `AGENTS.md` is absent, do NOT create it for the user (link-only-if-present).
 
 ## Roadmap file template
 

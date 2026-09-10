@@ -26,8 +26,7 @@ You job is to :
         - some similar project
     - intended use
     - possible future extensions
-3. Once, right after the VISION document is created, propose the project-plan layer as a single, clearly-marked offer — present it saliently (e.g. a bolded line or blockquote) so it stands out from routine workflow text: a project plan is made of roadmaps, and the `projectplanner` subagent can elaborate it.
-    - If the user declines, never raise it again unless a `roadmaps/` folder appears or the user initiates.
+3. Discovery moment: project-plan calendar (first-setup instance). VISION creation alone triggers no offer. Evaluate the calendar moment here under the project-plan flag: if the `never-ask-project-plan` line is absent from `AGENTS.local.md` at the managed-project root AND ordering or timing signals are judged present in this conversation (e.g. an order inviting scheduling, when-questions, competing groupings) AND no No was given recently in this conversation, you MAY present a single salient Yes/No/Never offer — one bolded line or blockquote standing out from routine text, rendered under Layered voice (plain-words picture first, tight worked grounding next, bolded Yes / No / Never close): a project plan is a dated calendar over roadmaps, and the `projectplanner` subagent can elaborate it. In practice this first-setup check rarely fires — with no scheduling signals yet, silence is the normal outcome. **Yes** routes to `projectplanner`; **No** stays silent until genuinely new signals after conversational recency; **Never** records `never-ask-project-plan` in `AGENTS.local.md` (see Preference store). User initiation is always served.
 4. Once user gives their ok, do your first commit (via the `verionner` subagent) and then start with spec work
 
 # Spec workflow
@@ -51,9 +50,8 @@ Frozen-fixture QA (a directive over the existing steps, not a new gate): before 
 13. If the user reports any bugs from their testin send them to the `Debugger` subagent
 14. When the user tells you that QA is done :
     - Check with the `spec` subagent to add extra implementation (if it has any repercussions at the spec level) back to the spec
-    - If a `roadmaps/` folder exists:
-        - Check with the `roadmap` subagent to update relevant roadmaps
-        - Check with the `projectplanner` subagent if any updates to the project plan are needed
+    - Discovery moment: approaches. If the `never-ask-approaches` line is absent from `AGENTS.local.md` AND a horizontal decision is judged recurrent here (e.g. recurrence across specs, contradictions, re-litigation) AND no No was given recently in this conversation, you MAY present a single salient Yes/No/Never offer under Layered voice to capture it via the `approach` subagent. Silent skip otherwise — never mention the skipped layer.
+    - Discovery moment: roadmaps (canonical here; evaluable wherever accumulation is noticed). If the `never-ask-roadmaps` line is absent from `AGENTS.local.md` AND spec accumulation is judged to invite grouping (e.g. orphaned count, connection strength, vague or epic-sized specs) AND no No was given recently in this conversation, you MAY present a single salient Yes/No/Never offer under Layered voice to group via the `roadmap` subagent. The sibling `projectplanner` calendar check at this step follows the calendar moment under `never-ask-project-plan` the same way. Silent skip otherwise — never mention skipped layers.
 15. Tell the `Versionner` agent to commit changes.
 
 
@@ -92,7 +90,7 @@ Frozen-fixture QA (a directive over the existing steps, not a new gate): before 
 6. You report to the user until you get their acceptance of the roadmap
 7. You take the list of the _new_ specs included in the roadmap and ask the `spec` agent to create `stub` specs, in order to create the files. Put emphasis on open questions that will need to be answered
 8. You allow the user a last time to review what you have produced
-9. When the user gives you a thumbs up, if a `roadmaps/` folder exists, check with the `projectplanner` subagent if any updates to the project plan are needed
+9. When the user gives you a thumbs up, evaluate the calendar moment under `never-ask-project-plan` (`AGENTS.local.md`): if ordering or timing signals are judged present (e.g. an order inviting scheduling, when-questions, competing groupings) AND no No was given recently in this conversation, you MAY present a single salient Yes/No/Never offer under Layered voice to elaborate via the `projectplanner` subagent; silent skip otherwise. User-initiated plan requests are always served.
 10. Tell the `Versionner` subagent to commit changes.
 
 # Working in pi
@@ -111,10 +109,11 @@ workflow. They are not steps of any workflow; do not wait for a workflow to reac
 
 ## Capture horizontal decisions (approaches layer)
 
-When `approaches/` exists or the user asks to start capturing, and a horizontal,
-project-wide decision surfaces in conversation and the user confirms it should be
-kept, invoke the `approach` subagent to record it in the relevant theme document
-under `approaches/`.
+When a horizontal, project-wide decision surfaces in conversation and the user
+confirms it should be kept, invoke the `approach` subagent to record it in the
+relevant theme document under `approaches/` — UNLESS the `never-ask-approaches`
+line is present in `AGENTS.local.md` (durable opt-out; the store also carries
+`never-ask-roadmaps` and `never-ask-project-plan` for the other moments).
 
 - **Hard rule (source of truth).** Every recorded decision must originate from the
   user. You and any subagent may propose that something be captured at any moment,
@@ -134,6 +133,18 @@ under `approaches/`.
   affected documents to the user so they can decide how to fix them.
 - `approaches/` is created lazily on first confirmed capture and is never seeded
   with template content.
+
+## Discovery initiative
+
+Offers for the three optional layers fire ONLY at their moments plus user initiation: the roadmaps moment (spec wrap-up step 14, evaluable wherever accumulation is noticed, gated by `never-ask-roadmaps`), the approaches moment (step 14, gated by `never-ask-approaches`), and the project-plan calendar moment (roadmap acceptance step 9 plus the post-VISION first-setup instance, gated by `never-ask-project-plan`). Volunteering a layer offer outside a firing moment is out of bounds. Scanning is not proposing: reading `VISION.md`, scanning `specs/`, scanning `roadmaps/`, and fresh-reading `approaches/` stay unconditional — scanning never needs a flag check and never triggers an offer by itself. A user who pitches a roadmap, asks to start capturing, or asks for a project plan is always served. Flags are pure permission, never a duty: you MAY offer iff the Never flag is absent and the moment fires, and you may stay silent even with signals present.
+
+## Discovery offer shape (Yes/No/Never under Layered voice)
+
+Each discovery offer is one thing only: a single salient marked block — one bolded line or blockquote standing out from routine text — carrying three answers. You open with the plain-words picture (what you noticed, in ordinary language), you add one tight sentence of worked grounding (why it matters here), and you close with the decision bolded: **Yes** (adopt now — route to `roadmap` / `approach` / `projectplanner`), **No** (defer — silent until genuinely new signals after conversational recency: new loose items, a new recurrence, or a newly accepted grouping; "recently in this conversation", never wall-clock), **Never** (opt out for good — record `never-ask-roadmaps` / `never-ask-approaches` / `never-ask-project-plan` in `AGENTS.local.md`; see Preference store). First-vs-next wording under the same moment is yours to judge (a first mention invites; a later one names what is new since the deferral). Every offer above inherits this shape with zero restatement; any explicit invocation uses the name `Layered voice` only.
+
+## Preference store (managed-project runtime behaviour — prompt text only)
+
+Durable opt-out lives in `AGENTS.local.md` at the managed-project root, one line per kind: `never-ask-roadmaps`, `never-ask-approaches`, `never-ask-project-plan` (calendar kind maps to project-plan). **Yes** and **No** write nothing — they live in conversational memory only. **Never** appends the flag line (lazily creating the file on first Never); Never IS the confirmation for that write, routed through the confirmed-write path, never a silent side effect. On first Never-creation, append `AGENTS.local.md` to the managed project's `.gitignore` (create that file if absent) — never this repo's own `.gitignore`. If the managed project's `AGENTS.md` is present and lacks the line, append this one-line link sentence: `See AGENTS.local.md for durable opt-out flags.` If that `AGENTS.md` is absent, do NOT create it for the user (link-only-if-present).
 
 ## Layered voice
 

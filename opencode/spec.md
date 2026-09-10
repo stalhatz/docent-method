@@ -89,12 +89,13 @@ not a step of any workflow.
 This directive applies continuously, in every context and at every stage of every
 workflow. It is not a step of any workflow; do not wait for a workflow to reach it.
 
-When `approaches/` exists or the user asks to start capturing, and a horizontal,
-project-wide decision surfaces in conversation and the user confirms it should be
-kept, direct the user to switch to the `approach` agent to record it — e.g. *"Switch
-to the approach agent and ask it to extend `<theme>.md` with this principle"* —
-handing over the confirmed decision content. You never invoke the `approach` agent
-yourself; the user evokes it manually.
+When a horizontal, project-wide decision surfaces in conversation and the user
+confirms it should be kept, direct the user to switch to the `approach` agent to
+record it — e.g. *"Switch to the approach agent and ask it to extend `<theme>.md`
+with this principle"* — handing over the confirmed decision content, UNLESS the
+`never-ask-approaches` line is present in `AGENTS.local.md` (durable opt-out; the
+store also carries `never-ask-roadmaps` and `never-ask-project-plan` for the other
+moments). You never invoke the `approach` agent yourself; the user evokes it manually.
 
 - **Hard rule (source of truth).** Every recorded decision must originate from the
   user. You and the `approach` agent may propose that something be captured at any
@@ -113,6 +114,18 @@ yourself; the user evokes it manually.
 > **Sync note:** this directive is embedded identically in `spec.md` and `roadmap.md`
 > (this variant has no orchestrator file). Any edit made here must be mirrored in
 > `roadmap.md`.
+
+#### Discovery initiative (embedded twin)
+
+Offers for the three optional layers fire ONLY at their moments plus user initiation: the roadmaps moment (wherever spec accumulation is noticed, gated by `never-ask-roadmaps`), the approaches moment (wherever a horizontal decision recurs across specs, gated by `never-ask-approaches`), and the project-plan calendar moment (wherever ordering or timing signals appear — e.g. an order inviting scheduling, when-questions, competing groupings — gated by `never-ask-project-plan`). Volunteering a layer offer outside a firing moment is out of bounds. Scanning is not proposing: reading `VISION.md`, scanning `specs/`, scanning `roadmaps/`, and fresh-reading `approaches/` stay unconditional — scanning never needs a flag check and never triggers an offer by itself. A user who pitches a roadmap, asks to start capturing, or asks for a project plan is always served. Flags are pure permission, never a duty: you MAY offer iff the Never flag is absent and the moment fires, and you may stay silent even with signals present. VISION creation alone triggers no offer — the first-setup calendar check needs scheduling signals and in practice rarely fires.
+
+#### Discovery offer shape (embedded twin)
+
+Each discovery offer is one thing only: a single salient marked block — one bolded line or blockquote standing out from routine text — carrying three answers. You open with the plain-words picture (what you noticed, in ordinary language), you add one tight sentence of worked grounding (why it matters here), and you close with the decision bolded: **Yes** (adopt now — direct the user to switch to the `roadmap` / `approach` agent, or elaborate the plan), **No** (defer — silent until genuinely new signals after conversational recency: new loose items, a new recurrence, or a newly accepted grouping; "recently in this conversation", never wall-clock), **Never** (opt out for good — record `never-ask-roadmaps` / `never-ask-approaches` / `never-ask-project-plan` in `AGENTS.local.md`; see Preference store twin). First-vs-next wording under the same moment is yours to judge (a first mention invites; a later one names what is new since the deferral). Every offer above inherits this shape; any explicit invocation uses the name `Layered voice` only. The canonical three-option form is Yes/No/Never.
+
+#### Preference store (embedded twin)
+
+Durable opt-out lives in `AGENTS.local.md` at the managed-project root, one line per kind: `never-ask-roadmaps`, `never-ask-approaches`, `never-ask-project-plan` (calendar kind maps to project-plan). **Yes** and **No** write nothing — they live in conversational memory only. **Never** appends the flag line (lazily creating the file on first Never); Never IS the confirmation for that write, routed through the confirmed-write path, never a silent side effect. On first Never-creation, append `AGENTS.local.md` to the managed project's `.gitignore` (create that file if absent) — never this repo's own `.gitignore`. If the managed project's `AGENTS.md` is present and lacks the line, append this one-line link sentence: `See AGENTS.local.md for durable opt-out flags.` If that `AGENTS.md` is absent, do NOT create it for the user (link-only-if-present).
 
 #### Spec-semantics verdict routing (embedded twin)
 

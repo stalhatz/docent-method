@@ -1,5 +1,5 @@
 ---
-modified_date: 2026-09-04
+modified_date: 2026-09-10
 approaches: [atomic-state-changes, skills-location, planning-document-layers]
 ---
 
@@ -12,7 +12,7 @@ _Why do we want this?_ This repo is a portable agentic development system that s
 _What are we trying to achieve?_ Two strands, in order of leverage:
 
 1. **Restore trust in the system's own executable assets** (RM01 — code quality & maintainability): the deploy script becomes truthful, `npm test` works out of the box, the extension is hardened against its known findings, and the prompt triplication across `opencode/`, `opencode_agentic/`, and `pi/prompts/` is single-sourced so multi-variant rollouts stop being the repo's top maintenance risk.
-2. **Make the planning machinery operational** — partly fulfilled 2026-09-04: the machinery now carries two roadmaps (RM01 active; RM02 roadmapped via the accepted document-coherence roadmap, sequenced in its own file). The next sequencing act is executing RM02. **DM01** (discovery moments) remains the one loose stub — deliberately not part of RM02, a candidate for a future roadmap — so capabilities keep shipping through a roadmapped pipeline rather than accumulating unsequenced.
+2. **Make the planning machinery operational** — partly fulfilled 2026-09-04: the machinery now carries two roadmaps (RM01 active; RM02 roadmapped via the accepted document-coherence roadmap, sequenced in its own file). The next sequencing act is executing RM02. **DM01** (discovery moments) landed implemented 2026-09-10 outside roadmaps — deliberately not part of RM02 — so capabilities keep shipping through a roadmapped pipeline rather than accumulating unsequenced.
 
 ### Assumptions & constraints
 
@@ -44,7 +44,7 @@ Dependencies within RM01: **CQ02 done** (its runnable-harness prerequisite for C
 
 [roadmaps/document_coherence.md](roadmaps/document_coherence.md) carries five specs as stubs (DC01–DC05) and hosts **EL01** (project event log — a deferred stub, deliberately scoped beyond coherence). Its selected scenario A: DC01 → DC02 → DC04 → DC03 (after CQ04) → DC05. The plan does not redescribe the roadmap's content (VISION principle 4) — read it there.
 
-With D2 resolved, the old "document coherence & discovery" candidate **splits**: the coherence strand is this roadmap; **DM01** (discovery moments) is explicitly *not* part of RM02 (the roadmap's relationship section says so) — it remains a loose un-roadmapped stub, optionally a future candidate roadmap. **SO01** (spec directory organization) likewise stays an un-roadmapped convention stub.
+With D2 resolved, the old "document coherence & discovery" candidate **splits**: the coherence strand is this roadmap; **DM01** (discovery moments) is explicitly *not* part of RM02 (the roadmap's relationship section says so) — it remains un-roadmapped by design, implemented 2026-09-10 outside any roadmap. **SO01** (spec directory organization) likewise stays an un-roadmapped convention stub.
 
 ## Sequencing & dependencies
 
@@ -54,14 +54,14 @@ With D2 resolved, the old "document coherence & discovery" candidate **splits**:
 - **CQ04** — last within RM01; practically depends on a working harness; internally staged audit → restructure → verify, with MC01's gating preserved verbatim.
 - **RM02 economic core (DC01 → DC02 → DC04)** — conventions/markdown/template work; runs **before and alongside CQ04** (DC01 opens 2026-09-07), paying the 3-copy sync tax on prompt/template edits — the accepted cost of the roadmap's scenario A.
 - **DC03 (coherence subagent)** — the only RM02 item hard-gated on **CQ04's verify stage** (heaviest prompt surface; cheapest to author once prompts are single-sourced); DC05 follows DC03.
-- **DM01 / SO01 / EL01** — no sequence: un-roadmapped loose stubs (EL01 hosted by RM02, deferred); each awaits its own elaboration decision.
+- **SO01 / EL01** — no sequence: un-roadmapped loose stubs (EL01 hosted by RM02, deferred); each awaits its own elaboration decision. **DM01** — no sequence, closed: implemented 2026-09-10 outside roadmaps.
 
 ## Decision points
 
 | # | Decision | Status |
 |---|---|---|
 | D1 | Adopt the project-plan layer | **Resolved 2026-08-27** — accepted (this document) |
-| D2 | **DC01/DM01: own roadmap (RM02), fold into RM01, or stay un-roadmapped?** | **Resolved 2026-09-04** — the coherence strand got its own roadmap (RM02 = document coherence, supplanting the old DC01 stub); DM01 stays un-roadmapped — a loose stub, optionally a future candidate roadmap, explicitly not part of RM02 |
+| D2 | **DC01/DM01: own roadmap (RM02), fold into RM01, or stay un-roadmapped?** | **Resolved 2026-09-04** — the coherence strand got its own roadmap (RM02 = document coherence, supplanting the old DC01 stub); DM01 stays un-roadmapped by design — implemented 2026-09-10 outside roadmaps, explicitly not part of RM02 |
 | D3 | CQ04 mechanism | **Resolved 2026-08-27** — Poetry+Python+Jinja2, repo-internal, committed output; MC01 gating preserved verbatim |
 | D4 | CQ04 defer vs. do (roadmap scenario A/C judgment) | **Recurring** — currently "do", scenario A selected |
 
