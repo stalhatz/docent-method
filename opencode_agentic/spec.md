@@ -136,6 +136,7 @@ A spec you produce should follow this structure:
 ---
 code: XXYY
 size: <small/medium/big>
+maturity: <1-10>
 modified_date: YYYY-MM-DD
 approaches: [<theme-name>]
 ---
@@ -174,6 +175,12 @@ _Here will be listed important technical details or gotchas that the planner sho
 Specs follow a three-way taxonomy, not a dichotomy: functional specs carry observable surface plus real-complexity QA and are judged by the user; refactor/testing specs are judged automatically; documentation changes happen only on explicit agreement. Tests and docs are not functional — they keep their own verdicts.
 
 The `size:` frontmatter stays `<small/medium/big>` — the degenerate size ground truth for estimates, with no richer estimate fields in this spec; roadmaps link to it, never duplicate it.
+
+The `maturity:` frontmatter holds the spec's maturity score — its **planning readiness** — how far its deliberation has come and how sound its feasibility and resource attribution look — as a small integer from 1 to 10, written beside `size:` for every non-implemented spec, stub or full, the same way `size:` is written; a non-implemented spec without it means the drafting agent missed its duty. It is a directive, never a gate — nothing blocks a write — and an implemented spec is outside the mandate and keeps the score it froze with.
+
+The scale is a plain integer from 1 to 10 with no grouped ranges and no intermediate qualifications. Anchor 1: feasibility unknown, or unclear that this is a good spec or a good use of resources — nothing to plan from. Anchor 10: a great spec, ready for planning: no question requiring the user is left open, the observable surface and the QA exercise are clear, and feasibility and resource attribution are sound. It is a judgement, not a measurement, may move down as well as up, and is orthogonal to `size:` — never derived from it.
+
+The drafting agent assigns the score at creation and revisits and updates it whenever an elaboration changes the spec's substance — in that same write, one write one current judgement — and when it drafts or updates a spec it states the score and a one-line rationale in its report, in that same turn, so the user can correct it. The user may set or override any value at any time and the user's value wins; there is no separate confirmation round. The score never changes on its own — no sweep, timer, or background rescoring — and freezes at implementation. A consumer that finds the score contradicted by what is visible — for example a score of 10 beside a question requiring the user — surfaces the discrepancy to the user instead of silently trusting or correcting it; nothing blocks and nothing recomputes mechanically.
 
 A managed-spec is never split to fit a size bucket: minimization stops at notional conciseness (the "what is this spec?" question stays concisely answerable) and independent E2E-testable surface. Same-level is a soft expectation over siblings in the same roadmap/category only — never a cross-category or cross-roadmap gate.
 

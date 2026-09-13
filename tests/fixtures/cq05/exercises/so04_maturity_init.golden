@@ -1,0 +1,14 @@
+SO04 maturity Init-age exercise
+prompt: maturity template ordered size<maturity<modified_date across 3 spec variants
+prompt: 1-10 integer rule, anchors 1 and 10, freeze and contradiction rules present
+skills: Maturity column and below-threshold routing in both selection skills
+toy ops: add/list at init (added 1, added 2, added 3; 3 items listed)
+draft scores: stub=1 lightly=6 fully=10
+ordering: M(stub) < M(lightly) < M(fully)
+routing: stub -> answer open questions; lightly -> elaborate first (below threshold, never dropped)
+selection: fully=10 offered as a planning candidate
+override: user plans a below-threshold spec -> served
+elaboration: lightly rises in one write 6 -> 10
+new unknown: lightly falls in the next write 10 -> 8
+contradiction: claimed 10 beside a user question -> discrepancy surfaced
+freeze: fully implemented at maturity 10 -> out of live selection, score unchanged

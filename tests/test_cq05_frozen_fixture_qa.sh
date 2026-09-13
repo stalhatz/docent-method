@@ -22,6 +22,14 @@
 # - Q3 OPEN, recommended default taken: verdict travels through command
 #   output with the minimal shape (per-age pass/fail + exercised-account +
 #   mismatch/age on failure); optional file copy.
+# - SO04 bounded extension (plan Step 5): exercise owners are now a registry
+#   (owner | covered ages | executable prefix | description). CQ03 keeps
+#   developed+mature; SO04 adds init. recreate() also pins skills/ under
+#   shipped/skills so selection-skill exercises read the real shipped text.
+#   The CQ05 contract (one executable per covered age, single MISMATCH: line,
+#   golden-stdout comparison, per-age report, no blocking gate) is unchanged.
+#   This mechanism extension stays inside SO04 and is flagged for the future
+#   testing roadmap (CQ05 section 8 coherence touchpoint); no TI spec created.
 #
 # Pre-flight inventory (plan Step 0, verified at build time):
 # - Variant trees reproduced identically across: opencode, opencode_agentic, pi
@@ -49,10 +57,43 @@ FIXDIR="$REPO/tests/fixtures/cq05"
 EXDIR="$FIXDIR/exercises"
 HARNESS="$REPO/tests/test_cq05_frozen_fixture_qa.sh"
 
-# Ages available as pins; ages the stub owner covers (owner's choice, 1-3).
+# Ages available as pins; ages each exercise owner covers (owner's choice, 1-3).
 ALL_AGES="init developed mature"
-COVERED_AGES="developed mature"
-STUB_OWNER="CQ03 permissions via toy (add/list --tag filter, deny edit) through portable resolution"
+
+# Owner registry: one row per exercise owner. Pipe-separated fields:
+#   owner-id | covered ages | executable prefix | description
+# The executable for OWNER covering AGE is "$EXDIR/${prefix}_${age}.sh"; its
+# saved answer is the same path with .golden. Owners select the ages they cover
+# (CQ05 section 3); covering all three is never required.
+OWNER_REGISTRY="\
+CQ03|developed mature|cq03_stub|CQ03 permissions via toy (add/list --tag filter, deny edit) through portable resolution
+SO04|init|so04_maturity|SO04 spec maturity score drafting, selection, and implementation freeze (creation-time)"
+
+# Print the ids of every registered owner, one per line.
+owner_ids() {
+  local row
+  while IFS= read -r row; do
+    printf '%s\n' "${row%%|*}"
+  done <<< "$OWNER_REGISTRY"
+}
+
+# Print field IDX (1=id, 2=ages, 3=prefix, 4=description) of OWNER.
+owner_field() {
+  local want="$1" idx="$2" row i f
+  while IFS= read -r row; do
+    [[ "${row%%|*}" == "$want" ]] || continue
+    i=1
+    local IFS='|'
+    for f in $row; do
+      if [[ "$i" -eq "$idx" ]]; then
+        printf '%s' "$f"
+        return 0
+      fi
+      i=$((i + 1))
+    done
+  done <<< "$OWNER_REGISTRY"
+  return 1
+}
 
 # Scrub list: ambient values the in-fixture run must never read.
 # - PI_PKG_DIR: install-location override (pi precedent)
@@ -76,58 +117,68 @@ recreate() {
   cp -r "$REPO/opencode" "$dest/shipped/opencode"
   cp -r "$REPO/opencode_agentic" "$dest/shipped/opencode_agentic"
   cp -r "$REPO/pi" "$dest/shipped/pi"
+  cp -r "$REPO/skills" "$dest/shipped/skills"
   cp "$REPO/copyOpencodeToXDG.sh" "$dest/shipped/copyOpencodeToXDG.sh"
   (cd "$dest/toy" && sha256sum $(find . -type f | sort)) > "$dest/PIN.hashes"
 }
 
-# Run the stub exercise for AGE in an already-recreated fixture.
+# Run OWNER's exercise for AGE in an already-recreated fixture.
 # Prints the per-age result line; caller reads globals RUN_RC/RUN_MISMATCH.
 run_in_fixture() {
-  local age="$1" dest="$2" variant="$3"
-  local out err rc
+  local owner="$1" age="$2" dest="$3" variant="$4"
+  local prefix out err rc
+  prefix="$(owner_field "$owner" 3)" || {
+    echo "unknown exercise owner: $owner" >&2
+    return 2
+  }
   out="$(mktemp)"
   err="$(mktemp)"
   (
     scrubbed_env "$dest"
     export FIXTURE_ROOT="$dest" VARIANT="$variant"
     cd "$dest/toy"
-    bash "$EXDIR/cq03_stub_${age}.sh"
+    bash "$EXDIR/${prefix}_${age}.sh"
   ) >"$out" 2>"$err"
   rc=$?
+  RUN_OWNER="$owner"
+  RUN_AGE="$age"
   RUN_OUT="$out"
   RUN_ERR="$err"
   RUN_RC=$rc
   RUN_MISMATCH="$(grep -m1 '^MISMATCH:' "$out" || true)"
 }
 
-# Verdict run over the covered ages (default mode).
+# Verdict run over every owner and its covered ages (default mode).
 verdict_run() {
   local variant="${VARIANT:-pi}"
   local pass=0 fail=0
-  local lines=""
+  local row owner ages prefix desc age dest
   echo "CQ05 frozen-fixture verdict"
-  echo "covered ages: $COVERED_AGES (owner's choice; init not covered by this stub)"
-  for age in $COVERED_AGES; do
-    local dest
-    dest="$(mktemp -d)"
-    recreate "$age" "$dest"
-    run_in_fixture "$age" "$dest" "$variant"
-    local rc=$RUN_RC out="$RUN_OUT"
-    if [[ $rc -eq 0 ]] && diff -q "$out" "$EXDIR/cq03_stub_${age}.golden" >/dev/null 2>&1; then
-      echo "[$age] PASS — exercised: $STUB_OWNER"
-      lines="$lines PASS:$age"
-      pass=$((pass + 1))
-    else
-      echo "[$age] FAIL — ${RUN_MISMATCH:-MISMATCH: $age golden-stdout divergence}"
-      if [[ -z "$RUN_MISMATCH" ]]; then
-        diff "$EXDIR/cq03_stub_${age}.golden" "$out" | head -5 || true
+  echo "owners: $(owner_ids | tr '\n' ' ')(owner's choice of ages; covering all three never required)"
+  while IFS= read -r row; do
+    owner="${row%%|*}"
+    ages="$(owner_field "$owner" 2)"
+    prefix="$(owner_field "$owner" 3)"
+    desc="$(owner_field "$owner" 4)"
+    for age in $ages; do
+      dest="$(mktemp -d)"
+      recreate "$age" "$dest"
+      run_in_fixture "$owner" "$age" "$dest" "$variant"
+      local rc=$RUN_RC out="$RUN_OUT"
+      if [[ $rc -eq 0 ]] && diff -q "$out" "$EXDIR/${prefix}_${age}.golden" >/dev/null 2>&1; then
+        echo "[$owner/$age] PASS — exercised: $desc"
+        pass=$((pass + 1))
+      else
+        echo "[$owner/$age] FAIL — ${RUN_MISMATCH:-MISMATCH: $owner/$age golden-stdout divergence}"
+        if [[ -z "$RUN_MISMATCH" ]]; then
+          diff "$EXDIR/${prefix}_${age}.golden" "$out" | head -5 || true
+        fi
+        fail=$((fail + 1))
       fi
-      lines="$lines FAIL:$age"
-      fail=$((fail + 1))
-    fi
-    rm -f "$out" "$RUN_ERR"
-    rm -rf "$dest"
-  done
+      rm -f "$out" "$RUN_ERR"
+      rm -rf "$dest"
+    done
+  done <<< "$OWNER_REGISTRY"
   if [[ $fail -eq 0 ]]; then
     echo "verdict: PASS ($pass/$((pass + fail)) ages) — ready for your approval"
     return 0
@@ -173,11 +224,11 @@ test_recreate_twice() {
   recreate developed "$d1"
   recreate developed "$d2"
   assert_cmd "t1: same age recreated twice is byte-identical" diff -r "$d1" "$d2"
-  run_in_fixture developed "$d1" pi
+  run_in_fixture CQ03 developed "$d1" pi
   local rc1=$RUN_RC o1
   o1="$(cat "$RUN_OUT")"
   rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture developed "$d2" pi
+  run_in_fixture CQ03 developed "$d2" pi
   local rc2=$RUN_RC o2
   o2="$(cat "$RUN_OUT")"
   rm -f "$RUN_OUT" "$RUN_ERR"
@@ -185,24 +236,48 @@ test_recreate_twice() {
     "$(test "$rc1" -eq "$rc2" && test "$o1" == "$o2"; echo $?)"
   # Cross-variant: same age, every shipped variant tree -> identical stdout.
   local o_op o_ag o_pi r_op r_ag r_pi
-  run_in_fixture developed "$d1" opencode
+  run_in_fixture CQ03 developed "$d1" opencode
   r_op=$RUN_RC
   o_op="$(cat "$RUN_OUT")"
   rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture developed "$d1" opencode_agentic
+  run_in_fixture CQ03 developed "$d1" opencode_agentic
   r_ag=$RUN_RC
   o_ag="$(cat "$RUN_OUT")"
   rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture developed "$d1" pi
+  run_in_fixture CQ03 developed "$d1" pi
   r_pi=$RUN_RC
   o_pi="$(cat "$RUN_OUT")"
   rm -f "$RUN_OUT" "$RUN_ERR"
   record_result "t1: cross-variant outcomes identical (opencode/opencode_agentic/pi)" \
     "$(test "$o_op" == "$o_ag" && test "$o_ag" == "$o_pi" && test "$r_op" -eq "$r_ag" && test "$r_ag" -eq "$r_pi"; echo $?)"
+  # SO04 init: recreated twice byte-identical, cross-variant outcomes identical.
+  local d3 d4
+  d3="$(mktemp -d)"
+  d4="$(mktemp -d)"
+  recreate init "$d3"
+  recreate init "$d4"
+  assert_cmd "t1: SO04/init recreated twice is byte-identical" diff -r "$d3" "$d4"
+  local s_op s_ag s_pi sr_op sr_ag sr_pi
+  run_in_fixture SO04 init "$d3" opencode
+  sr_op=$RUN_RC
+  s_op="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture SO04 init "$d3" opencode_agentic
+  sr_ag=$RUN_RC
+  s_ag="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture SO04 init "$d3" pi
+  sr_pi=$RUN_RC
+  s_pi="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  record_result "t1: SO04/init cross-variant outcomes identical" \
+    "$(test "$s_op" == "$s_ag" && test "$s_ag" == "$s_pi" && test "$sr_op" -eq "$sr_ag" && test "$sr_ag" -eq "$sr_pi"; echo $?)"
+  record_result "t1: each fixture carries shipped/skills with both selection skills" \
+    "$(test -f "$d3/shipped/skills/next-specs-candidates/SKILL.md" && test -f "$d3/shipped/skills/best-next-spec/SKILL.md"; echo $?)"
   # No ambient checkout path leaks into toy inputs or captured output.
   record_result "t1: no invoking-checkout path in toy inputs or output" \
     "$(test -z "$(grep -r "$REPO" "$d1/toy" 2>/dev/null)" && test "${o_pi#*$REPO}" == "$o_pi"; echo $?)"
-  rm -rf "$d1" "$d2"
+  rm -rf "$d1" "$d2" "$d3" "$d4"
 }
 
 # Test 2 — ambient-injection no-op.
@@ -224,7 +299,7 @@ test_ambient_noop() {
   base_out="$(cat "$clean.expected")"
   export PI_PKG_DIR=/nonexistent-override CQ05_LOADER_DIR=/nonexistent-outside
   export PERSONA=ghost XDG_CONFIG_HOME=/tmp/fake-cq05 FOO=bar
-  run_in_fixture developed "$dest" pi
+  run_in_fixture CQ03 developed "$dest" pi
   inj_rc=$RUN_RC
   inj_out="$(cat "$RUN_OUT")"
   rm -f "$RUN_OUT" "$RUN_ERR"
@@ -233,7 +308,33 @@ test_ambient_noop() {
     "$(test "$inj_out" == "$base_out" && test "$inj_rc" -eq "$base_rc"; echo $?)"
   record_result "t2: clean-env run matches golden" \
     "$(diff -q "$clean.expected" "$EXDIR/cq03_stub_developed.golden" >/dev/null 2>&1; echo $?)"
-  rm -rf "$dest" "$clean"
+  # SO04/init: same ambient no-op contract.
+  local idest iclean ise_rc ibase_rc ise_out ibase_out
+  idest="$(mktemp -d)"
+  iclean="$(mktemp -d)"
+  recreate init "$idest"
+  recreate init "$iclean"
+  (
+    unset PI_PKG_DIR CQ05_LOADER_DIR PERSONA XDG_CONFIG_HOME FOO
+    export FIXTURE_ROOT="$iclean" VARIANT=pi HOME="$iclean/home"
+    cd "$iclean/toy"
+    bash "$EXDIR/so04_maturity_init.sh"
+  ) >"$iclean.expected" 2>/dev/null
+  ibase_rc=$?
+  ibase_out="$(cat "$iclean.expected")"
+  export PI_PKG_DIR=/nonexistent-override CQ05_LOADER_DIR=/nonexistent-outside
+  export PERSONA=ghost XDG_CONFIG_HOME=/tmp/fake-cq05 FOO=bar
+  run_in_fixture SO04 init "$idest" pi
+  ise_rc=$RUN_RC
+  ise_out="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  unset PI_PKG_DIR CQ05_LOADER_DIR PERSONA XDG_CONFIG_HOME FOO
+  record_result "t2: SO04/init ambient-only injection changes nothing" \
+    "$(test "$ise_out" == "$ibase_out" && test "$ise_rc" -eq "$ibase_rc"; echo $?)"
+  record_result "t2: SO04/init clean-env run matches golden" \
+    "$(diff -q "$iclean.expected" "$EXDIR/so04_maturity_init.golden" >/dev/null 2>&1; echo $?)"
+  rm -f "$clean.expected" "$iclean.expected"
+  rm -rf "$dest" "$clean" "$idest" "$iclean"
 }
 
 # Test 3 — mismatch names the age; the fix (not a commit) turns it green.
@@ -248,7 +349,7 @@ test_mismatch_fix() {
   rc=$?
   record_result "t3: wrong saved answer fails the verdict run" "$(test "$rc" -ne 0; echo $?)"
   record_result "t3: report names the age plus the mismatch" \
-    "$(test "${report#*\[developed\] FAIL}" != "$report" && test "${report#*MISMATCH:}" != "$report"; echo $?)"
+    "$(test "${report#*\[CQ03/developed\] FAIL}" != "$report" && test "${report#*MISMATCH:}" != "$report"; echo $?)"
   # Fix, not commit: restore the saved answer and show green again.
   mv "$gold.selfcheck-bak" "$gold"
   report="$(verdict_run 2>&1)"
@@ -294,7 +395,7 @@ test_lifecycle_delta() {
   local dest rc_dev rc_mat
   dest="$(mktemp -d)"
   recreate developed "$dest"
-  run_in_fixture developed "$dest" pi
+  run_in_fixture CQ03 developed "$dest" pi
   rc_dev=$RUN_RC
   local ok_dev=1
   diff -q "$RUN_OUT" "$EXDIR/cq03_stub_developed.golden" >/dev/null 2>&1 || ok_dev=0
@@ -302,7 +403,7 @@ test_lifecycle_delta() {
   rm -rf "$dest"
   dest="$(mktemp -d)"
   recreate mature "$dest"
-  run_in_fixture mature "$dest" pi
+  run_in_fixture CQ03 mature "$dest" pi
   rc_mat=$RUN_RC
   local ok_mat=1
   diff -q "$RUN_OUT" "$EXDIR/cq03_stub_mature.golden" >/dev/null 2>&1 || ok_mat=0
@@ -310,6 +411,19 @@ test_lifecycle_delta() {
   rm -rf "$dest"
   record_result "t6: stub covers its stated ages end to end (developed+mature green)" \
     "$(test "$rc_dev" -eq 0 && test "$ok_dev" -eq 1 && test "$rc_mat" -eq 0 && test "$ok_mat" -eq 1; echo $?)"
+  # Registry states each owner's ages; SO04 covers init only and is green.
+  record_result "t6: registry states CQ03 covers developed+mature and SO04 covers init only" \
+    "$(test "$(owner_field CQ03 2)" == "developed mature" && test "$(owner_field SO04 2)" == "init"; echo $?)"
+  local rc_so04 ok_so04=1
+  dest="$(mktemp -d)"
+  recreate init "$dest"
+  run_in_fixture SO04 init "$dest" pi
+  rc_so04=$RUN_RC
+  diff -q "$RUN_OUT" "$EXDIR/so04_maturity_init.golden" >/dev/null 2>&1 || ok_so04=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dest"
+  record_result "t6: SO04/init exercise end to end green" \
+    "$(test "$rc_so04" -eq 0 && test "$ok_so04" -eq 1; echo $?)"
   # Behaviour delta: --tag passes on developed, flips (non-zero) on init.
   local d_init d_dev r_init r_dev
   d_init="$(mktemp -d)"
@@ -351,27 +465,70 @@ test_separation() {
     "$(test "$rc" -eq 0; echo $?)"
   rm -rf "$dest"
   record_result "t7: each covered age has its own executable + golden" \
-    "$(test -x "$EXDIR/cq03_stub_developed.sh" && test -f "$EXDIR/cq03_stub_developed.golden" && test -x "$EXDIR/cq03_stub_mature.sh" && test -f "$EXDIR/cq03_stub_mature.golden"; echo $?)"
-  # Independent mismatch: corrupt developed only, mature still passes.
+    "$(test -x "$EXDIR/cq03_stub_developed.sh" && test -f "$EXDIR/cq03_stub_developed.golden" && test -x "$EXDIR/cq03_stub_mature.sh" && test -f "$EXDIR/cq03_stub_mature.golden" && test -x "$EXDIR/so04_maturity_init.sh" && test -f "$EXDIR/so04_maturity_init.golden"; echo $?)"
+  # Independent mismatch: corrupt developed only, mature + SO04 init still pass.
   cp "$EXDIR/cq03_stub_developed.golden" "$EXDIR/cq03_stub_developed.golden.selfcheck-bak"
   echo "tampered" > "$EXDIR/cq03_stub_developed.golden"
-  local d1 d2
+  local d1 d2 d3
   d1="$(mktemp -d)"
   d2="$(mktemp -d)"
+  d3="$(mktemp -d)"
   recreate developed "$d1"
   recreate mature "$d2"
-  run_in_fixture developed "$d1" pi
+  recreate init "$d3"
+  run_in_fixture CQ03 developed "$d1" pi
   local dev_bad=1
   diff -q "$RUN_OUT" "$EXDIR/cq03_stub_developed.golden" >/dev/null 2>&1 || dev_bad=0
   rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture mature "$d2" pi
+  run_in_fixture CQ03 mature "$d2" pi
   local mat_ok=1
   diff -q "$RUN_OUT" "$EXDIR/cq03_stub_mature.golden" >/dev/null 2>&1 || mat_ok=0
   rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture SO04 init "$d3" pi
+  local so04_ok=1
+  diff -q "$RUN_OUT" "$EXDIR/so04_maturity_init.golden" >/dev/null 2>&1 || so04_ok=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
   mv "$EXDIR/cq03_stub_developed.golden.selfcheck-bak" "$EXDIR/cq03_stub_developed.golden"
-  record_result "t7: ages mismatch independently (developed red, mature green)" \
-    "$(test "$dev_bad" -eq 0 && test "$mat_ok" -eq 1; echo $?)"
-  rm -rf "$d1" "$d2"
+  record_result "t7: ages mismatch independently (developed red, mature+SO04 green)" \
+    "$(test "$dev_bad" -eq 0 && test "$mat_ok" -eq 1 && test "$so04_ok" -eq 1; echo $?)"
+  rm -rf "$d1" "$d2" "$d3"
+  # Content separation is real: removing a maturity rule from a fixture's
+  # shipped copy flips SO04's exercise red with a single MISMATCH: init line.
+  local dn
+  dn="$(mktemp -d)"
+  recreate init "$dn"
+  grep -v 'Maturity' "$dn/shipped/skills/next-specs-candidates/SKILL.md" > "$dn/sk.tmp"
+  mv "$dn/sk.tmp" "$dn/shipped/skills/next-specs-candidates/SKILL.md"
+  run_in_fixture SO04 init "$dn" pi
+  local neg_skill_rc=$RUN_RC neg_skill_mis="$RUN_MISMATCH"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dn"
+  record_result "t7: removing the Maturity column from a shipped skill flips SO04 red" \
+    "$(test "$neg_skill_rc" -ne 0 && test "${neg_skill_mis#MISMATCH: init}" != "$neg_skill_mis"; echo $?)"
+  local dp
+  dp="$(mktemp -d)"
+  recreate init "$dp"
+  grep -v '^maturity: <1-10>$' "$dp/shipped/opencode_agentic/spec.md" > "$dp/sp.tmp"
+  mv "$dp/sp.tmp" "$dp/shipped/opencode_agentic/spec.md"
+  run_in_fixture SO04 init "$dp" pi
+  local neg_prompt_rc=$RUN_RC neg_prompt_mis="$RUN_MISMATCH"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dp"
+  record_result "t7: removing the maturity template line from a shipped prompt flips SO04 red" \
+    "$(test "$neg_prompt_rc" -ne 0 && test "${neg_prompt_mis#MISMATCH: init}" != "$neg_prompt_mis"; echo $?)"
+  # Tampering the saved answer flips the age red via the golden-stdout comparison.
+  cp "$EXDIR/so04_maturity_init.golden" "$EXDIR/so04_maturity_init.golden.selfcheck-bak"
+  echo "tampered" > "$EXDIR/so04_maturity_init.golden"
+  local dg gold_bad=1
+  dg="$(mktemp -d)"
+  recreate init "$dg"
+  run_in_fixture SO04 init "$dg" pi
+  diff -q "$RUN_OUT" "$EXDIR/so04_maturity_init.golden" >/dev/null 2>&1 || gold_bad=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dg"
+  mv "$EXDIR/so04_maturity_init.golden.selfcheck-bak" "$EXDIR/so04_maturity_init.golden"
+  record_result "t7: tampering the SO04 golden flips the age red" \
+    "$(test "$gold_bad" -eq 0; echo $?)"
 }
 
 selfcheck() {
