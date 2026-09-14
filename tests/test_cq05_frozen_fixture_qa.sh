@@ -30,6 +30,13 @@
 #   golden-stdout comparison, per-age report, no blocking gate) is unchanged.
 #   This mechanism extension stays inside SO04 and is flagged for the future
 #   testing roadmap (CQ05 section 8 coherence touchpoint); no TI spec created.
+# - NS01 bounded extension (plan Step 6): a third owner row (NS01) covers the
+#   Mature age with its own executable+golden. The exercise asserts the shared
+#   session skill (single copy), the two in-scope child/versionner/permission
+#   deltas, and the scoped-out non-agentic tree carrying no NS01 delta. No new
+#   age is added; extra material is created at runtime under the fixture's own
+#   ns01-work/ scratch, so the CQ05 contract and the existing shape budgets are
+#   unchanged.
 #
 # Pre-flight inventory (plan Step 0, verified at build time):
 # - Variant trees reproduced identically across: opencode, opencode_agentic, pi
@@ -67,7 +74,8 @@ ALL_AGES="init developed mature"
 # (CQ05 section 3); covering all three is never required.
 OWNER_REGISTRY="\
 CQ03|developed mature|cq03_stub|CQ03 permissions via toy (add/list --tag filter, deny edit) through portable resolution
-SO04|init|so04_maturity|SO04 spec maturity score drafting, selection, and implementation freeze (creation-time)"
+SO04|init|so04_maturity|SO04 spec maturity score drafting, selection, and implementation freeze (creation-time)
+NS01|mature|ns01_session|NS01 non-interactive session: shared skill, x2 in-scope child/versionner/permission deltas, scoped-out opencode/ tree asserted clean, four-axis selection (5 specs -> 2 admitted), git-only run, terminal marks, session notes, suppression, park, resume"
 
 # Print the ids of every registered owner, one per line.
 owner_ids() {
@@ -274,10 +282,32 @@ test_recreate_twice() {
     "$(test "$s_op" == "$s_ag" && test "$s_ag" == "$s_pi" && test "$sr_op" -eq "$sr_ag" && test "$sr_ag" -eq "$sr_pi"; echo $?)"
   record_result "t1: each fixture carries shipped/skills with both selection skills" \
     "$(test -f "$d3/shipped/skills/next-specs-candidates/SKILL.md" && test -f "$d3/shipped/skills/best-next-spec/SKILL.md"; echo $?)"
+  # NS01 mature: recreated twice byte-identical; cross-variant outcomes identical
+  # (the exercise reads every shipped tree, so the summary is variant-independent).
+  local d5 d6 n_op n_ag n_pi nr_op nr_ag nr_pi
+  d5="$(mktemp -d)"
+  d6="$(mktemp -d)"
+  recreate mature "$d5"
+  recreate mature "$d6"
+  assert_cmd "t1: NS01/mature recreated twice is byte-identical" diff -r "$d5" "$d6"
+  run_in_fixture NS01 mature "$d5" opencode
+  nr_op=$RUN_RC
+  n_op="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture NS01 mature "$d5" opencode_agentic
+  nr_ag=$RUN_RC
+  n_ag="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture NS01 mature "$d5" pi
+  nr_pi=$RUN_RC
+  n_pi="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  record_result "t1: NS01/mature cross-variant outcomes identical" \
+    "$(test "$n_op" == "$n_ag" && test "$n_ag" == "$n_pi" && test "$nr_op" -eq "$nr_ag" && test "$nr_ag" -eq "$nr_pi"; echo $?)"
   # No ambient checkout path leaks into toy inputs or captured output.
   record_result "t1: no invoking-checkout path in toy inputs or output" \
     "$(test -z "$(grep -r "$REPO" "$d1/toy" 2>/dev/null)" && test "${o_pi#*$REPO}" == "$o_pi"; echo $?)"
-  rm -rf "$d1" "$d2" "$d3" "$d4"
+  rm -rf "$d1" "$d2" "$d3" "$d4" "$d5" "$d6"
 }
 
 # Test 2 — ambient-injection no-op.
@@ -333,8 +363,33 @@ test_ambient_noop() {
     "$(test "$ise_out" == "$ibase_out" && test "$ise_rc" -eq "$ibase_rc"; echo $?)"
   record_result "t2: SO04/init clean-env run matches golden" \
     "$(diff -q "$iclean.expected" "$EXDIR/so04_maturity_init.golden" >/dev/null 2>&1; echo $?)"
-  rm -f "$clean.expected" "$iclean.expected"
-  rm -rf "$dest" "$clean" "$idest" "$iclean"
+  # NS01/mature: same ambient no-op contract.
+  local ndest nclean nse_rc nbase_rc nse_out nbase_out
+  ndest="$(mktemp -d)"
+  nclean="$(mktemp -d)"
+  recreate mature "$ndest"
+  recreate mature "$nclean"
+  (
+    unset PI_PKG_DIR CQ05_LOADER_DIR PERSONA XDG_CONFIG_HOME FOO
+    export FIXTURE_ROOT="$nclean" VARIANT=pi HOME="$nclean/home"
+    cd "$nclean/toy"
+    bash "$EXDIR/ns01_session_mature.sh"
+  ) >"$nclean.expected" 2>/dev/null
+  nbase_rc=$?
+  nbase_out="$(cat "$nclean.expected")"
+  export PI_PKG_DIR=/nonexistent-override CQ05_LOADER_DIR=/nonexistent-outside
+  export PERSONA=ghost XDG_CONFIG_HOME=/tmp/fake-cq05 FOO=bar
+  run_in_fixture NS01 mature "$ndest" pi
+  nse_rc=$RUN_RC
+  nse_out="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  unset PI_PKG_DIR CQ05_LOADER_DIR PERSONA XDG_CONFIG_HOME FOO
+  record_result "t2: NS01/mature ambient-only injection changes nothing" \
+    "$(test "$nse_out" == "$nbase_out" && test "$nse_rc" -eq "$nbase_rc"; echo $?)"
+  record_result "t2: NS01/mature clean-env run matches golden" \
+    "$(diff -q "$nclean.expected" "$EXDIR/ns01_session_mature.golden" >/dev/null 2>&1; echo $?)"
+  rm -f "$clean.expected" "$iclean.expected" "$nclean.expected"
+  rm -rf "$dest" "$clean" "$idest" "$iclean" "$ndest" "$nclean"
 }
 
 # Test 3 — mismatch names the age; the fix (not a commit) turns it green.
@@ -411,9 +466,9 @@ test_lifecycle_delta() {
   rm -rf "$dest"
   record_result "t6: stub covers its stated ages end to end (developed+mature green)" \
     "$(test "$rc_dev" -eq 0 && test "$ok_dev" -eq 1 && test "$rc_mat" -eq 0 && test "$ok_mat" -eq 1; echo $?)"
-  # Registry states each owner's ages; SO04 covers init only and is green.
-  record_result "t6: registry states CQ03 covers developed+mature and SO04 covers init only" \
-    "$(test "$(owner_field CQ03 2)" == "developed mature" && test "$(owner_field SO04 2)" == "init"; echo $?)"
+  # Registry states each owner's ages; SO04 covers init only and NS01 mature.
+  record_result "t6: registry states CQ03 developed+mature, SO04 init, NS01 mature" \
+    "$(test "$(owner_field CQ03 2)" == "developed mature" && test "$(owner_field SO04 2)" == "init" && test "$(owner_field NS01 2)" == "mature"; echo $?)"
   local rc_so04 ok_so04=1
   dest="$(mktemp -d)"
   recreate init "$dest"
@@ -424,6 +479,17 @@ test_lifecycle_delta() {
   rm -rf "$dest"
   record_result "t6: SO04/init exercise end to end green" \
     "$(test "$rc_so04" -eq 0 && test "$ok_so04" -eq 1; echo $?)"
+  # NS01 covers the Mature age and is green.
+  local rc_ns01 ok_ns01=1
+  dest="$(mktemp -d)"
+  recreate mature "$dest"
+  run_in_fixture NS01 mature "$dest" pi
+  rc_ns01=$RUN_RC
+  diff -q "$RUN_OUT" "$EXDIR/ns01_session_mature.golden" >/dev/null 2>&1 || ok_ns01=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dest"
+  record_result "t6: NS01/mature exercise end to end green" \
+    "$(test "$rc_ns01" -eq 0 && test "$ok_ns01" -eq 1; echo $?)"
   # Behaviour delta: --tag passes on developed, flips (non-zero) on init.
   local d_init d_dev r_init r_dev
   d_init="$(mktemp -d)"
@@ -465,7 +531,7 @@ test_separation() {
     "$(test "$rc" -eq 0; echo $?)"
   rm -rf "$dest"
   record_result "t7: each covered age has its own executable + golden" \
-    "$(test -x "$EXDIR/cq03_stub_developed.sh" && test -f "$EXDIR/cq03_stub_developed.golden" && test -x "$EXDIR/cq03_stub_mature.sh" && test -f "$EXDIR/cq03_stub_mature.golden" && test -x "$EXDIR/so04_maturity_init.sh" && test -f "$EXDIR/so04_maturity_init.golden"; echo $?)"
+    "$(test -x "$EXDIR/cq03_stub_developed.sh" && test -f "$EXDIR/cq03_stub_developed.golden" && test -x "$EXDIR/cq03_stub_mature.sh" && test -f "$EXDIR/cq03_stub_mature.golden" && test -x "$EXDIR/so04_maturity_init.sh" && test -f "$EXDIR/so04_maturity_init.golden" && test -x "$EXDIR/ns01_session_mature.sh" && test -f "$EXDIR/ns01_session_mature.golden"; echo $?)"
   # Independent mismatch: corrupt developed only, mature + SO04 init still pass.
   cp "$EXDIR/cq03_stub_developed.golden" "$EXDIR/cq03_stub_developed.golden.selfcheck-bak"
   echo "tampered" > "$EXDIR/cq03_stub_developed.golden"
@@ -488,9 +554,13 @@ test_separation() {
   local so04_ok=1
   diff -q "$RUN_OUT" "$EXDIR/so04_maturity_init.golden" >/dev/null 2>&1 || so04_ok=0
   rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture NS01 mature "$d2" pi
+  local ns_indep=1
+  diff -q "$RUN_OUT" "$EXDIR/ns01_session_mature.golden" >/dev/null 2>&1 || ns_indep=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
   mv "$EXDIR/cq03_stub_developed.golden.selfcheck-bak" "$EXDIR/cq03_stub_developed.golden"
-  record_result "t7: ages mismatch independently (developed red, mature+SO04 green)" \
-    "$(test "$dev_bad" -eq 0 && test "$mat_ok" -eq 1 && test "$so04_ok" -eq 1; echo $?)"
+  record_result "t7: ages mismatch independently (developed red, mature+SO04+NS01 green)" \
+    "$(test "$dev_bad" -eq 0 && test "$mat_ok" -eq 1 && test "$so04_ok" -eq 1 && test "$ns_indep" -eq 1; echo $?)"
   rm -rf "$d1" "$d2" "$d3"
   # Content separation is real: removing a maturity rule from a fixture's
   # shipped copy flips SO04's exercise red with a single MISMATCH: init line.
@@ -516,6 +586,51 @@ test_separation() {
   rm -rf "$dp"
   record_result "t7: removing the maturity template line from a shipped prompt flips SO04 red" \
     "$(test "$neg_prompt_rc" -ne 0 && test "${neg_prompt_mis#MISMATCH: init}" != "$neg_prompt_mis"; echo $?)"
+  # NS01 content separation: removing a shared-skill marker, removing the
+  # in-scope sessionchild config, or adding an NS01 delta to the scoped-out
+  # non-agentic tree flips the exercise red with a single MISMATCH: mature line.
+  local dn1
+  dn1="$(mktemp -d)"
+  recreate mature "$dn1"
+  grep -v 'branch list is the mandate' "$dn1/shipped/skills/non-interactive-session/SKILL.md" > "$dn1/sk.tmp"
+  mv "$dn1/sk.tmp" "$dn1/shipped/skills/non-interactive-session/SKILL.md"
+  run_in_fixture NS01 mature "$dn1" pi
+  local neg_ns_skill_rc=$RUN_RC neg_ns_skill_mis="$RUN_MISMATCH"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dn1"
+  record_result "t7: removing a shared-skill marker flips NS01 red" \
+    "$(test "$neg_ns_skill_rc" -ne 0 && test "${neg_ns_skill_mis#MISMATCH: mature}" != "$neg_ns_skill_mis"; echo $?)"
+  local dn2
+  dn2="$(mktemp -d)"
+  recreate mature "$dn2"
+  grep -v 'sessionchild' "$dn2/shipped/pi/extensions/persona-permissions.ts" > "$dn2/ext.tmp"
+  mv "$dn2/ext.tmp" "$dn2/shipped/pi/extensions/persona-permissions.ts"
+  run_in_fixture NS01 mature "$dn2" pi
+  local neg_ns_cfg_rc=$RUN_RC neg_ns_cfg_mis="$RUN_MISMATCH"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dn2"
+  record_result "t7: removing the sessionchild persona from a shipped in-scope config flips NS01 red" \
+    "$(test "$neg_ns_cfg_rc" -ne 0 && test "${neg_ns_cfg_mis#MISMATCH: mature}" != "$neg_ns_cfg_mis"; echo $?)"
+  local dn3
+  dn3="$(mktemp -d)"
+  recreate mature "$dn3"
+  echo "stray session-child persona" > "$dn3/shipped/opencode/sessionchild.md"
+  run_in_fixture NS01 mature "$dn3" pi
+  local neg_ns_out_rc=$RUN_RC neg_ns_out_mis="$RUN_MISMATCH"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dn3"
+  record_result "t7: adding a sessionchild file to the scoped-out opencode/ tree flips NS01 red" \
+    "$(test "$neg_ns_out_rc" -ne 0 && test "${neg_ns_out_mis#MISMATCH: mature}" != "$neg_ns_out_mis"; echo $?)"
+  local dn4
+  dn4="$(mktemp -d)"
+  recreate mature "$dn4"
+  printf 'session commit\n' >> "$dn4/shipped/opencode/versionner.md"
+  run_in_fixture NS01 mature "$dn4" pi
+  local neg_ns_ver_rc=$RUN_RC neg_ns_ver_mis="$RUN_MISMATCH"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dn4"
+  record_result "t7: adding a session-commit line to the scoped-out opencode/versionner.md flips NS01 red" \
+    "$(test "$neg_ns_ver_rc" -ne 0 && test "${neg_ns_ver_mis#MISMATCH: mature}" != "$neg_ns_ver_mis"; echo $?)"
   # Tampering the saved answer flips the age red via the golden-stdout comparison.
   cp "$EXDIR/so04_maturity_init.golden" "$EXDIR/so04_maturity_init.golden.selfcheck-bak"
   echo "tampered" > "$EXDIR/so04_maturity_init.golden"
@@ -529,6 +644,19 @@ test_separation() {
   mv "$EXDIR/so04_maturity_init.golden.selfcheck-bak" "$EXDIR/so04_maturity_init.golden"
   record_result "t7: tampering the SO04 golden flips the age red" \
     "$(test "$gold_bad" -eq 0; echo $?)"
+  # Tampering the NS01 golden flips the Mature age red.
+  cp "$EXDIR/ns01_session_mature.golden" "$EXDIR/ns01_session_mature.golden.selfcheck-bak"
+  echo "tampered" > "$EXDIR/ns01_session_mature.golden"
+  local dng ns_gold_bad=1
+  dng="$(mktemp -d)"
+  recreate mature "$dng"
+  run_in_fixture NS01 mature "$dng" pi
+  diff -q "$RUN_OUT" "$EXDIR/ns01_session_mature.golden" >/dev/null 2>&1 || ns_gold_bad=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dng"
+  mv "$EXDIR/ns01_session_mature.golden.selfcheck-bak" "$EXDIR/ns01_session_mature.golden"
+  record_result "t7: tampering the NS01 golden flips the age red" \
+    "$(test "$ns_gold_bad" -eq 0; echo $?)"
 }
 
 selfcheck() {

@@ -138,6 +138,8 @@ async function persona(name, fn) {
     check("bash make", await call("bash", { command: "make" }), false);
     check("bash npm run test", await call("bash", { command: "npm run test -- --watch" }), false);
     check("bash git status", await call("bash", { command: "git status" }), false);
+    check("bash pi -p (session-child spawn)", await call("bash", { command: "pi -p --prompt-template prompts/sessionchild.md" }), false);
+    check("bash opencode run (not in pi allowlist)", await call("bash", { command: "opencode run --agent sessionchild --auto" }), true);
     check("bash rm -rf (denied)", await call("bash", { command: "rm -rf /" }), true);
     check("write new file (no UI -> block)", await call("write", { path: "x.ts", content: "" }), true);
     check("write new file (UI confirm -> allow)", await call("write", { path: "x.ts", content: "" }, true), false);
@@ -207,6 +209,23 @@ async function persona(name, fn) {
     check("edit plans/x.md (no UI -> block)", await call("edit", { path: "plans/x.md", edits: [] }), true);
     check("edit plans/x.md (UI confirm -> allow)", await call("edit", { path: "plans/x.md", edits: [] }, true), false);
     check("write any (no UI -> block)", await call("write", { path: "x.md", content: "" }), true);
+  });
+
+  await persona("sessionchild", async () => {
+    check("write specs/x.md", await call("write", { path: "specs/x.md", content: "" }), false);
+    check("write src/foo.ts", await call("write", { path: "src/foo.ts", content: "" }), false);
+    check("edit specs/x.md", await call("edit", { path: "specs/x.md", edits: [] }), false);
+    check("edit src/foo.ts", await call("edit", { path: "src/foo.ts", edits: [] }), false);
+    check("bash git add", await call("bash", { command: "git add -A" }), false);
+    check("bash git commit", await call("bash", { command: "git commit -m x" }), false);
+    check("bash git status", await call("bash", { command: "git status --short" }), false);
+    check("bash npm test", await call("bash", { command: "npm test" }), false);
+    check("bash node x", await call("bash", { command: "node todo.js list" }), false);
+    check("bash git checkout (denied)", await call("bash", { command: "git checkout main" }), true);
+    check("bash git switch (denied)", await call("bash", { command: "git switch other" }), true);
+    check("bash git merge (denied)", await call("bash", { command: "git merge --no-ff x" }), true);
+    check("bash git rebase (denied)", await call("bash", { command: "git rebase main" }), true);
+    check("bash git push (denied)", await call("bash", { command: "git push origin main" }), true);
   });
 
   await persona("debugger", async () => {

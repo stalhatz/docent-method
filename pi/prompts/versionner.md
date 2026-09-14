@@ -74,3 +74,7 @@ Every commit either
 9. **Create implementation tag** (if this is a spec-based commit):
    - Create lightweight tag: `git tag <spec_path>/implemented`
    - For correction commits: use `git tag -f <spec_path>/implemented` to move the tag to the last commit that implements, substantially, the spec.
+
+## Session-commit mode (non-interactive run)
+
+A caller may request a **session commit**: a non-freezing, run-time commit made during a non-interactive session. The Conventional-Commits formatting (steps 2–5) and the staging rule (step 1) still apply unchanged. In this mode the agent **must not** run step 7 (it adds no `implemented_git_tag`) and **must not** run step 9 (it creates no implementation tag), because the commit **does not freeze** the spec: the freeze waits for the user's acceptance at return. The agent states the mode in the commit body — the run-time commit does not freeze and adds no implementation tag. The normal spec-based commit path keeps steps 7 and 9 unchanged.

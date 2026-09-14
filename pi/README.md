@@ -3,9 +3,9 @@
 Pi package porting the opencode agent workflows from this repo
 (`~/Dev/agents/opencode_agentic/`) to pi.
 
-- **`prompts/`** — the eight persona instructions as pi prompt templates:
+- **`prompts/`** — the nine persona instructions as pi prompt templates:
   `/orchestrator`, `/projectplanner`, `/planner`, `/builder`, `/spec`,
-  `/roadmap`, `/versionner`, `/debugger`
+  `/roadmap`, `/versionner`, `/debugger`, `/sessionchild`
 - **`extensions/persona-permissions.ts`** — enforces each persona's tool
   permissions at runtime (pi has no built-in per-agent sandbox)
 
@@ -43,7 +43,7 @@ Start the persona with its template, e.g. type `/planner <requirement>`.
 
 | Persona          | write / edit                                   | bash                                              |
 |------------------|------------------------------------------------|---------------------------------------------------|
-| orchestrator     | edit: all; write: asks                         | `git`, `make`, `npm run test`, `pytest`, `go test`, `cargo test`, `ls`, `find` |
+| orchestrator     | edit: all; write: asks                         | `git`, `pi`, `make`, `npm run test`, `pytest`, `go test`, `cargo test`, `ls`, `find` |
 | projectplanner   | `roadmaps/**`, `PROJECT_PLAN.md`             | `git`, `ls`, `find`                               |
 | planner          | `plans/**`                                     | `git diff/log/show/status`, `ls`, `find`          |
 | builder          | all except `specs/**`, `roadmaps/**`           | all except `git commit`                           |
@@ -51,6 +51,7 @@ Start the persona with its template, e.g. type `/planner <requirement>`.
 | roadmap          | `specs/**`, `roadmaps/**`                      | `git`, `ls`, `find`                               |
 | versionner       | write/edit: asks (unruled in opencode config)  | `git`, `ls`, `find`                               |
 | debugger         | edit: all; write: asks                         | `git`, `make`, `npm run test`, `pytest`, `go test`, `cargo test`, `ls`, `find` |
+| sessionchild     | all (write/edit anywhere)                      | all except `git checkout/switch/merge/rebase/push` |
 
 Semantics (same as opencode frontmatter):
 
@@ -67,7 +68,7 @@ Semantics (same as opencode frontmatter):
 ## Test
 
 `npm test` (or `node test.cjs`) loads the extension through pi's own jiti
-loader and simulates tool calls for every persona rule — 65 assertions
+loader and simulates tool calls for every persona rule — 82 assertions
 covering allow/deny paths, bash prefix matching, and the ask/confirm path.
 
 ## Porting notes (differences from opencode)

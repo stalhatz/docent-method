@@ -12,6 +12,7 @@ permission:
   bash:
     "*": "deny"
     "git *": "allow"
+    "opencode *": "allow"
     "make": "allow"
     "npm run test": "allow"
     "pytest": "allow"
@@ -226,3 +227,5 @@ The following skills are available to answer planning and review questions. Dele
 | `code-style-review` | "Is the code style consistent?" (at HEAD) | orchestrator / `debugger` for reading |
 
 When delegating, tell the subagent to follow the relevant skill. The code-review skills inspect the committed state at `HEAD` (clean-slate), never uncommitted changes; their findings feed the next design/scheduling round.
+
+Non-interactive sessions: when the user asks for one, follow the `non-interactive-session` skill; the parent launches each child with `opencode run --agent sessionchild --auto --dir <project>`.

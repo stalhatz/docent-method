@@ -71,9 +71,19 @@ const PERSONAS: Record<string, PersonaRules> = {
   // Full edit access, test-runner bash. Write prompts for approval.
   orchestrator: {
     bash: {
-      allow: ["git *", "make", "npm run test", "pytest", "go test", "cargo test", "ls *", "find *"],
+      allow: ["git *", "pi *", "make", "npm run test", "pytest", "go test", "cargo test", "ls *", "find *"],
     },
     askTools: ["write"],
+  },
+
+  // Unattended single-spec child for a non-interactive session. Launched with
+  // PI_PERSONA=sessionchild (see prompts/sessionchild.md): write/edit anywhere,
+  // every command allowed except the branch-switching, merging, rebasing, and
+  // pushing commands the run parent owns.
+  sessionchild: {
+    write: { allow: ["**"] },
+    edit: { allow: ["**"] },
+    bash: { deny: ["git checkout *", "git switch *", "git merge *", "git rebase *", "git push *"] },
   },
 
   // Builds/maintains PROJECT_PLAN.md; roadmaps + the plan file only.
@@ -240,7 +250,7 @@ export default function personaPermissions(pi: ExtensionAPI) {
 
   pi.registerCommand("persona", {
     description: "Set active persona permission rules",
-    argumentHint: "<orchestrator|projectplanner|planner|builder|spec|roadmap|versionner|debugger|off>",
+    argumentHint: "<orchestrator|projectplanner|planner|builder|spec|roadmap|versionner|debugger|sessionchild|off>",
     getArgumentCompletions: (prefix: string) => {
       const names = [...Object.keys(PERSONAS), "off"];
       const filtered = names.filter((n) => n.startsWith(prefix));
