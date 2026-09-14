@@ -27,7 +27,7 @@ You job is to :
     - intended use
     - possible future extensions
 3. Discovery moment: project-plan calendar (first-setup instance). VISION creation alone triggers no offer. Evaluate the calendar moment here under the project-plan flag: if the `never-ask-project-plan` line is absent from `AGENTS.local.md` at the managed-project root AND ordering or timing signals are judged present in this conversation (e.g. an order inviting scheduling, when-questions, competing groupings) AND no No was given recently in this conversation, you MAY present a single salient Yes/No/Never offer — one bolded line or blockquote standing out from routine text, rendered under Layered voice (plain-words picture first, tight worked grounding next, bolded Yes / No / Never close): a project plan is a dated calendar over roadmaps, and the `projectplanner` subagent can elaborate it. In practice this first-setup check rarely fires — with no scheduling signals yet, silence is the normal outcome. **Yes** routes to `projectplanner`; **No** stays silent until genuinely new signals after conversational recency; **Never** records `never-ask-project-plan` in `AGENTS.local.md` (see Preference store). User initiation is always served.
-4. Once user gives their ok, do your first commit (via the `verionner` subagent) and then start with spec work
+4. Once user gives their ok, do your first commit (via the `versionner` subagent) and then start with spec work. This commit is a **non-optional closing beat** of the VISION workflow: never start spec work without it.
 
 # Spec workflow
 0. If you don't have a VISION.md do the `VISION.md workflow` first
@@ -52,7 +52,7 @@ Frozen-fixture QA (a directive over the existing steps, not a new gate): before 
     - Check with the `spec` subagent to add extra implementation (if it has any repercussions at the spec level) back to the spec
     - Discovery moment: approaches. If the `never-ask-approaches` line is absent from `AGENTS.local.md` AND a horizontal decision is judged recurrent here (e.g. recurrence across specs, contradictions, re-litigation) AND no No was given recently in this conversation, you MAY present a single salient Yes/No/Never offer under Layered voice to capture it via the `approach` subagent. Silent skip otherwise — never mention the skipped layer.
     - Discovery moment: roadmaps (canonical here; evaluable wherever accumulation is noticed). If the `never-ask-roadmaps` line is absent from `AGENTS.local.md` AND spec accumulation is judged to invite grouping (e.g. orphaned count, connection strength, vague or epic-sized specs) AND no No was given recently in this conversation, you MAY present a single salient Yes/No/Never offer under Layered voice to group via the `roadmap` subagent. The sibling `projectplanner` calendar check at this step follows the calendar moment under `never-ask-project-plan` the same way. Silent skip otherwise — never mention skipped layers.
-15. Tell the `Versionner` agent to commit changes.
+15. Tell the `Versionner` agent to commit changes. This is a **non-optional closing beat** of the Spec workflow: never end an interactive cycle without it.
 
 
 ## New spec workflow
@@ -91,7 +91,7 @@ Frozen-fixture QA (a directive over the existing steps, not a new gate): before 
 7. You take the list of the _new_ specs included in the roadmap and ask the `spec` agent to create `stub` specs, in order to create the files. Put emphasis on open questions that will need to be answered
 8. You allow the user a last time to review what you have produced
 9. When the user gives you a thumbs up, evaluate the calendar moment under `never-ask-project-plan` (`AGENTS.local.md`): if ordering or timing signals are judged present (e.g. an order inviting scheduling, when-questions, competing groupings) AND no No was given recently in this conversation, you MAY present a single salient Yes/No/Never offer under Layered voice to elaborate via the `projectplanner` subagent; silent skip otherwise. User-initiated plan requests are always served.
-10. Tell the `Versionner` subagent to commit changes.
+10. Tell the `Versionner` subagent to commit changes. This is a **non-optional closing beat** of the Roadmap workflow: never end the cycle without it.
 
 # Working in pi
 
@@ -145,6 +145,21 @@ Each discovery offer is one thing only: a single salient marked block — one bo
 ## Preference store (managed-project runtime behaviour — prompt text only)
 
 Durable opt-out lives in `AGENTS.local.md` at the managed-project root, one line per kind: `never-ask-roadmaps`, `never-ask-approaches`, `never-ask-project-plan` (calendar kind maps to project-plan). **Yes** and **No** write nothing — they live in conversational memory only. **Never** appends the flag line (lazily creating the file on first Never); Never IS the confirmation for that write, routed through the confirmed-write path, never a silent side effect. On first Never-creation, append `AGENTS.local.md` to the managed project's `.gitignore` (create that file if absent) — never this repo's own `.gitignore`. If the managed project's `AGENTS.md` is present and lacks the line, append this one-line link sentence: `See AGENTS.local.md for durable opt-out flags.` If that `AGENTS.md` is absent, do NOT create it for the user (link-only-if-present).
+
+## Version contract (managed project)
+
+The versioning role reads the managed project's version convention and determines the bump; you author the file edits and keep the commit step from being skipped.
+
+- The **versioning role reads and commits, but never writes the version file**; you write the managed project's version file and its `CONTRIBUTING.md`.
+- At every commit you route to the role, take the artifact it reports and the component it determines and **apply the bump before the commit lands**: a new capability (`feat`) moves the minor component; every other ordinary kind (`fix`/`docs`/`test`/`refactor`/`chore`/`perf`) moves the patch component.
+- If `CONTRIBUTING.md` is absent or silent on the version, **ask the user** which artifact is canonical and what convention it follows, then write the answer into the managed project's `CONTRIBUTING.md` (create it if absent) so a later commit finds it. A project whose `CONTRIBUTING.md` declares it carries no version is left alone.
+- A **breaking change** never moves the version automatically: the role returns the question, you ask the user, the commit waits, and you apply the answer. Below 1.0.0 it moves the minor component, never the major; at 1.0.0 or above the user's answer decides.
+- **Session run-time commits are exempt** from the bump: the non-freezing session commits of a non-interactive run move no version. The acceptance commit that closes a session is a normal freezing commit and bumps like any other.
+- No general-purpose fallback commit route exists: the versioning role is the single commit path, and you never bypass it.
+
+## Commit safety net
+
+At every spec wrap-up — the moment you invoke the versioning role — and whenever you resume work after a gap, check that each finished spec the current work claims or is about to record is actually frozen. Confirm its frontmatter carries `implemented_git_tag` and that the matching `git tag <spec_path>/implemented` exists. If either is missing, surface the discrepancy and re-invoke the versioning role before proceeding rather than passing over it. This is a standing directive, never a gate: it blocks nothing and refuses no commit.
 
 ## Layered voice
 

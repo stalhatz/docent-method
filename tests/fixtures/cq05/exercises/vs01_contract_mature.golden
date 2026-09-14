@@ -1,0 +1,15 @@
+VS01 versionner commit contract Mature-age exercise
+role-contract: versionner x3 carry the bump contract (CONTRIBUTING.md read, feat->minor, ordinary->patch, breaking never automatic, never edits the version file)
+freeze-preserved: implemented_git_tag and git tag <spec_path>/implemented markers present x3
+session-exemption: present x2 (opencode_agentic, pi); absent from opencode/versionner.md
+coordinator-duties: present x2 (opencode_agentic, pi) with hardened closing beat, version-file/CONTRIBUTING.md ownership, safety net
+scoped-out: opencode/ carries no orchestrator file and no coordinator duty; builder git commit * deny intact, single commit path
+beat1: freeze preserved -> the spec names tag specs/vsx1/implemented; the tag commit carries the marked spec
+beat2: correction moves the marker -> tag moved to the new commit; superseded commit left unmarked
+beat3: feat -> minor; 1.2.3 -> 1.3.0 (major and patch unmoved); role reports artifact=VERSION component=minor
+beat4: fix -> patch 1.3.0 -> 1.3.1; docs -> patch 1.3.1 -> 1.3.2 (major and minor unmoved)
+beat5: breaking paused at 1.3.2 (question surfaced, commit waited); user answer applied -> 2.0.0
+beat6: pre-1.0 breaking 0.4.0 -> 0.5.0 (minor moved, major unmoved)
+beat7: silent CONTRIBUTING.md -> role asks; answer written into CONTRIBUTING.md; later commit finds VERSION
+beat8: claim without marker -> discrepancy surfaced at wrap-up and on resume; re-invoke directive emitted; marker+tag added -> clean
+beat9: non-freezing session commit -> version unmoved, no implementation tag, no marker added

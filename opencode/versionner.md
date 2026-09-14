@@ -88,3 +88,18 @@ Every commit either
    - Create lightweight tag: `git tag <spec_path>/implemented`
    - For correction commits: use `git tag -f <spec_path>/implemented` to move the tag to the last commit that implements, substantially, the spec.
 
+## Version-bump contract
+
+Every commit that lands moves the project's version. Determine the bump from the commit's own conventional-commit kind (step 3), read the project's convention rather than guessing it, and leave the version-file edit to the caller.
+
+- **Read the convention**: read the managed project's `CONTRIBUTING.md` for the canonical version-file location and convention. Never guess the location from language or layout — a Node manifest, a Python manifest, a Rust manifest, and a plain version file are all plausible, and none is assumed.
+- **Undeclared**: if `CONTRIBUTING.md` is absent or silent on the version, do not guess — return a question to the caller. A project whose `CONTRIBUTING.md` declares it carries no version is left alone.
+- **Determine the bump**: a new capability (`feat`) moves the **minor** component; every other ordinary kind (`fix`, `docs`, `test`, `refactor`, `chore`, `perf`) moves the **patch** component.
+- **Breaking change is never automatic**: return the question to the caller and let the commit wait. Below 1.0.0 it moves the **minor** component, never the major; at 1.0.0 or above the user's answer decides.
+- **Report**: state which version artifact you read and which component is to move.
+- **Never edit the version artifact**: the caller authors the version-file edit. Once the caller confirms the version update, run steps 7–9 to land the commit and tag.
+
+This contract wraps the workflow above as two beats: first determine and report — returning to the caller when the convention is undeclared or the change is breaking — then, once the version is updated, land the commit and tag. One landed commit takes one bump; each commit a coherent split produces bumps on its own.
+
+In this tree there is no coordinator: the caller is the user, who applies the version-file edit and then re-invokes the commit workflow to land the commit and tag.
+
