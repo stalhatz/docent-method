@@ -4,7 +4,7 @@
 
 ## What this is
 
-A portable **agentic development system**: a set of role-separated agent prompts and analysis skills that turn an LLM coding assistant into a disciplined development team. The same methodology is encoded for multiple runtimes ("variants"): `opencode_agentic/`, `opencode/`, and `pi/prompts/`.
+A portable **agentic development system**: a set of role-separated agent prompts and analysis skills that turn an LLM coding assistant into a disciplined development team. The same methodology is encoded for multiple runtimes ("variants"): `opencode_agentic/` and `pi/`.
 
 ## Why
 
@@ -16,7 +16,7 @@ The 2025–2026 wave of spec-driven development (SDD) tools is the closest compa
 
 - **Document epistemology first.** The system is organized around what each document *means* (levels of exposition, minimal overlap, auto-updating coherence) rather than around agent roles or phase scaffolding.
 - **A horizontal layer.** Per-theme approach documents holding principles-with-rationale have no equivalent in the tools above; their constitutions are single static files.
-- **Nothing installed.** The system ships as prompts and conventions only — no CLI, no scaffolding, no imposed templates or starter approaches. Projects adopt exactly as much as they use.
+- **Agentic by default.** Orchestration is first-class, not assembled by the adopter: the same role-separated agent team runs in every variant, so adopting the method yields a working development workflow rather than a pile of prompts to wire together.
 - **Non-binding planning.** Projections are observability instruments, never commitments that mechanically reshape scope.
 
 **Ancestry.** Beyond contemporary tooling, the system draws deliberately on classical project-management methods — **PRINCE2** foremost. Its separation of *management products* from *specialist products* prefigures our horizontal–vertical split (principle 5), and its documentation hierarchy (project brief → PID → stage plans → work packages) is the pattern for our layered documents: each level has its own exposition objective and stitches into the next by reference, not duplication. We hold a relative acceptance of hierarchical documentation that much of modern dev culture lacks; PM methods legitimize it.
@@ -37,14 +37,15 @@ The 2025–2026 wave of spec-driven development (SDD) tools is the closest compa
 - **Roadmap semantics.** A roadmap represents an internally coherent capability for the product/project. It groups and orders the specs that enable this capability, making their dependencies and order explicit and justified. In this sense it is both a planning tool as well as an observability one. Specs can (and ideally should) belong to multiple roadmaps.
 - **Spec semantics.** A spec is a notional unit of change, not a size slice — kept as small as possible under notional conciseness and E2E testability. Each functional spec states its observable surface and the real-complexity QA that exercises it; refactor/testing specs are automatic pass/fail; documentation changes only on explicit precise agreement. Same-level applies softly to siblings in the same roadmap/category only.
 - **Directives over gates.** Behavioural obligations are phrased as directives agents must follow, not enforcement tooling that blocks writes.
-- **Variant parity.** A capability exists only when present in all variants. Partial rollouts are incomplete by definition.
+- **Variant parity.** A capability exists only when present in all variants; partial rollouts are incomplete by definition. Each variant implements it in its runtime's native idiom.
+- **Capability sourcing.** Source a capability in strict order: (a) what the runtime already provides; (b) a popular, well-maintained plugin; (c) shipped code. Drop to a lower rung only when the higher rung cannot serve.
 - **Git owns history.** Documents never embed changelogs; version control is the sole history mechanism.
 
 ## Scope
 
-**Included:** agent prompt definitions per variant; shared analysis skills (spec selection, roadmap comparison, code reviews); deployment scripts; the document conventions available to managed projects — `VISION.md` and `specs/` form the required minimum (principle 7); `roadmaps/`, `approaches/`, and project plans are opt-in.
+**Included:** agent prompt definitions per variant and their runtime adapters (extensions, packages, configuration); shared analysis skills (spec selection, roadmap comparison, code reviews); deployment scripts; the document conventions available to managed projects — `VISION.md` and `specs/` form the required minimum (principle 7); `roadmaps/`, `approaches/`, and project plans are opt-in.
 
-**Not included (yet):** planning-projection software (velocity/risks/deviations); automated enforcement tooling; runtime-specific features beyond prompts/configuration; evaluation/benchmarking of agent performance; any installation, scaffolding, or pre-imposed approaches — the system deliberately stays a flexible, generic methodology expressed purely as files and conventions.
+**Not included (yet):** planning-projection software (velocity/risks/deviations); automated enforcement tooling for the document workflows; evaluation/benchmarking of agent performance; pre-imposed templates or starter approaches that a project must adopt.
 
 ## Future directions
 
