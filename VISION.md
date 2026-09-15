@@ -37,7 +37,7 @@ The 2025–2026 wave of spec-driven development (SDD) tools is the closest compa
 - **Roadmap semantics.** A roadmap represents an internally coherent capability for the product/project. It groups and orders the specs that enable this capability, making their dependencies and order explicit and justified. In this sense it is both a planning tool as well as an observability one. Specs can (and ideally should) belong to multiple roadmaps.
 - **Spec semantics.** A spec is a notional unit of change, not a size slice — kept as small as possible under notional conciseness and E2E testability. Each functional spec states its observable surface and the real-complexity QA that exercises it; refactor/testing specs are automatic pass/fail; documentation changes only on explicit precise agreement. Same-level applies softly to siblings in the same roadmap/category only.
 - **Directives over gates.** Behavioural obligations are phrased as directives agents must follow, not enforcement tooling that blocks writes.
-- **Variant parity.** A capability exists only when present in all variants; partial rollouts are incomplete by definition. Each variant implements it in its runtime's native idiom.
+- **Variant parity.** A capability exists only when present in all variants; partial rollouts are incomplete by definition. Each variant implements it in its runtime's native idiom. Parity covers the method's capabilities, never a runtime's feature list: a feature one runtime supplies and another lacks — plan mode, to-dos, MCP — is not manufactured for parity's sake.
 - **Capability sourcing.** Source a capability in strict order: (a) what the runtime already provides; (b) a popular, well-maintained plugin; (c) shipped code. Drop to a lower rung only when the higher rung cannot serve.
 - **Git owns history.** Documents never embed changelogs; version control is the sole history mechanism.
 
@@ -49,9 +49,7 @@ The 2025–2026 wave of spec-driven development (SDD) tools is the closest compa
 
 ## Future directions
 
-- Elaborate and implement `specs/approaches/AP01_approaches_directory.md` (horizontal decision capture).
 - Execute `roadmaps/document_coherence.md` (principle 3's economics).
-- Elaborate `specs/minimal_configuration/MC01_directory_existence_gating.md` — making project-planner engagement conditional on user adoption (principle 7 conformance).
 - Planning-projection companion software (principle 6), when the need materializes.
 - Tentative horizon: a **project event log** for what slips between documents and git — rejected alternatives, signed-off deviations from approaches, incident/QA narratives, decision chronology. Events, not state: must never become a changelog-in-disguise (PRINCE2's daily/lessons logs are the pattern). First spec stubbed as EL01, hosted by that roadmap.
 - Tentative horizon: a project-scaffolding wizard (explicitly not a current feature).
