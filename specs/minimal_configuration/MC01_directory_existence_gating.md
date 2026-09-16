@@ -1,8 +1,9 @@
 ---
 code: MC01
 size: medium
-modified_date: 2026-08-23
+modified_date: 2026-09-16
 implemented_git_tag: specs/MC01_directory_existence_gating.md/implemented
+superseded: true
 ---
 
 # Directory existence as the adoption signal for optional layers
@@ -14,6 +15,10 @@ VISION.md principle 7 ("Use what you need") establishes the minimum workflow —
 This spec closes that gap with a single, simple mechanism: **directory existence is the adoption signal**. If a layer's directory exists, agents may propose artifacts of that layer as they already do; if it does not exist, they do not propose that artifact kind at all. The mechanism is purely a gate on agent-initiated proposals — it never strengthens proposal behaviour into a duty, and it never blocks user-initiated work.
 
 The spec absorbs the former stub `MC01` (minimal-configuration conformance), whose three prompt instances and open questions it answers and generalizes.
+
+## Superseded by
+
+[DM01_discovery_moments](../discovery_moments/DM01_discovery_moments.md) — flag-only discovery moments supersedes this specification in full. Every directory-presence conditional this spec introduced has been deleted and replaced by flag-and-moment governance. The `superseded: true` metadata and this pointer are the only changes to this frozen artifact; its body is otherwise untouched.
 
 ## Current state
 

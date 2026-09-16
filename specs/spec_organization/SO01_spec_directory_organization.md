@@ -1,7 +1,9 @@
 ---
 code: SO01
 size: small
-modified_date: 2026-09-04
+maturity: 6
+modified_date: 2026-09-16
+approaches: []
 ---
 
 # Spec directory organization
@@ -21,12 +23,17 @@ Each spec lives at `specs/<category>/XXYY_<name>.md`, where `<category>` is the 
 | Code prefix | Category | Directory |
 |---|---|---|
 | AP | approaches | `specs/approaches/` |
+| CM | communication | `specs/communication/` |
 | CQ | code quality | `specs/code_quality/` |
 | DC | document coherence | `specs/document_coherence/` |
 | DM | discovery moments | `specs/discovery_moments/` |
+| DO | outward docs | `specs/outward_docs/` |
 | EL | event log | `specs/event_log/` |
 | MC | minimal configuration | `specs/minimal_configuration/` |
+| NS | non-interactive sessions | `specs/non_interactive_sessions/` |
+| PI | pi parity | `specs/pi_parity/` |
 | SO | spec organization | `specs/spec_organization/` |
+| VS | versioning | `specs/versioning/` |
 
 New categories create new directories. The convention applies to stub specs and full specs alike. Relative links between specs use `../<category>/` prefixes.
 

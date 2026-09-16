@@ -3,7 +3,7 @@ code: VS01
 size: medium
 maturity: 9
 modified_date: 2026-09-15
-approaches: [spec-semantics, meta-managed-separation, variant-scope, opt-in-skills, planning-document-layers]
+approaches: [spec-semantics, meta-managed-separation, runtime-idiom-parity, opt-in-skills, planning-document-layers]
 implemented_git_tag: specs/versioning/VS01_versionner_commit_contract.md/implemented
 ---
 

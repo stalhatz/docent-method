@@ -3,7 +3,7 @@ code: NS01
 size: big
 maturity: 9
 modified_date: 2026-09-14
-approaches: [meta-managed-separation, opt-in-skills, planning-document-layers, spec-semantics, variant-scope]
+approaches: [meta-managed-separation, opt-in-skills, planning-document-layers, spec-semantics, runtime-idiom-parity]
 implemented_git_tag: specs/non_interactive_sessions/NS01_non_interactive_sessions.md/implemented
 ---
 

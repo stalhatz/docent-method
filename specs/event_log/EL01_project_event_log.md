@@ -1,7 +1,9 @@
 ---
 code: EL01
 size: big
-modified_date: 2026-09-04
+maturity: 3
+modified_date: 2026-09-16
+approaches: [spec-semantics]
 ---
 
 # Project event log
@@ -20,7 +22,7 @@ Git and current document state are the project's only memory; everything a journ
 - Kinds: `change` (queue), `decision`, `deviation`, `rejection`, `qa` (journal).
 - Grep-ability: one entry per event, flat structured header (date / actor-doc / kind / refs), sharded by time (e.g. `events/2026-Q3.md`); must ship event-query command sheets per the tooling stance (we define the format, we ship the commands).
 - Coherence payoff: replaces stamp-based staleness with incremental invalidation.
-- Optional `events/` layer adopts MC01's pattern: directory existence as adoption signal, lazy materialization, purely-negative gate, never seeded.
+- Optional `events/` layer follows DM01's flag-and-moment governance: folders are inert storage, adoption is user-initiated or offered only at a firing moment, materialization is lazy and never seeded, and permission is purely negative — no prompt step conditions anything on `events/` being on disk.
 
 ## Open questions
 
@@ -29,7 +31,7 @@ Git and current document state are the project's only memory; everything a journ
 3. **Change auto-write** — is a `change` event written automatically at the versionner chokepoint or agent-proposed post-change? Does DC04's chokepoint grow a queue-append duty in the same commit, or does EL01 own that wholesale?
 4. **Journal confirmation UX** — per-entry vs batch-confirm (AP01's hard rule implies per-entry).
 5. **Queue retention/GC** beyond consumption-is-compaction.
-6. **Gating form** under MC01 — `events/` absent ⇒ fully silent?
+6. **Gating form under DM01** — does the optional `events/` layer get its own durable opt-out flag (e.g. `never-ask-events`) plus a discovery moment, or is it created only on explicit user request with no offer? Under DM01's model folder presence is inert, so the adoption signal is a flag and a firing moment, or user initiation alone.
 7. **One spec or split** queue vs journal at elaboration (user decision 2026-09-04: one stub now, split if elaboration warrants).
 
 ## Related specs
@@ -45,7 +47,7 @@ Edges below are prose links; structured frontmatter edge fields arrive when DC01
 
 ### Extends (if applicable)
 - [AP01_approaches_directory](../approaches/AP01_approaches_directory.md) — its capture hard rule becomes the journal's structural write discipline.
-- [MC01_directory_existence_gating](../minimal_configuration/MC01_directory_existence_gating.md) — its gating pattern governs the optional `events/` layer.
+- [DM01_discovery_moments](../discovery_moments/DM01_discovery_moments.md) — its flag-and-moment governance replaces MC01's directory-existence gating (MC01 is superseded) and governs the optional `events/` layer.
 
 ### Supersedes (if applicable)
 - [DC04](../document_coherence/DC04_staleness_detection.md)'s stamp-only trigger model, once EL01's queue lands (stamps remain as the fallback in unadopted projects).
