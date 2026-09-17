@@ -49,7 +49,7 @@ The 2025–2026 wave of spec-driven development (SDD) tools is the closest compa
 
 ## Future directions
 
-- Execute `roadmaps/document_coherence.md` (principle 3's economics).
+- Execute `roadmaps/RM02_document_coherence.md` (principle 3's economics).
 - Planning-projection companion software (principle 6), when the need materializes.
 - Tentative horizon: a **project event log** for what slips between documents and git — rejected alternatives, signed-off deviations from approaches, incident/QA narratives, decision chronology. Events, not state: must never become a changelog-in-disguise (PRINCE2's daily/lessons logs are the pattern). First spec stubbed as EL01, hosted by that roadmap.
 - Tentative horizon: a project-scaffolding wizard (explicitly not a current feature).

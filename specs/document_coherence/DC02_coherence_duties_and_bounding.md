@@ -8,7 +8,7 @@ modified_date: 2026-09-04
 
 ## Introduction
 
-DC01 draws the map; DC03 builds the executor; **DC02 is the rulebook** of the [document coherence roadmap](../../roadmaps/document_coherence.md) — it says what an agent must actually *do* when a managed document changes. Three questions:
+DC01 draws the map; DC03 builds the executor; **DC02 is the rulebook** of the [document coherence roadmap](../../roadmaps/RM02_document_coherence.md) — it says what an agent must actually *do* when a managed document changes. Three questions:
 
 - **When is a check owed?** Right after changing a document (check its declared neighbours), and lazily when opening a related document and noticing a tension — never as a background sweep.
 - **What happens on conflict?** Surface it to the user; either side may change, or the user waves it through; nothing is silently fixed.

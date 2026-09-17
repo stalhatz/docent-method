@@ -8,7 +8,7 @@ modified_date: 2026-08-27
 
 ## Introduction
 
-The pi persona-permissions extension (`pi/extensions/persona-permissions.ts`, exercised by `pi/test.cjs`) ports the opencode agents' `permission:` blocks into pi's runtime sandbox. Several defects compromise its maintainability and correctness: a dead code branch, duplicated bash allowlists, a path-normalization bug, and gaps in test coverage. Part of the [code quality roadmap](../roadmaps/code_quality.md).
+The pi persona-permissions extension (`pi/extensions/persona-permissions.ts`, exercised by `pi/test.cjs`) ports the opencode agents' `permission:` blocks into pi's runtime sandbox. Several defects compromise its maintainability and correctness: a dead code branch, duplicated bash allowlists, a path-normalization bug, and gaps in test coverage. Part of the [code quality roadmap](../roadmaps/RM01_code_quality.md).
 
 ## Current state
 

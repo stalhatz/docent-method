@@ -18,7 +18,7 @@ Beyond the bug, the scope is now expanded (user-approved) to make the deployment
 - **Project target** — a `--project <dir>` mode deploys the agent system into a specific project directory, following each runtime's project-local conventions, so a project can locally "adopt" the agent system.
 - **`--dry-run` preview** — prints the planned mappings and intended changes without writing or snapshotting.
 
-Part of the [code quality roadmap](../../roadmaps/code_quality.md).
+Part of the [code quality roadmap](../../roadmaps/RM01_code_quality.md).
 
 ## Current state
 

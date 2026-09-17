@@ -176,8 +176,8 @@ Rejected as watchpoints (vendor-locked, no native custom endpoint): Claude Code 
 
 ## Relationship to existing specs and roadmaps
 
-- **[code_quality roadmap](code_quality.md)** — neighbour. That roadmap keeps deployment correctness, test runnable-ness, extension correctness, and prompt dedup; this one reads the variant-set and adapter consequences. CQ06 is dually inscribed; CQ02/CQ05 stay there (CQ05's future `TI` inscription unaffected).
-- **[document_coherence roadmap](document_coherence.md)** — neighbour, no overlap. Shared instincts only (advisory machinery, Directives over gates).
+- **[code_quality roadmap](RM01_code_quality.md)** — neighbour. That roadmap keeps deployment correctness, test runnable-ness, extension correctness, and prompt dedup; this one reads the variant-set and adapter consequences. CQ06 is dually inscribed; CQ02/CQ05 stay there (CQ05's future `TI` inscription unaffected).
+- **[document_coherence roadmap](RM02_document_coherence.md)** — neighbour, no overlap. Shared instincts only (advisory machinery, Directives over gates).
 - **Future testing-infrastructure (`TI`) group** — explicitly distinct. That planned group owns the *test/QA harness* sense (CQ05 mechanism and followers); this roadmap owns the *runtime harness* sense. The shared word "harness" is the reason for this roadmap's `runtime_` name.
 - **Themes.** [runtime-idiom-parity](../approaches/runtime-idiom-parity.md) governs parity/sourcing readings (referenced, never restated); [skills-location](../approaches/skills-location.md) fixes the portable skill path and the no-parity-owed line for other readers; [opt-in-skills](../approaches/opt-in-skills.md) fixes the skill/prompt placement boundary.
 - **VISION.md** — Scope/Included (prompts per variant + runtime adapters) charters this work; Variant parity + Capability sourcing are its working rules; additional variants remain a Future-direction item.

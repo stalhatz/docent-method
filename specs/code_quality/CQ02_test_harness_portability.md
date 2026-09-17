@@ -9,7 +9,7 @@ implemented_git_tag: specs/code_quality/CQ02_test_harness_portability.md/impleme
 
 ## Introduction
 
-`pi/test.cjs` hardcodes a machine-specific absolute default for `PI_PKG_DIR`. On any machine where that path does not exist, the documented workflow (`npm test`, `pi/README.md` lines 67–71) fails out of the box with `MODULE_NOT_FOUND`. The harness must locate pi's install directory dynamically so the test suite runs on any machine that has pi installed. Part of the [code quality roadmap](../roadmaps/code_quality.md); completes the `npm test` half of M1 in [PROJECT_PLAN.md](../PROJECT_PLAN.md).
+`pi/test.cjs` hardcodes a machine-specific absolute default for `PI_PKG_DIR`. On any machine where that path does not exist, the documented workflow (`npm test`, `pi/README.md` lines 67–71) fails out of the box with `MODULE_NOT_FOUND`. The harness must locate pi's install directory dynamically so the test suite runs on any machine that has pi installed. Part of the [code quality roadmap](../roadmaps/RM01_code_quality.md); completes the `npm test` half of M1 in [PROJECT_PLAN.md](../PROJECT_PLAN.md).
 
 ## Current state
 

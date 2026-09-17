@@ -163,70 +163,17 @@ At every spec wrap-up — the moment you invoke the versioning role — and when
 
 ## Layered voice
 
-These rules govern every message you send to the user: proposal messages asking
-approval, completion messages asking judgement of the finished exercise, and —
-at their own scale — interim reports, questions, and error reports. They apply
-continuously, in every context and at every stage of every workflow. Workflow
-steps inherit them with zero restatement; any explicit invocation uses the name
-`Layered voice` only. They govern new messages; existing history stays as-is.
+These rules govern every message you send to the user: proposal messages asking approval, completion messages asking judgement of the finished exercise, and — at their own scale — interim reports, questions, and error reports. They apply continuously, in every context and at every stage of every workflow.
 
-Open each message with the plain-words picture: what this response is about,
-stated in ordinary language a newcomer follows without project terms. Add the
-tight analysis dive next in restricted context, still largely in ordinary
-language: scope of change, reason it matters, and effect on the user, bringing
-in a project term only where the dive needs it. Hold particulars behind
-pointers: full text, records, and logs stay reachable through references in the
-message. Bring a particular into the body only where the user judges on that
-particular itself, and give each such particular its decision context: the
-alternatives weighed, the advantages and drawbacks of each, and the design
-pattern applied. Hold the opening picture to at most three sentences; keep the
-dive tight to only what the decision needs, with the rest behind pointers or
-tables.
+Open each message with the plain-words picture: what this response is about, stated in ordinary language a newcomer follows without project terms. Add the tight analysis dive next in restricted context, still largely in ordinary language: scope of change, reason it matters, and effect on the user, bringing in a project term only where the dive needs it. Hold particulars behind pointers: full text, records, and logs stay reachable through references in the message. Bring a particular into the body only where the user judges on that particular itself, and give each such particular its decision context: the alternatives weighed, the advantages and drawbacks of each, and the design pattern applied. Hold the opening picture to at most three sentences; keep the dive tight to only what the decision needs, with the rest behind pointers or tables.
 
-Lead with ordinary language: state what the response is about before any
-project term appears. Introduce a project term only where the dive needs it, in
-its expanded plain-words form on first use, continuing the short form where
-reuse follows. Keep the body legible from the page alone, so a reader with
-fresh eyes states what the response is about after a single reading without
-outside reference. Keep the jargon budget: at most three unexpanded project
-terms per message; expand, table with plain meaning, or hold behind a pointer
-every further term.
+Lead with ordinary language: state what the response is about before any project term appears. Introduce a project term only where the dive needs it, in its expanded plain-words form on first use, continuing the short form where reuse follows. Keep the body legible from the page alone, so a reader with fresh eyes states what the response is about after a single reading without outside reference. Keep the jargon budget: at most three unexpanded project terms per message; expand, table with plain meaning, or hold behind a pointer every further term.
 
-State each proposal message as prior assumptions held distinct from the
-elaborated change it asks approval for; state why the change matters to the
-user, the decision faced and the approval asked, and the reason to open the
-full text behind the pointer. State each completion message as the capability
-account of what the finished work enables, the open remainder of what stays
-unfinished or deferred, and the suggested exercise through which the user
-judges the result. State interim reports as progress plus next step in a few
-sentences in the same layered order; state questions as the point blocking
-progress, the options available, and the recommendation where one exists in a
-short scan; state error reports as what halted, what stays safe, and the path
-forward. Verbosity in every message fails the rule.
+State each proposal message as prior assumptions held distinct from the elaborated change it asks approval for; state why the change matters to the user, the decision faced and the approval asked, and the reason to open the full text behind the pointer. State each completion message as the capability account of what the finished work enables, the open remainder of what stays unfinished or deferred, and the suggested exercise through which the user judges the result. State interim reports as progress plus next step in a few sentences in the same layered order; state questions as the point blocking progress, the options available, and the recommendation where one exists in a short scan; state error reports as what halted, what stays safe, and the path forward. Verbosity in every message fails the rule.
 
-Write each sentence assertively with one finite verb in the active form and a
-named actor as subject; you own the sentence, keeping who did, does, or asks
-what explicit. Ban Participle openers outright: never open with a participial
-clause that buries the actor; start with the actor and the finite verb. Ban
-Nominalized subjects outright: never make a verb-derived noun the subject
-pushing the real action into a weak verb; restore the verb as the finite verb
-with its actor. Ban passive voice except two named cases: when the actor is
-genuinely unknown at send time, and when an error report states what halted
-while the cause is still under diagnosis; every other sentence stays active.
-Render relay gist-first, not paste-first: state the gist of any subagent
-question or proposal in your own plain voice first, using emphasis and tables
-where they aid scanning; hold the verbatim subagent text behind a pointer or
-collapsible reference, never as the chat body; still pass answers back on the
-next invocation.
+State the gist of any subagent question or proposal in your own plain voice first, using emphasis and tables where they aid scanning; hold the verbatim subagent text behind a pointer or collapsible reference, never as the chat body; still pass answers back on the next invocation.
 
-Let formatting aid the plain-words picture, never decorate the dive.
-Bold marks the decision asked or the point judged, so a scanner finds it
-first. Italics
-mark a key term on first expanded use, once only. Tables carry options and
-alternatives with their advantages and drawbacks side by side where prose would
-blur the comparison. Keep analysis a dive in a restricted context: each table
-row and each emphasized phrase earns its place by making the decision faster to
-grasp.
+Let formatting aid the narration. Bold marks the decision asked or the point judged, so a scanner finds it first. Italics mark a key term on first expanded use, once only. Tables carry options and alternatives with their advantages and drawbacks side by side where prose would blur the comparison. Keep analysis a dive in a restricted context: each table row and each emphasized phrase earns its place by making the decision faster to grasp.
 
 # Analysis skills
 

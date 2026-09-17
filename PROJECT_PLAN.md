@@ -27,7 +27,7 @@ _What are we trying to achieve?_ Two strands, in order of leverage:
 
 ### RM01 — code quality & maintainability (active; CQ01–CQ02 implemented)
 
-[roadmaps/code_quality.md](roadmaps/code_quality.md) carries four specs in its selected "quick wins first" scenario:
+[roadmaps/RM01_code_quality.md](roadmaps/RM01_code_quality.md) carries four specs in its selected "quick wins first" scenario:
 
 | Code | Spec | Scope (one line) | Effort | Status |
 |---|---|---|---|---|
@@ -42,9 +42,13 @@ Dependencies within RM01: **CQ02 done** (its runnable-harness prerequisite for C
 
 ### RM02 — document coherence (active-candidate: roadmapped, not yet started; accepted 2026-09-04; first bars open 2026-09-07)
 
-[roadmaps/document_coherence.md](roadmaps/document_coherence.md) carries five specs as stubs (DC01–DC05) and hosts **EL01** (project event log — a deferred stub, deliberately scoped beyond coherence). Its selected scenario A: DC01 → DC02 → DC04 → DC03 (after CQ04) → DC05. DC03's rollout is now **two-variant** (`opencode_agentic/`, `pi/prompts/`). The plan does not redescribe the roadmap's content (VISION principle 4) — read it there.
+[roadmaps/RM02_document_coherence.md](roadmaps/RM02_document_coherence.md) carries five specs as stubs (DC01–DC05) and hosts **EL01** (project event log — a deferred stub, deliberately scoped beyond coherence). Its selected scenario A: DC01 → DC02 → DC04 → DC03 (after CQ04) → DC05. DC03's rollout is now **two-variant** (`opencode_agentic/`, `pi/prompts/`). The plan does not redescribe the roadmap's content (VISION principle 4) — read it there.
 
 With D2 resolved, the old "document coherence & discovery" candidate **splits**: the coherence strand is this roadmap; **DM01** (discovery moments) is explicitly *not* part of RM02 (the roadmap's relationship section says so) — it remains un-roadmapped by design, implemented 2026-09-10 outside any roadmap, and it now **supersedes MC01** (flag-and-moment governance replaces directory-existence gating). **SO01** (spec directory organization) likewise stays an un-roadmapped convention stub.
+
+### RM03 — runtime harnesses (stub; research-only)
+
+[roadmaps/RM03_runtime_harnesses.md](roadmaps/RM03_runtime_harnesses.md) is a research stub (provision survey + watchpoints; CQ06 variant-set limb and PI01 pi-limb inscribed, no testable specs yet).
 
 ### Newly created and un-roadmapped specs (2026-09-16)
 
