@@ -9,7 +9,7 @@ approaches: [runtime-idiom-parity, skills-location, opt-in-skills]
 
 ## Long‑term ambition
 
-The same method runs natively and cheaply on every variant: each capability is sourced from the highest rung of VISION's capability ladder the harness serves (runtime provision → maintained plugin → shipped code), with only the irreducible remainder carried as this system's own prompts, configuration, or skills. "Exploit harness capabilities" means using what the runtime already provides; it never means cloning one runtime's feature list onto another.
+The same method runs natively and cheaply on every variant: each capability is sourced from the highest rung of VISION's capability sourcing ladder the harness serves (runtime provision → maintained plugin → shipped code), with only the irreducible remainder carried as this system's own prompts, configuration, or skills. "Exploit harness capabilities" means using what the runtime already provides; it never means cloning one runtime's feature list onto another.
 
 ## Current state
 

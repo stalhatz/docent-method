@@ -4,13 +4,13 @@
 
 This repository holds a portable agentic development system that turns a general-purpose LLM assistant into a disciplined team. Role-separated prompts and small analysis skills carry one shared methodology, encoded the same way for several different runtimes, so the way you work stays familiar wherever you choose to run it.
 
-Documents are the main artifact here, tracked in git, defining in a structured, notional, human-understandable manner the history, state, and envisageable future of the project. Each document carries internal structure, declares dependence on its spec and epic, links to its neighbours through plain hyperlinks, and records rich metadata about what it is and where it stands.
+Documents are the main artifact here, tracked in git, defining in a structured, notional, human-understandable manner the history, state, and envisageable future of the project. Each document carries internal structure, declares dependence on its spec and roadmap, links to its neighbours through plain hyperlinks, and records rich metadata about what it is and where it stands.
 
-The shape is opinionated on purpose: a spec states intent, an epic or capability grouping gathers related specs, and a project plan plus horizontal shared rules hold direction and common ground. Shared rules stay apart from project detail, so principles stay stable while the work itself changes.
+The shape is opinionated on purpose: a spec states intent, a roadmap gathers related specs, and a project plan plus horizontal shared rules hold direction and common ground. Shared rules stay apart from project detail, so principles stay stable while the work itself changes.
 
-A spec holds intent in words a newcomer can read without running anything, while its history shows how that intent changed and why. An epic or capability grouping gathers the specs that belong together, so related intent stays findable as one body rather than scattered notes.
+A spec holds intent in words a newcomer can read without running anything, while its history shows how that intent changed and why. A roadmap gathers the specs that belong together, so related intent stays findable as one body rather than scattered notes.
 
-Hyperlinking does the quiet work of holding the whole together, letting each document point to the spec it refines, the epic it belongs to, and the plan it advances. Rich metadata names status and place in a glanceable form, so state is visible without opening every file.
+Hyperlinking does the quiet work of holding the whole together, letting each document point to the spec it refines, the roadmap it belongs to, and the plan it advances. Rich metadata names status and place in a glanceable form, so state is visible without opening every file.
 
 You read the document to know where things stand, you write the document to move things forward, and the assistant does the same beside you. The method stays small by choice, with a handful of document kinds, a few clear roles, and conventions you can adopt piecemeal.
 
@@ -38,7 +38,7 @@ The paper carries what the chat cannot.
 
 ## What makes it different
 
-It shares its premise with the recent wave of document-first efforts, and learns from them openly. Its emphasis is its own: what each document means comes first, carried through structure, dependencies, links, and metadata in the opinionated shape of spec, epic or capability grouping, and plan plus horizontal rules.
+It shares its premise with the recent wave of document-first efforts, and learns from them openly. Its emphasis is its own: what each document means comes first, carried through structure, dependencies, links, and metadata in the opinionated shape of spec, roadmap, and plan plus horizontal rules.
 
 There is nothing to install beyond prompts and conventions you can adopt piecemeal, and the comparison below makes the contrast concrete across four neighbours. The two lenses in the table give the comparison its teeth: what each document carries, and how opinionated its shape is.
 
@@ -57,7 +57,7 @@ This method carries instead the whole history, state, and envisageable future of
 
 Borrowed lessons stay welcome here, whether they come from staged workflows, role files, workspace hooks, or change proposals. What stays constant is the paper in front of you, carrying history, state, and envisageable future in words anyone can read.
 
-Open a spec to declare intent, gather related specs under an epic when the shape emerges, and let the plan name what the future should hold. Keep shared rules apart, link generously, and let git version what you decided.
+Open a spec to declare intent, gather related specs under a roadmap when the shape emerges, and let the plan name what the future should hold. Keep shared rules apart, link generously, and let git version what you decided.
 
 ## Three guiding ideas
 

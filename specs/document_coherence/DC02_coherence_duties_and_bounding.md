@@ -14,7 +14,7 @@ DC01 draws the map; DC03 builds the executor; **DC02 is the rulebook** of the [d
 - **What happens on conflict?** Surface it to the user; either side may change, or the user waves it through; nothing is silently fixed.
 - **How far do the ripples go?** One hop to neighbours, then only if the user says so. Edits flow downhill as proposals, uphill only as questions. A frozen (implemented) document's *content* is never rewritten to satisfy a living one — its metadata is exempt from that cut.
 
-This is the elaborated target state of the original DC01 stub (deleted 2026-09-04; git holds its record) — its directive core migrates here, its open questions fold in as decisions. The epic's only purely behavioural spec: no format, no code, no agent file — just the law that DC01's graph runs on and DC03's detector applies.
+This is the elaborated target state of the original DC01 stub (deleted 2026-09-04; git holds its record) — its directive core migrates here, its open questions fold in as decisions. The roadmap's only purely behavioural spec: no format, no code, no agent file — just the law that DC01's graph runs on and DC03's detector applies.
 
 ## Current state
 

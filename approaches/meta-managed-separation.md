@@ -6,7 +6,7 @@ modified_date: 2026-09-05
 
 ## Principle
 
-Distinguish **meta-\*** (this repo: its approaches, its specs, its planner and builder prompts) from **managed-\*** (target projects worked through the shipped prompts: their approaches, their specs, their planner and builder prompts).
+Distinguish **meta-\*** (this repo: its approaches, its specs, its planner and builder prompts) from **managed-\*** (managed projects worked through the shipped prompts: their approaches, their specs, their planner and builder prompts).
 
 A meta-approach may motivate editing a shipped prompt — for example, shaping the output shape a shipped prompt produces — without thereby imposing a reading duty on the shipped prompt's agent. Embodying a principle in a prompt is not the same as obliging that prompt to consult the principle.
 
@@ -16,7 +16,7 @@ Naming is systematic: **meta-\*** vs **managed-\*** (meta-specs vs managed-specs
 
 ## Objectives
 
-- Keep the two scopes unambiguous: meta principles govern this repo; managed principles govern target projects.
+- Keep the two scopes unambiguous: meta principles govern this repo; managed principles govern managed projects.
 - Let prompt-shaping flow one way: a meta decision can change what a shipped prompt emits without making that prompt a reader of approaches.
 - Keep shipped planner/builder prompts free of consult-and-comply overhead: embodiment without reference.
 - Keep naming consistent so every mention declares which scope it belongs to.

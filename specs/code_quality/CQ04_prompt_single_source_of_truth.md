@@ -47,7 +47,7 @@ Generated files are committed; `--check` runs as drift detection, not as a pre-w
 - [DM01_discovery_moments](../discovery_moments/DM01_discovery_moments.md) — the implemented flag-and-moment governance in the prompts must be preserved exactly (semantics unchanged, only storage changes).
 
 ### Enables (if applicable)
-- [document coherence roadmap](../../roadmaps/RM02_document_coherence.md) — DC03 (coherence subagent): single-sourced prompts remove its 2-variant rollout tax (advisory sequencing input).
+- [document coherence roadmap](../../roadmaps/RM02_document_coherence.md) — DC03 (coherence subagent): single-sourced prompts remove its cross-variant rollout tax (advisory sequencing input).
 
 ### Extends (if applicable)
 None.

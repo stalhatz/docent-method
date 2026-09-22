@@ -14,3 +14,7 @@ Do not use hard line breaks in markdown source. Keep each paragraph, heading, bu
      for the internal generator, revisit this: that manifest describes the tool,
      not this system, so decide then whether the version moves into it or the
      `VERSION` file stays canonical. -->
+
+## Project vocabulary
+
+Recurring working ideas carry one agreed name each in [VOCABULARY.md](./VOCABULARY.md); consult it when drafting or revising shared documents, using everyday prose everywhere else.

@@ -5,19 +5,19 @@ description: Runs the user-requested unattended session workflow: proposes a spe
 
 # Non-Interactive Session
 
-An on-demand procedure that executes a small, user-approved set of specs unattended and returns the results for judgment. The capability is coordinator-driven: the interactive coordinator acts as the run parent. It lands only in the orchestrator-bearing variants (and the shared skill deployment they read); a variant with no coordinator has no parent to run it. This is the first instance of the [Opt-In Skills](../../approaches/opt-in-skills.md) theme.
+An on-demand procedure that executes a small, user-approved set of specs unattended and returns the results for judgment. The capability is orchestrator-driven: the interactive orchestrator acts as the run parent. It lands only in the orchestrator-bearing variants (and the shared skill deployment they read); a variant with no orchestrator has no parent to run it. This is the first instance of the [Opt-In Skills](../../approaches/opt-in-skills.md) theme.
 
 ## When to use
 - The user asks for a non-interactive session, an away run, an autonomous run, or an unattended run of a set of specs (any equivalent wording).
-- Never on the agent's own initiative: the coordinator **never proposes a session**, opens no session offer, and writes no session opt-out flag. Selection begins only after the user asks.
+- Never on the agent's own initiative: the orchestrator **never proposes a session**, opens no session offer, and writes no session opt-out flag. Selection begins only after the user asks.
 
 ## Who executes this
-The interactive coordinator (the orchestrator role) is the run parent — the session in which the user asked and approved the mandate. Each per-spec child runs under the dedicated session-child persona, launched by the runtime's launch command. Both are irreducible per-variant pieces supplied in each in-scope variant's prompts/config; this skill references them by role and never restates them.
+The interactive orchestrator (the orchestrator role) is the run parent — the session in which the user asked and approved the mandate. Each per-spec child runs under the dedicated session-child persona, launched by the runtime's launch command. Both are irreducible per-variant pieces supplied in each in-scope variant's prompts/config; this skill references them by role and never restates them.
 
 ## Procedure
 
 ### 1. Entering
-A session starts only because the user asks, then approves its mandate. The coordinator never proposes a session; there is no session-invitation moment and no session opt-out flag. No scheduler and no timer belong here: the run ends when the set reaches a terminal state, not at a clock time. A return mid-run takes precedence: stop spawning and begin the return flow with whatever is already terminal.
+A session starts only because the user asks, then approves its mandate. The orchestrator never proposes a session; there is no session-invitation moment and no session opt-out flag. No scheduler and no timer belong here: the run ends when the set reaches a terminal state, not at a clock time. A return mid-run takes precedence: stop spawning and begin the return flow with whatever is already terminal.
 
 ### 2. Selecting the set
 Propose a small ordered set, seeded from a roadmap's selected scenario, the selection skills' candidate landscape, or the user's own list; pushback flows both ways. Present per-spec rationale against the **four axes**, applied with judgment rather than mechanical scoring:

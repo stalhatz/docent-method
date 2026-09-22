@@ -10,7 +10,7 @@ implemented_git_tag: specs/communication/CM01_layered_orchestrator_voice.md/impl
 
 ## Introduction
 
-A user approves proposals and judges completions through the messages the coordinator sends. Those messages carry the whole decision: what changed, why it matters, and what the user gives or checks next. When each message states in ordinary language first what the response is about, then offers a tighter analysis dive with detail held behind pointers, approval stays fast and judgement stays grounded.
+A user approves proposals and judges completions through the messages the orchestrator sends. Those messages carry the whole decision: what changed, why it matters, and what the user gives or checks next. When each message states in ordinary language first what the response is about, then offers a tighter analysis dive with detail held behind pointers, approval stays fast and judgement stays grounded.
 
 This keeps both readability and traceability. The plain-words picture does not replace the link back to the full record; it leads into it. That is layered readability: a newcomer grasps the point after one reading, and a reviewer still reaches every source behind a pointer.
 
@@ -26,7 +26,7 @@ The voice rules live as a global Standing directive in the coordination prompt s
 
 ### 1. Scope
 
-The voice rules cover every message the coordinator sends to the user. Two messages form the canonical instances: the proposal message asking approval and the completion message asking judgement of the finished exercise. Interim reports, questions, and error reports follow the same layered order at their own scale.
+The voice rules cover every message the orchestrator sends to the user. Two messages form the canonical instances: the proposal message asking approval and the completion message asking judgement of the finished exercise. Interim reports, questions, and error reports follow the same layered order at their own scale.
 
 ### 2. Layered exposition order with brevity ceilings
 
@@ -54,7 +54,7 @@ Interim reports state progress and next step in the same layered order, scaled t
 
 ### 7. Assertive voice and relay-render split
 
-Each sentence asserts its point with one finite verb in the active form and a named actor as subject. The coordinator owns the sentence: who did, does, or asks what stays explicit.
+Each sentence asserts its point with one finite verb in the active form and a named actor as subject. The orchestrator owns the sentence: who did, does, or asks what stays explicit.
 
 Banned shapes, with repairs:
 
@@ -64,7 +64,7 @@ Banned shapes, with repairs:
 
 The two named passive exceptions are: when the actor is genuinely unknown at send time, and when an error report states what halted while the cause is still under diagnosis. Every other sentence stays active.
 
-Relay renders as gist-first, not paste-first. The coordinator states the gist of any subagent question or proposal in its own plain voice first, using emphasis and tables where they aid scanning. The verbatim subagent text travels behind a pointer or collapsible reference, never as the chat body. Multi-turn sessions still pass answers back on the next invocation; what changes is only which layer the user reads first.
+Relay renders as gist-first, not paste-first. The orchestrator states the gist of any subagent question or proposal in its own plain voice first, using emphasis and tables where they aid scanning. The verbatim subagent text travels behind a pointer or collapsible reference, never as the chat body. Multi-turn sessions still pass answers back on the next invocation; what changes is only which layer the user reads first.
 
 ### 8. Formatting for scanning
 
@@ -117,7 +117,7 @@ None.
 ## Technical details
 
 - **Parity map.** The deltas land in the two orchestrator-bearing variants (`opencode_agentic/orchestrator.md`, `pi/prompts/orchestrator.md`) plus embedded twins inside the existing embedded directives of `opencode/spec.md` and `opencode/roadmap.md`, kept mutually in sync. A rule exists only when present in all applicable variants.
-- **Relay shape.** Subagents relay questions and proposals as structured output; the coordinator states the gist in its own plain voice first in the chat body and holds the verbatim subagent text behind a pointer or collapsible reference, passing answers back on the next invocation, so multi-turn sessions survive the relay without pasting source prose as the body.
+- **Relay shape.** Subagents relay questions and proposals as structured output; the orchestrator states the gist in its own plain voice first in the chat body and holds the verbatim subagent text behind a pointer or collapsible reference, passing answers back on the next invocation, so multi-turn sessions survive the relay without pasting source prose as the body.
 - **Observed violations corrected.** Prior messages carried unexpanded private terms where a plain account was needed, verbose layers with no ceiling, passive forms with participle chains and nominalized subjects, pasted subagent prose as body, and no cold-reading judgement. Each is corrected by §§2–3 and §7–§8 above.
 - **Sequencing.** Hand-roll the deltas across the variant trees now; migrate them into the Prompt Single Source of Truth (CQ04) generator when that work lands, with the generator preserving these rules unchanged.
 - **Grep verification.** The block carries a single `Layered voice` heading phrase greppable in every applicable variant at its host level; a missing variant is a failed imposition, and a present marker with an illegible prompt is a failed rule caught only by the cold-reading QA above.
