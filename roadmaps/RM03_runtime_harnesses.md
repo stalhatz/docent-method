@@ -1,5 +1,5 @@
 ---
-modified_date: 2026-09-16
+modified_date: 2026-09-22
 approaches: [runtime-idiom-parity, skills-location, opt-in-skills]
 ---
 
@@ -140,7 +140,7 @@ Sourcing question: do the two mappings stay as CQ06 re-scopes them, or does eith
 | pi | open | Whether pi provides any hook, event, or extension lifecycle surface usable for advisory staleness/parity signals |
 | pi | open | Whether any maintained pi plugin offers change-event or catalogue-refresh primitives |
 
-Sourcing question: is there any harness-native trigger surface for advisory checks (DC04/EL01 consumers, CQ04 `--check` analogues), or do all triggers stay repo-side directives with the harness offering nothing — with explicit non-goal: no blocking gates either way?
+Sourcing question: is there any harness-native trigger surface for advisory checks (DC04 consumers, CQ04 `--check` analogues), or do all triggers stay repo-side directives with the harness offering nothing — with explicit non-goal: no blocking gates either way?
 
 ### Other harnesses of interest (watchpoints only, OpenAI-compatible entry ticket)
 

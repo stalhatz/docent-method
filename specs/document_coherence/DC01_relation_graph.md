@@ -1,7 +1,7 @@
 ---
 code: DC01
 size: small
-modified_date: 2026-09-04
+modified_date: 2026-09-22
 ---
 
 # Relation graph
@@ -39,7 +39,7 @@ Edges below are prose links; structured frontmatter edge fields arrive when DC01
 None.
 
 ### Enables (if applicable)
-- DC02 (duties traverse declared edges), DC03 (graph is the scan substrate), DC04 (edge-matching at the chokepoint), DC05 (edges gain section endpoints), EL01 (events reference edges).
+- DC02 (duties traverse declared edges), DC03 (graph is the scan substrate), DC04 (edge-matching at the chokepoint), DC05 (edges gain section endpoints).
 
 ### Extends (if applicable)
 - [AP01_approaches_directory](../approaches/AP01_approaches_directory.md) — generalizes the `approaches:` greppable-edge precedent to all managed-document pairs; AP01's mechanisms referenced, not redescribed (VISION principle 4).

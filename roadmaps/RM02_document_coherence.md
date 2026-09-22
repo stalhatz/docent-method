@@ -1,5 +1,5 @@
 ---
-modified_date: 2026-09-16
+modified_date: 2026-09-22
 approaches: [skills-location, planning-document-layers, runtime-idiom-parity]
 ---
 
@@ -15,10 +15,10 @@ Coherence is a graph problem with four cost drivers, and this roadmap's goal is 
 
 - **(A) Discovery** — knowing which documents are related without corpus-wide scans → a typed, greppable relation graph declared in frontmatter (DC01).
 - **(B) Comparison** — knowing what to read in each related document without full-document re-reads → section contracts binding relations to sections, not whole files (DC05).
-- **(C) Trigger** — knowing when a check is owed, without sweeps → a directive trigger model (DC02), one-line staleness stamps (DC04), and — deferred — consumption of change events from the project event queue (EL01).
+- **(C) Trigger** — knowing when a check is owed, without sweeps → a directive trigger model (DC02) and one-line staleness stamps (DC04).
 - **(D) Propagation** — bounding the cascade → one-hop + user-gate bounding, directional cascade rules, frozen-document cuts (DC02).
 
-The capstone is a **coherence subagent** (DC03): a read-only detector that runs each scan in a disposable context window and returns a compact verdict, so the orchestrator's context never pays for the corpus. Beyond coherence, the same event machinery seeds a **general project-memory utility** — the event log (EL01, stub hosted here, deliberately scoped beyond coherence) — capturing what slips between documents and git: rejected alternatives, signed-off deviations, incident/QA narratives, decision chronology.
+The capstone is a **coherence subagent** (DC03): a read-only detector that runs each scan in a disposable context window and returns a compact verdict, so the orchestrator's context never pays for the corpus. Beyond coherence sits the **general project-memory utility** — the event log (EL01, stub hosted here, deliberately scoped beyond coherence): a journal capturing what slips between documents and git — rejected alternatives, signed-off deviations, incident/QA narratives, decision chronology.
 
 Success looks like: a spec edit leads to a single grep over declared edges, a two-paragraph comparison, a one-line staleness verdict, and a conflict report the user dispatches in seconds — never a corpus re-read.
 
@@ -32,7 +32,6 @@ Success looks like: a spec edit leads to a single grep over declared edges, a tw
 - **Variant parity.** New capability in every variant, each in its runtime's native idiom — parity measured at the method level over the two orchestrator-bearing variants, per the amended VISION rule and [runtime-idiom-parity](../approaches/runtime-idiom-parity.md); DC03 costs a new prompt ×2 + orchestrator wiring ×2; CQ04, if landed first, largely absorbs this tax. A cost, never an exemption.
 - **Parsimony vs. AP01.** AP01's consult-and-comply, conflict-surfacing and capture hard rule are *referenced*, never redescribed (VISION principle 4). DC generalizes them from the approaches layer to all managed document kinds.
 - **Use what you need (principle 7) + DM01 governance.** Coherence machinery is naturally inert without adopted layers; invocation follows user-initiated document changes, so it is not an agent-initiated proposal. Any future optional layer (an `events/` folder) adopts DM01's pattern: flag-and-moment permission (flags are pure permission, never a directory gate), lazy materialization, never seeded.
-- **Queue/journal duality (roadmap-level constraint for EL01).** Two objects with different lifetimes: the **queue** is coherence-facing, short-lived, consumption *is* compaction (change events record touched edges/sections; scans consume pending events and update stamps; consumed events become garbage; the `modified_date` stamp is its degenerate one-line form). The **journal** is permanent memory; bloat control is write discipline inherited from AP01's hard rule: only user-confirmed, **non-derivable** items are ever written — anything re-derivable from git or current document state is by definition not an event. Operationalizes VISION's "events, not state / no changelog-in-disguise". Detailed format is spec-level.
 - **Frozen documents: content vs metadata (user decision 2026-09-04).** The frozen-cut protects an implemented spec's CONTENT (no retrofitting, no re-implementation); frontmatter/indexing metadata on implemented docs may be updated (e.g. DC01's migration adding edge fields) without any exception ceremony.
 - **Solo maintainer; no CI; git is the sole history mechanism** (no changelog — one Origin line). No hard deadline; planning is observability, never commitment (VISION principle 6).
 - **Terminology.** Versionner step 4 "Detect commit coherence" (commit-message ↔ staged-files atomicity) is unrelated to document coherence; DC04's addition must phrase distinctly.
@@ -44,7 +43,7 @@ Success looks like: a spec edit leads to a single grep over declared edges, a tw
 |---|---|---|---|
 | (A) Discovery | Which docs relate? Corpus-wide scans | Typed edge frontmatter, grep-queryable; forward declared, reverse by `grep -l` | DC01 |
 | (B) Comparison | What to read in each related doc? Full re-reads | Relations bind sections, not documents; check reads two paragraphs, not two files | DC05 |
-| (C) Trigger | When is a check owed? Sweeps | Write-time duty + lazy read-time duty (DC02); one-line stamp comparison + commit-time edge match (DC04); pending-event consumption (EL01, deferred) | DC02/DC04/EL01 |
+| (C) Trigger | When is a check owed? Sweeps | Write-time duty + lazy read-time duty (DC02); one-line stamp comparison + commit-time edge match (DC04) | DC02/DC04 |
 | (D) Propagation | How far does the cascade go? Unbounded re-checks | One-hop + user-gate; up→down propagates as edits, down→up only as surfaced questions; frozen docs cut propagation (content only; metadata exempt) | DC02 |
 
 ## Planned specs
@@ -58,7 +57,7 @@ The five specs below were created as stubs (category `DC` = document coherence) 
 | [DC03](../specs/document_coherence/DC03_coherence_subagent.md) | Coherence subagent | A–D | Read-only detector subagent, orchestrator-invoked post-change; verdict/conflict-report output; coherence-scan skill carrying canonical commands; two-variant rollout | stub |
 | [DC04](../specs/document_coherence/DC04_staleness_detection.md) | Staleness detection | C | `modified_date` stamps, commit-time edge match at the versionner chokepoint, lazy read-time checks | stub |
 | [DC05](../specs/document_coherence/DC05_section_contracts.md) | Section contracts | B | Relations bind sections not whole documents ("spec Target state ↔ roadmap table row") | stub |
-| [EL01](../specs/event_log/EL01_project_event_log.md) | Project event log | C (+memory) | General project-memory utility; queue/journal duality per constraints above | stub, deferred |
+| [EL01](../specs/event_log/EL01_project_event_log.md) | Project event log | memory | General project-memory utility — journal of permanent, user-confirmed, non-derivable events | stub, deferred |
 
 ## Dependency flow
 
@@ -70,7 +69,6 @@ flowchart LR
     DC04 --> DC03
     DC03 --> DC05["DC05 Section contracts"]
     CQ04["CQ04 Prompt single-source (RM01, external)"] -.mitigates cross-variant rollout tax.-> DC03
-    EL01["EL01 Event log (stub, deferred)"] -.replaces stamp-only trigger.-> DC04
 ```
 
 DC01 is foundational — every driver needs edges before anything can traverse them. DC02 defines the protocol the detector enforces; DC03 is its execution home. DC04 needs only DC01. DC05 refines the comparison cost of a protocol that already works — last by design.
@@ -96,7 +94,7 @@ This roadmap's sequencing is calendarized — best-effort projections, observabi
 - **Migration:** existing living docs get edge frontmatter; implemented docs' METADATA is in scope too (content-vs-metadata rule — no exception ceremony).
 - **Risk:** low; edge neglect mitigated by DC02 write-time duty + DC03 dangling-edge detection.
 - **Rollout surface:** convention + template changes in spec/roadmap/projectplanner prompts (cross-variant rollout tax).
-- **Dependencies:** none. **Blocks:** DC02–DC05, EL01.
+- **Dependencies:** none. **Blocks:** DC02–DC05.
 
 ### DC02 — Coherence duties & bounding — drivers C, D
 - **Value:** the protocol proper — elaborated target state of the superseded DC01 stub, its open questions folded in as decisions.
@@ -116,7 +114,7 @@ This roadmap's sequencing is calendarized — best-effort projections, observabi
 - **Design nucleus:** stamps on all managed docs (existing convention); commit-time chokepoint — versionner already holds the staged-path list; matching changed document paths against declared edges costs ~nothing and yields a candidate-check note; lazy read-time checks — an agent encountering a doc learns what it owes, not what it re-reads. Advisory: nothing blocks a commit.
 - **Risk:** low. Stamp-vs-changelog line: `modified_date` is currency metadata, not history.
 - **Rollout surface:** one versionner step + template conventions (cross-variant tax on versionner.md).
-- **Dependencies:** DC01. **Feeds:** DC03's verdict sheet, EL01's queue design.
+- **Dependencies:** DC01. **Feeds:** DC03's verdict sheet.
 
 ### DC05 — Section contracts — driver B
 - **Value:** last big token win — a check reads two paragraphs, not two files. Relations bind sections: "spec `Target state` ↔ roadmap table row"; the edge names its endpoints.
@@ -126,16 +124,16 @@ This roadmap's sequencing is calendarized — best-effort projections, observabi
 - **Dependencies:** DC01–DC04.
 
 ### EL01 — Project event log (stub, deferred; hosted here, scoped beyond coherence)
-- **Value:** VISION horizon given a home: general project-memory utility for what slips between documents and git (rejected alternatives, signed-off deviations, incident/QA narratives, decision chronology). For coherence: replaces stamp-based staleness with incremental invalidation (queue).
-- **Design nucleus (roadmap-level, binding):** queue/journal duality per constraints above. Kinds: `change` (queue), `decision`, `deviation`, `rejection`, `qa` (journal). Grep-ability: one entry per event, flat structured header (date / actor-doc / kind / refs), sharded by time (e.g. `events/2026-Q3.md`).
+- **Value:** VISION horizon given a home — the general project-memory utility for what slips between documents and git: rejected alternatives, signed-off deviations, incident/QA narratives, decision chronology. This roadmap claims no coherence payoff from it.
+- **Design nucleus:** none at roadmap level — journal format, kinds and write discipline are spec-level; see [EL01](../specs/event_log/EL01_project_event_log.md), per its spec.
 - **Why a stub, why here:** elaboration needs a real capture pain to bite on; the roadmap functions without it.
-- **Dependencies:** DC01 (events reference edges); DC04 (stamp is the degenerate queue EL01 generalizes).
+- **Dependencies:** none binding this roadmap's sequence; its write discipline and optional `events/` gating are Extends-style per its spec.
 
 ## Relationship to existing specs and roadmaps
 
 - **[AP01](../specs/approaches/AP01_approaches_directory.md) (implemented, tagged)** — generalization anchor; inherited: no-mechanical-enforcement clause, Channel-B on-disk-is-truth/no-sweeps/fresh-reads, conflict-output shape, capture hard rule, `approaches:` as greppable-edge precedent. Carve-out: approach docs stay non-declaring — ECONOMY rationale only (grep reverse lookup + downstream declarations suffice; upstream declaration would be a redundant, drift-prone duplicate). AP01 stays unedited: content frozen; metadata migration is future DC01 work.
 - **[DM01](../specs/discovery_moments/DM01_discovery_moments.md) (implemented, tagged; supersedes [MC01](../specs/minimal_configuration/MC01_directory_existence_gating.md))** — governance precedent for any future `events/` layer (flag-and-moment permission, lazy materialization, pure permission never a duty, user-initiated bootstrap). DC03 invocation rides user-initiated changes — not a proposal — but must never mutate into solicitation. No overlap otherwise; coherence checks fire after user-initiated changes, not agent proposals — shared bounding instinct only. DM01 remains un-roadmapped.
-- **[SO01](../specs/spec_organization/SO01_spec_directory_organization.md) (stub)** — layout convention obeyed (`specs/document_coherence/`, `specs/event_log/`). SO01's category table gains `| EL | event log | specs/event_log/ |` when EL01 is created.
+- **[SO01](../specs/spec_organization/SO01_spec_directory_organization.md) (stub)** — layout convention obeyed (`specs/document_coherence/`, `specs/event_log/`).
 - **[code_quality roadmap](RM01_code_quality.md) / CQ04** — conceptual neighbours, not overlap. CQ04 absorbs DC03's cross-variant rollout tax (sequencing); DC04 extends the versionner (terminology guard vs its "commit coherence" step); CQ04's repo-internal tooling (a bottom-rung application of the sourcing ladder) is the precedent for DC's dogfooding allowance.
 - **PROJECT_PLAN.md** — RM02 candidate ("document coherence & discovery", pending D2) partially resolved: the coherence strand roadmaps here; the discovery strand (DM01) does not. Projectplanner pass after acceptance.
 - **VISION.md** — principle 3 (as amended 2026-09-04) is the charter; Directives over gates, Git owns history (one Origin line, no changelog), Agentic by default, Capability sourcing (shipped code is the ladder's bottom rung, so DC03's scan skill is a legitimate provisioning rather than an exception), principle 6 (projections = observability). Event-log horizon enters as EL01.
@@ -143,6 +141,6 @@ This roadmap's sequencing is calendarized — best-effort projections, observabi
 
 ## Defer/drop candid assessment
 
-- **Deferrable without harming ambition:** DC05, EL01 (already deferred by design; the stamp is its stand-in).
+- **Deferrable without harming ambition:** DC05, EL01 (already deferred by design — capture pain has not yet bitten; the stamp remains the trigger mechanism, full stop).
 - **Not deferrable:** DC01, DC02. DC03 is the large item whose value is context isolation; if available time/energy runs out, Scenario B's stop-point after DC02(+DC04) is a legitimate coherent end state — DC03/DC05 rescheduled, not redesigned.
 - **Dropped:** none. **Rejected:** claim-digests (see DC05); blocking enforcement rungs.
