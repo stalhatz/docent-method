@@ -46,7 +46,7 @@ State is the branch list, not a manifest. Progress is the commits plus the termi
 ### 7. Returning
 Present the session report under Layered voice (what completed, what parked and why, the margin amendments, the hypotheses that did not hold, the candidates noticed, and the suggested exercise per spec), then walk the specs one at a time, re-entering the normal reporting/judging steps (report → user E2E → repair → wrap-up, resuming the discovery moments at each wrap-up). Verdicts:
 
-- **accept** — commit the accepted work with the normal implementation marker (freezing the spec), merge the branch into the shared branch with `git merge --no-ff` by default (`--squash` on request), and delete the session notes automatically with no question asked (an explicit user request to keep them is the only path by which they survive); merged on the spot, one by one.
+- **accept** — land the accepted work by squash like any other spec branch: commit the work with the normal implementation marker (freezing the spec) and its tag **on the squash commit** — this re-scopes the frozen `git merge --no-ff` default — with the squash body naming the `ns/…` branch, and strip the branch-only session notes before the squash commit forms, so they never reach the shared branch and are deleted with the branch automatically with no question asked (an explicit user request to keep them is the only path by which they survive — keeping them on the branch before landing); landed on the spot, one by one.
 - **amend** — repairs on the spec's own line of work, judge again, the verdict question returns.
 - **discard** — remove the line of work (`git branch -D`), nothing merged.
 
@@ -60,4 +60,4 @@ The shared grammars live here once; each child persona points at this skill rath
 - **Session notes:** append `## Session notes (non-interactive session)` to the spec's file on its branch, opening with a machine-readable `NS-STATUS: completed-pending-judgment|parked`, then labelled entries for the parked reason, the hypotheses that did not hold, the run commentary, and the candidate observations. The section is run state, not spec assertions; the accept step deletes it automatically and asks nothing.
 
 ## Runtime-specific pieces (per variant; never restated here)
-The dedicated session-child persona and its permissions, the command that launches it, the versionner session-commit mode, and the runtime permission deltas live in each in-scope variant's prompts/config. Reference them by role.
+The dedicated session-child persona and its permissions, the command that launches it, the versionner branch-commit mode, and the runtime permission deltas live in each in-scope variant's prompts/config. Reference them by role.

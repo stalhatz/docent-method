@@ -65,7 +65,7 @@ done
 # Session exemption x2 (the two session-bearing trees); absent from the
 # coordinator-less opencode/ versionner.
 for v in "$VER_AG" "$VER_PI"; do
-  grep -qF 'session commit' "$v" || fail "session-commit mode absent from $v"
+  grep -qF 'branch commit' "$v" || fail "branch-commit mode absent from $v"
   grep -qF 'also exempt from the version bump' "$v" || fail "session bump exemption absent from $v"
 done
 grep -qF 'session commit' "$VER_OPEN" &&

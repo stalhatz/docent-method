@@ -90,7 +90,7 @@ Every commit either
 
 ## Version-bump contract
 
-Every commit that lands moves the project's version. Determine the bump from the commit's own conventional-commit kind (step 3), read the project's convention rather than guessing it, and leave the version-file edit to the caller.
+The project's version moves under three regimes. Pre-landing branch commits move nothing: every commit on a `spec/<CODE>` branch before landing is exempt from the bump and touches no version file. The landing squash takes the single bump for the whole branch — one kind, highest component wins — authored by the caller against the shared branch's current state. Exceptional commits landing directly on the shared branch keep the every-commit rule: determine the bump from the commit's own conventional-commit kind (step 3), read the project's convention rather than guessing it, and leave the version-file edit to the caller.
 
 - **Read the convention**: read the managed project's `CONTRIBUTING.md` for the canonical version-file location and convention. Never guess the location from language or layout — a Node manifest, a Python manifest, a Rust manifest, and a plain version file are all plausible, and none is assumed.
 - **Undeclared**: if `CONTRIBUTING.md` is absent or silent on the version, do not guess — return a question to the caller. A project whose `CONTRIBUTING.md` declares it carries no version is left alone.
@@ -101,9 +101,21 @@ Every commit that lands moves the project's version. Determine the bump from the
 
 This contract wraps the workflow above as two beats: first determine and report — returning to the caller when the convention is undeclared or the change is breaking — then, once the version is updated, land the commit and tag. One landed commit takes one bump; each commit a coherent split produces bumps on its own.
 
-## Session-commit mode (non-interactive run)
+## Landing (squash merge)
 
-A caller may request a **session commit**: a non-freezing, run-time commit made during a non-interactive session. The Conventional-Commits formatting (steps 2–5) and the staging rule (step 1) still apply unchanged. In this mode the agent **must not** run step 7 (it adds no `implemented_git_tag`) and **must not** run step 9 (it creates no implementation tag), because the commit **does not freeze** the spec: the freeze waits for the user's acceptance at return. The agent states the mode in the commit body — the run-time commit does not freeze and adds no implementation tag. The normal spec-based commit path keeps steps 7 and 9 unchanged.
+When the work is judged complete, land the branch with `git merge --squash spec/<CODE>` onto the shared branch. The squash stages the whole diff without committing; this is the one landing shape system-wide.
 
-A session commit is **also exempt from the version bump**: a run-time commit is branch-local run state, not a release, so it moves no version and is not routed through the Version-bump contract above.
+- **Message**: one coherent Conventional-Commits summary covering the whole branch, subject ≤72 chars; the body names the branch it came from; one bump kind, highest component wins — any `feat` on the branch → minor, else patch.
+- **Two-beat bump**: beat 1 — read `CONTRIBUTING.md`, classify the branch by highest-wins over its commit kinds, report artifact + component, and stop on breaking (question to the caller; below 1.0.0 the answer moves minor, never major); the orchestrator authors the version-file edit against the shared branch's current state and stages it. Beat 2 — run steps 7 → 8 → 9 against the squash commit: the step-7 marker write and the step-9 tag creation execute here, never on a branch commit.
+- **Coherence at the squash**: step 4 runs once against `git diff main...spec/<CODE>` — the full branch diff, not an intermediate commit; auto-split, if triggered, partitions the staged diff before the squash forms.
+- **Conflicts**: if the shared branch moved, surface the conflict and never force a merge; the two legitimate orders — incorporate the landed commit into the spec branch, then land; or land, then resolve — go to the user.
+- **Selective landing**: stage the whole diff, land only the spec-coherent part; unstage routed file paths, route coherent strays to their own branch, and split stray hunks before committing. Branch-only content — working notes and the like — lives in the spec file as a note while the branch is live and is stripped before the squash commit forms: a general rule, never swallowed, never discarded, no artifact special-cased.
+- **Branches are local**: no push, no pull, no remote transport, ever, from this contract; parallel `spec/<CODE>` branches may be live at once.
+- **CI**: commits authored by an external CI server on the branch are durable content and ordinary commits; they remain governed by branch-commit mode (no bump, no freeze) and their kinds fold into highest-wins at landing. The single-commit-path rule governs agents, which is why the builders' `git commit *` deny stays.
+- **Version-file invariant**: branch commits never edit the version file — `git log main...spec/<CODE> -- <version-file>` stays empty; the one bump lands only as part of the squash sequence.
 
+## Branch-commit mode (pre-landing branch work)
+
+A caller may request a **branch commit**: any non-freezing commit made on a spec branch before it lands — interactive iterations, amendments, session children, and CI corrections alike. The Conventional-Commits formatting (steps 2–5) and the staging rule (step 1) still apply unchanged. In this mode the agent **must not** run step 7 (it adds no `implemented_git_tag`) and **must not** run step 9 (it creates no implementation tag), because the commit **does not freeze** the spec: the freeze waits for the landing squash. The agent states the mode in the commit body — the branch commit does not freeze and adds no implementation tag. The normal spec-based commit path keeps steps 7 and 9 unchanged.
+
+A branch commit is **also exempt from the version bump**: a pre-landing branch commit is branch-local run state, not a release, so it moves no version and is not routed through the Version-bump contract above.

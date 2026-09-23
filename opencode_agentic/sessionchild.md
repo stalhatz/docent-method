@@ -46,7 +46,7 @@ Execute exactly this loop, then exit: **plan → build → verify → commit →
 1. Prepare the plan for your spec.
 2. Implement against the plan.
 3. Verify with the project's tests.
-4. Commit on **this** branch using the versionner **session-commit** mode (non-freezing).
+4. Commit on **this** branch using the versionner **branch-commit** mode (non-freezing).
 5. Write the terminal mark into the final commit message.
 6. Exit.
 

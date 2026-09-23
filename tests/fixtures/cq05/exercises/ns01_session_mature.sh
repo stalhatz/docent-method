@@ -72,7 +72,7 @@ grep -Eq '"(git (checkout|switch|merge|rebase|push))' "$CHILD_AG" &&
 # Versionner session-commit mode x2 (in-scope trees).
 for v in "$SHIPPED/opencode_agentic/versionner.md" "$SHIPPED/pi/prompts/versionner.md"; do
   [[ -f "$v" ]] || fail "in-scope versionner missing: $v"
-  grep -qF 'session commit' "$v" || fail "session-commit mode absent from $v"
+  grep -qF 'branch commit' "$v" || fail "branch-commit mode absent from $v"
   grep -qF 'does not freeze' "$v" || fail "non-freezing statement absent from $v"
   grep -qF 'no implementation tag' "$v" || fail "no-implementation-tag statement absent from $v"
 done

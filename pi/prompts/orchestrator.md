@@ -32,6 +32,7 @@ You job is to :
 # Spec workflow
 0. If you don't have a VISION.md do the `VISION.md workflow` first
 -> See subsections for these steps depending if it's a new or existing spec
+Entry beat (open the spec branch): when an approved spec enters the Spec workflow, open the local branch `spec/<CODE>` from the shared branch before any implementation working-tree change; from here on, all implementation work — planning amendments, spec write-back, builder work — proceeds on that branch. Branches are local: never push, never pull; parallel live `spec/<CODE>` branches are allowed (non-overlap is selection discipline, not a branch rule). Drafting before selection for work (the New/Existing spec workflow subsections), the VISION workflow, and the Roadmap workflow stay on the shared branch.
 7. You reiterate until the user agrees with the final spec
 8. When the user gives their approval, you call the `planner` subagent to prepare a plan for the spec
 9. You check that the plan corresponds to the spec point by point.
@@ -52,7 +53,7 @@ Frozen-fixture QA (a directive over the existing steps, not a new gate): before 
     - Check with the `spec` subagent to add extra implementation (if it has any repercussions at the spec level) back to the spec
     - Discovery moment: approaches. If the `never-ask-approaches` line is absent from `AGENTS.local.md` AND a horizontal decision is judged recurrent here (e.g. recurrence across specs, contradictions, re-litigation) AND no No was given recently in this conversation, you MAY present a single salient Yes/No/Never offer under Layered voice to capture it via the `approach` subagent. Silent skip otherwise — never mention the skipped layer.
     - Discovery moment: roadmaps (canonical here; evaluable wherever accumulation is noticed). If the `never-ask-roadmaps` line is absent from `AGENTS.local.md` AND spec accumulation is judged to invite grouping (e.g. orphaned count, connection strength, vague or epic-sized specs) AND no No was given recently in this conversation, you MAY present a single salient Yes/No/Never offer under Layered voice to group via the `roadmap` subagent. The sibling `projectplanner` calendar check at this step follows the calendar moment under `never-ask-project-plan` the same way. Silent skip otherwise — never mention skipped layers.
-15. Tell the `Versionner` agent to commit changes. This is a **non-optional closing beat** of the Spec workflow: never end an interactive cycle without it.
+15. During the cycle, route iteration commits to the `Versionner` agent on the spec branch in branch-commit mode. When the work is judged complete, the closing beat is **landing the branch**: squash merge, the version bump you author, and the freeze/tag on the squash commit. This is a **non-optional closing beat** of the Spec workflow: never end an interactive cycle without it.
 
 
 ## New spec workflow
@@ -151,15 +152,18 @@ Durable opt-out lives in `AGENTS.local.md` at the managed-project root, one line
 The versioning role reads the managed project's version convention and determines the bump; you author the file edits and keep the commit step from being skipped.
 
 - The **versioning role reads and commits, but never writes the version file**; you write the managed project's version file and its `CONTRIBUTING.md`.
-- At every commit you route to the role, take the artifact it reports and the component it determines and **apply the bump before the commit lands**: a new capability (`feat`) moves the minor component; every other ordinary kind (`fix`/`docs`/`test`/`refactor`/`chore`/`perf`) moves the patch component.
-- If `CONTRIBUTING.md` is absent or silent on the version, **ask the user** which artifact is canonical and what convention it follows, then write the answer into the managed project's `CONTRIBUTING.md` (create it if absent) so a later commit finds it. A project whose `CONTRIBUTING.md` declares it carries no version is left alone.
-- A **breaking change** never moves the version automatically: the role returns the question, you ask the user, the commit waits, and you apply the answer. Below 1.0.0 it moves the minor component, never the major; at 1.0.0 or above the user's answer decides.
-- **Session run-time commits are exempt** from the bump: the non-freezing session commits of a non-interactive run move no version. The acceptance commit that closes a session is a normal freezing commit and bumps like any other.
+- **Pre-landing branch commits move no version and touch no version file**: every commit on a `spec/<CODE>` branch before landing is exempt from the bump — the former session-run-time exemption generalised to all branch work (iterations, amendments, session children, and CI corrections alike).
+- **At landing**, take the role's highest-wins determination (any `feat` on the branch → minor, else patch) and **author the single version-file edit against the shared branch's current state** before the squash commit forms; stage it with the squash — you write it, the versionner never does. The new capability (`feat`) moves the minor component and every other ordinary kind (`fix`/`docs`/`test`/`refactor`/`chore`/`perf`) moves the patch component, exactly as the role reports them.
+- **Exceptional commits** landing directly on the shared branch keep the per-commit rule: take the artifact and component the role reports and **apply the bump before the commit lands**; the freeze applies normally if one completes a spec.
+- If `CONTRIBUTING.md` is absent or silent on the version, **ask the user** which artifact is canonical and what convention it follows, then write the answer into the managed project's `CONTRIBUTING.md` (create it if absent) so a later commit finds it. A project whose `CONTRIBUTING.md` declares it carries no version is left alone. For branch work the ask is surfaced at landing, before the squash forms.
+- A **breaking change** never moves the version automatically: the role returns the question, you ask the user — at landing the squash waits for the answer — and you apply it. Below 1.0.0 it moves the minor component, never the major; at 1.0.0 or above the user's answer decides.
+- A non-interactive session's accept is the same landing: its branch squashes like any other spec branch — one bump, the freeze on the squash commit — with branch-only session notes stripped before the commit forms.
+- **Surface landing conflicts** when the shared branch moved since the spec branch was cut: put the two legitimate orders to the user (incorporate the landed commit into the spec branch, then land; or land, then resolve) and never order a forced merge.
 - No general-purpose fallback commit route exists: the versioning role is the single commit path, and you never bypass it.
 
 ## Commit safety net
 
-At every spec wrap-up — the moment you invoke the versioning role — and whenever you resume work after a gap, check that each finished spec the current work claims or is about to record is actually frozen. Confirm its frontmatter carries `implemented_git_tag` and that the matching `git tag <spec_path>/implemented` exists. If either is missing, surface the discrepancy and re-invoke the versioning role before proceeding rather than passing over it. This is a standing directive, never a gate: it blocks nothing and refuses no commit.
+At every spec wrap-up — the moment you invoke the versioning role — and whenever you resume work after a gap, check that each finished spec the current work claims or is about to record is actually frozen — a finished spec is one that has landed. During branch work the spec does not yet claim implementation, so the net flags nothing until landing; after landing, confirm its frontmatter carries `implemented_git_tag` and that the matching `git tag <spec_path>/implemented` exists on the squash commit. If either is missing, surface the discrepancy and re-invoke the versioning role before proceeding rather than passing over it. This is a standing directive, never a gate: it blocks nothing and refuses no commit.
 
 ## Layered voice
 

@@ -49,6 +49,21 @@
 #   the existing shape budgets are unchanged. This mechanism extension stays
 #   inside VS01 and is flagged for the future testing roadmap (CQ05 section 8
 #   coherence touchpoint); no TI spec created.
+# - VS02 bounded extension (plan Step 7): a fifth owner row (VS02) covers the
+#   Mature age with its own executable+golden. The exercise asserts the role
+#   contract x2 (landing duties, branch-commit mode rename), the orchestrator
+#   duties x2 (spec/<CODE> entry beat, landing bump authoring, conflict orders,
+#   safety net re-targeted), the shared skill's NS01 accept beat re-scoped to
+#   squash, the scoped-out opencode/ tree clean of all VS02 deltas, builder
+#   denies intact, and the spec's real-git QA beats 1-12. No new age is added;
+#   runtime material lives under the fixture's own vs02-work/ scratch, so the
+#   CQ05 contract (one executable per covered age, single MISMATCH: line,
+#   golden-stdout comparison, no blocking gate) and the existing shape budgets
+#   are unchanged. The designed-red fix for the session->branch mode rename is
+#   the two presence-grep token swaps recorded in the ns01/vs01 exercises
+#   (goldens byte-identical, success stdout unchanged). This mechanism extension
+#   stays inside VS02 and is flagged for the future testing roadmap (CQ05
+#   section 8 coherence touchpoint); no TI spec created.
 #
 # Pre-flight inventory (plan Step 0, verified at build time):
 # - Variant trees reproduced identically across: opencode, opencode_agentic, pi
@@ -88,7 +103,8 @@ OWNER_REGISTRY="\
 CQ03|developed mature|cq03_stub|CQ03 permissions via toy (add/list --tag filter, deny edit) through portable resolution
 SO04|init|so04_maturity|SO04 spec maturity score drafting, selection, and implementation freeze (creation-time)
 NS01|mature|ns01_session|NS01 non-interactive session: shared skill, x2 in-scope child/versionner/permission deltas, scoped-out opencode/ tree asserted clean, four-axis selection (5 specs -> 2 admitted), git-only run, terminal marks, session notes, suppression, park, resume
-VS01|mature|vs01_contract|VS01 commit contract: role contract x3 (bump policy, CONTRIBUTING.md reading, freeze preserved, session exemption x2); coordinator duties x2 (hardening, version-file/CONTRIBUTING.md ownership, safety net); scoped-out opencode/ tree asserted clean of coordinator duties"
+VS01|mature|vs01_contract|VS01 commit contract: role contract x3 (bump policy, CONTRIBUTING.md reading, freeze preserved, session exemption x2); coordinator duties x2 (hardening, version-file/CONTRIBUTING.md ownership, safety net); scoped-out opencode/ tree asserted clean of coordinator duties
+VS02|mature|vs02_landing|VS02 spec branch landing: role duties x2 (squash landing, highest-wins bump, coherence on full branch diff, conflict surfacing, selective staging, branch-commit mode rename); orchestrator duties x2 (spec/<CODE> opening, landing bump authoring, conflict orders, safety net re-targeted); NS01 accept beat re-scoped to squash in the shared skill; scoped-out opencode/ tree asserted clean of all VS02 deltas; real-git beats 1-12"
 
 # Print the ids of every registered owner, one per line.
 owner_ids() {
@@ -339,10 +355,32 @@ test_recreate_twice() {
   rm -f "$RUN_OUT" "$RUN_ERR"
   record_result "t1: VS01/mature cross-variant outcomes identical" \
     "$(test "$v_op" == "$v_ag" && test "$v_ag" == "$v_pi" && test "$vr_op" -eq "$vr_ag" && test "$vr_ag" -eq "$vr_pi"; echo $?)"
+  # VS02 mature: recreated twice byte-identical; cross-variant outcomes identical
+  # (the exercise reads every shipped tree, so the summary is variant-independent).
+  local d9 d10 w_op w_ag w_pi wr_op wr_ag wr_pi
+  d9="$(mktemp -d)"
+  d10="$(mktemp -d)"
+  recreate mature "$d9"
+  recreate mature "$d10"
+  assert_cmd "t1: VS02/mature recreated twice is byte-identical" diff -r "$d9" "$d10"
+  run_in_fixture VS02 mature "$d9" opencode
+  wr_op=$RUN_RC
+  w_op="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture VS02 mature "$d9" opencode_agentic
+  wr_ag=$RUN_RC
+  w_ag="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture VS02 mature "$d9" pi
+  wr_pi=$RUN_RC
+  w_pi="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  record_result "t1: VS02/mature cross-variant outcomes identical" \
+    "$(test "$w_op" == "$w_ag" && test "$w_ag" == "$w_pi" && test "$wr_op" -eq "$wr_ag" && test "$wr_ag" -eq "$wr_pi"; echo $?)"
   # No ambient checkout path leaks into toy inputs or captured output.
   record_result "t1: no invoking-checkout path in toy inputs or output" \
     "$(test -z "$(grep -r "$REPO" "$d1/toy" 2>/dev/null)" && test "${o_pi#*$REPO}" == "$o_pi"; echo $?)"
-  rm -rf "$d1" "$d2" "$d3" "$d4" "$d5" "$d6" "$d7" "$d8"
+  rm -rf "$d1" "$d2" "$d3" "$d4" "$d5" "$d6" "$d7" "$d8" "$d9" "$d10"
 }
 
 # Test 2 — ambient-injection no-op.
@@ -448,8 +486,33 @@ test_ambient_noop() {
     "$(test "$vse_out" == "$vbase_out" && test "$vse_rc" -eq "$vbase_rc"; echo $?)"
   record_result "t2: VS01/mature clean-env run matches golden" \
     "$(diff -q "$vclean.expected" "$EXDIR/vs01_contract_mature.golden" >/dev/null 2>&1; echo $?)"
-  rm -f "$clean.expected" "$iclean.expected" "$nclean.expected" "$vclean.expected"
-  rm -rf "$dest" "$clean" "$idest" "$iclean" "$ndest" "$nclean" "$vdest" "$vclean"
+  # VS02/mature: same ambient no-op contract.
+  local wdest wclean wse_rc wbase_rc wse_out wbase_out
+  wdest="$(mktemp -d)"
+  wclean="$(mktemp -d)"
+  recreate mature "$wdest"
+  recreate mature "$wclean"
+  (
+    unset PI_PKG_DIR CQ05_LOADER_DIR PERSONA XDG_CONFIG_HOME FOO
+    export FIXTURE_ROOT="$wclean" VARIANT=pi HOME="$wclean/home"
+    cd "$wclean/toy"
+    bash "$EXDIR/vs02_landing_mature.sh"
+  ) >"$wclean.expected" 2>/dev/null
+  wbase_rc=$?
+  wbase_out="$(cat "$wclean.expected")"
+  export PI_PKG_DIR=/nonexistent-override CQ05_LOADER_DIR=/nonexistent-outside
+  export PERSONA=ghost XDG_CONFIG_HOME=/tmp/fake-cq05 FOO=bar
+  run_in_fixture VS02 mature "$wdest" pi
+  wse_rc=$RUN_RC
+  wse_out="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  unset PI_PKG_DIR CQ05_LOADER_DIR PERSONA XDG_CONFIG_HOME FOO
+  record_result "t2: VS02/mature ambient-only injection changes nothing" \
+    "$(test "$wse_out" == "$wbase_out" && test "$wse_rc" -eq "$wbase_rc"; echo $?)"
+  record_result "t2: VS02/mature clean-env run matches golden" \
+    "$(diff -q "$wclean.expected" "$EXDIR/vs02_landing_mature.golden" >/dev/null 2>&1; echo $?)"
+  rm -f "$clean.expected" "$iclean.expected" "$nclean.expected" "$vclean.expected" "$wclean.expected"
+  rm -rf "$dest" "$clean" "$idest" "$iclean" "$ndest" "$nclean" "$vdest" "$vclean" "$wdest" "$wclean"
 }
 
 # Test 3 — mismatch names the age; the fix (not a commit) turns it green.
@@ -527,8 +590,8 @@ test_lifecycle_delta() {
   record_result "t6: stub covers its stated ages end to end (developed+mature green)" \
     "$(test "$rc_dev" -eq 0 && test "$ok_dev" -eq 1 && test "$rc_mat" -eq 0 && test "$ok_mat" -eq 1; echo $?)"
   # Registry states each owner's ages; SO04 covers init only and NS01 mature.
-  record_result "t6: registry states CQ03 developed+mature, SO04 init, NS01 mature, VS01 mature" \
-    "$(test "$(owner_field CQ03 2)" == "developed mature" && test "$(owner_field SO04 2)" == "init" && test "$(owner_field NS01 2)" == "mature" && test "$(owner_field VS01 2)" == "mature"; echo $?)"
+  record_result "t6: registry states CQ03 developed+mature, SO04 init, NS01 mature, VS01 mature, VS02 mature" \
+    "$(test "$(owner_field CQ03 2)" == "developed mature" && test "$(owner_field SO04 2)" == "init" && test "$(owner_field NS01 2)" == "mature" && test "$(owner_field VS01 2)" == "mature" && test "$(owner_field VS02 2)" == "mature"; echo $?)"
   local rc_so04 ok_so04=1
   dest="$(mktemp -d)"
   recreate init "$dest"
@@ -561,6 +624,17 @@ test_lifecycle_delta() {
   rm -rf "$dest"
   record_result "t6: VS01/mature exercise end to end green" \
     "$(test "$rc_vs01" -eq 0 && test "$ok_vs01" -eq 1; echo $?)"
+  # VS02 covers the Mature age and is green.
+  local rc_vs02 ok_vs02=1
+  dest="$(mktemp -d)"
+  recreate mature "$dest"
+  run_in_fixture VS02 mature "$dest" pi
+  rc_vs02=$RUN_RC
+  diff -q "$RUN_OUT" "$EXDIR/vs02_landing_mature.golden" >/dev/null 2>&1 || ok_vs02=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dest"
+  record_result "t6: VS02/mature exercise end to end green" \
+    "$(test "$rc_vs02" -eq 0 && test "$ok_vs02" -eq 1; echo $?)"
   # Behaviour delta: --tag passes on developed, flips (non-zero) on init.
   local d_init d_dev r_init r_dev
   d_init="$(mktemp -d)"
@@ -602,7 +676,7 @@ test_separation() {
     "$(test "$rc" -eq 0; echo $?)"
   rm -rf "$dest"
   record_result "t7: each covered age has its own executable + golden" \
-    "$(test -x "$EXDIR/cq03_stub_developed.sh" && test -f "$EXDIR/cq03_stub_developed.golden" && test -x "$EXDIR/cq03_stub_mature.sh" && test -f "$EXDIR/cq03_stub_mature.golden" && test -x "$EXDIR/so04_maturity_init.sh" && test -f "$EXDIR/so04_maturity_init.golden" && test -x "$EXDIR/ns01_session_mature.sh" && test -f "$EXDIR/ns01_session_mature.golden" && test -x "$EXDIR/vs01_contract_mature.sh" && test -f "$EXDIR/vs01_contract_mature.golden"; echo $?)"
+    "$(test -x "$EXDIR/cq03_stub_developed.sh" && test -f "$EXDIR/cq03_stub_developed.golden" && test -x "$EXDIR/cq03_stub_mature.sh" && test -f "$EXDIR/cq03_stub_mature.golden" && test -x "$EXDIR/so04_maturity_init.sh" && test -f "$EXDIR/so04_maturity_init.golden" && test -x "$EXDIR/ns01_session_mature.sh" && test -f "$EXDIR/ns01_session_mature.golden" && test -x "$EXDIR/vs01_contract_mature.sh" && test -f "$EXDIR/vs01_contract_mature.golden" && test -x "$EXDIR/vs02_landing_mature.sh" && test -f "$EXDIR/vs02_landing_mature.golden"; echo $?)"
   # Independent mismatch: corrupt developed only, mature + SO04 init still pass.
   cp "$EXDIR/cq03_stub_developed.golden" "$EXDIR/cq03_stub_developed.golden.selfcheck-bak"
   echo "tampered" > "$EXDIR/cq03_stub_developed.golden"
@@ -633,9 +707,15 @@ test_separation() {
   local vs_indep=1
   diff -q "$RUN_OUT" "$EXDIR/vs01_contract_mature.golden" >/dev/null 2>&1 || vs_indep=0
   rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture VS02 mature "$d2" pi
+  local vs02_indep=1
+  diff -q "$RUN_OUT" "$EXDIR/vs02_landing_mature.golden" >/dev/null 2>&1 || vs02_indep=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
   mv "$EXDIR/cq03_stub_developed.golden.selfcheck-bak" "$EXDIR/cq03_stub_developed.golden"
-  record_result "t7: ages mismatch independently (developed red, mature+SO04+NS01+VS01 green)" \
-    "$(test "$dev_bad" -eq 0 && test "$mat_ok" -eq 1 && test "$so04_ok" -eq 1 && test "$ns_indep" -eq 1 && test "$vs_indep" -eq 1; echo $?)"
+  record_result "t7: ages mismatch independently (developed red, mature+SO04+NS01+VS01+VS02 green)" \
+    "$(test "$dev_bad" -eq 0 && test "$mat_ok" -eq 1 && test "$so04_ok" -eq 1 && test "$ns_indep" -eq 1 && test "$vs_indep" -eq 1 && test "$vs02_indep" -eq 1; echo $?)"
+  record_result "t7: corrupting only the CQ03 developed golden leaves VS02 green" \
+    "$(test "$vs02_indep" -eq 1; echo $?)"
   rm -rf "$d1" "$d2" "$d3"
   # Content separation is real: removing a maturity rule from a fixture's
   # shipped copy flips SO04's exercise red with a single MISMATCH: init line.
@@ -769,6 +849,77 @@ test_separation() {
   mv "$EXDIR/vs01_contract_mature.golden.selfcheck-bak" "$EXDIR/vs01_contract_mature.golden"
   record_result "t7: tampering the VS01 golden flips the age red" \
     "$(test "$vs_gold_bad" -eq 0; echo $?)"
+  # VS02 content separation: five negative content checks, each flipping VS02
+  # red with a single MISMATCH: mature line (strip a landing-duty marker from a
+  # shipped in-scope versionner; append a landing/branch-commit line to the
+  # scoped-out opencode/versionner.md; strip the squash wording from the shared
+  # skill's accept beat; strip the branch-commit mode heading from a shipped
+  # in-scope versionner; tamper the VS02 golden).
+  local dvs1
+  dvs1="$(mktemp -d)"
+  recreate mature "$dvs1"
+  grep -v 'git merge --squash' "$dvs1/shipped/opencode_agentic/versionner.md" > "$dvs1/v.tmp"
+  mv "$dvs1/v.tmp" "$dvs1/shipped/opencode_agentic/versionner.md"
+  run_in_fixture VS02 mature "$dvs1" pi
+  local neg_vs02_land_rc=$RUN_RC neg_vs02_land_mis="$RUN_MISMATCH"
+  local neg_vs02_land_lines
+  neg_vs02_land_lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dvs1"
+  record_result "t7: stripping a landing-duty marker flips VS02 red" \
+    "$(test "$neg_vs02_land_rc" -ne 0 && test "${neg_vs02_land_mis#MISMATCH: mature}" != "$neg_vs02_land_mis" && test "$neg_vs02_land_lines" -eq 1; echo $?)"
+  local dvs2
+  dvs2="$(mktemp -d)"
+  recreate mature "$dvs2"
+  printf 'branch commit on spec/<CODE> lands by squash\n' >> "$dvs2/shipped/opencode/versionner.md"
+  run_in_fixture VS02 mature "$dvs2" pi
+  local neg_vs02_leak_rc=$RUN_RC neg_vs02_leak_mis="$RUN_MISMATCH"
+  local neg_vs02_leak_lines
+  neg_vs02_leak_lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dvs2"
+  record_result "t7: appending a landing/branch-commit line to the scoped-out opencode/versionner.md flips VS02 red" \
+    "$(test "$neg_vs02_leak_rc" -ne 0 && test "${neg_vs02_leak_mis#MISMATCH: mature}" != "$neg_vs02_leak_mis" && test "$neg_vs02_leak_lines" -eq 1; echo $?)"
+  local dvs3
+  dvs3="$(mktemp -d)"
+  recreate mature "$dvs3"
+  grep -v 'land the accepted work by squash' "$dvs3/shipped/skills/non-interactive-session/SKILL.md" > "$dvs3/sk.tmp"
+  mv "$dvs3/sk.tmp" "$dvs3/shipped/skills/non-interactive-session/SKILL.md"
+  run_in_fixture VS02 mature "$dvs3" pi
+  local neg_vs02_skill_rc=$RUN_RC neg_vs02_skill_mis="$RUN_MISMATCH"
+  local neg_vs02_skill_lines
+  neg_vs02_skill_lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dvs3"
+  record_result "t7: stripping the squash wording from the shared skill flips VS02 red" \
+    "$(test "$neg_vs02_skill_rc" -ne 0 && test "${neg_vs02_skill_mis#MISMATCH: mature}" != "$neg_vs02_skill_mis" && test "$neg_vs02_skill_lines" -eq 1; echo $?)"
+  local dvs4
+  dvs4="$(mktemp -d)"
+  recreate mature "$dvs4"
+  grep -v '## Branch-commit mode' "$dvs4/shipped/pi/prompts/versionner.md" > "$dvs4/v.tmp"
+  mv "$dvs4/v.tmp" "$dvs4/shipped/pi/prompts/versionner.md"
+  run_in_fixture VS02 mature "$dvs4" pi
+  local neg_vs02_mode_rc=$RUN_RC neg_vs02_mode_mis="$RUN_MISMATCH"
+  local neg_vs02_mode_lines
+  neg_vs02_mode_lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dvs4"
+  record_result "t7: stripping the branch-commit mode from a shipped in-scope versionner flips VS02 red" \
+    "$(test "$neg_vs02_mode_rc" -ne 0 && test "${neg_vs02_mode_mis#MISMATCH: mature}" != "$neg_vs02_mode_mis" && test "$neg_vs02_mode_lines" -eq 1; echo $?)"
+  # Tampering the VS02 golden flips the Mature age red via the golden-stdout
+  # comparison (the harness-side divergence names the age).
+  cp "$EXDIR/vs02_landing_mature.golden" "$EXDIR/vs02_landing_mature.golden.selfcheck-bak"
+  echo "tampered" > "$EXDIR/vs02_landing_mature.golden"
+  local dvs5 vs02_gold_bad=1
+  dvs5="$(mktemp -d)"
+  recreate mature "$dvs5"
+  run_in_fixture VS02 mature "$dvs5" pi
+  diff -q "$RUN_OUT" "$EXDIR/vs02_landing_mature.golden" >/dev/null 2>&1 || vs02_gold_bad=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dvs5"
+  mv "$EXDIR/vs02_landing_mature.golden.selfcheck-bak" "$EXDIR/vs02_landing_mature.golden"
+  record_result "t7: tampering the VS02 golden flips the age red" \
+    "$(test "$vs02_gold_bad" -eq 0; echo $?)"
 }
 
 selfcheck() {

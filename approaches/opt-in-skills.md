@@ -22,14 +22,14 @@ This is a **horizontal principle** (per VISION principle 5, horizontal–vertica
 
 It governs **what** belongs in a skill versus a core prompt. It does not govern **where** skills live — that is the [skills-location](skills-location.md) theme's subject, which this principle relies on and links rather than restating (VISION principle 4). The two are adjacent and complementary: skills-location says skills go to `.agents/skills`; this theme says which capabilities go to a skill at all.
 
-The principle covers a capability's **shared body**, never its **irreducible per-variant pieces**: a child process's persona and permissions, the versioning agent's session-commit mode (`versionner`), and runtime-specific permission deltas stay in prompts or configuration. It is a meta-decision about this system's own prompt and skill surface, consistent with the [meta-managed-separation](meta-managed-separation.md) theme's separation of meta-* from managed-*; it imposes no reading duty on any shipped prompt or on managed projects.
+The principle covers a capability's **shared body**, never its **irreducible per-variant pieces**: a child process's persona and permissions, the versioning agent's branch-commit mode (`versionner`), and runtime-specific permission deltas stay in prompts or configuration. It is a meta-decision about this system's own prompt and skill surface, consistent with the [meta-managed-separation](meta-managed-separation.md) theme's separation of meta-* from managed-*; it imposes no reading duty on any shipped prompt or on managed projects.
 
 ## Objectives
 
 - Keep the core orchestrator prompt lean and generic: it carries only capabilities that may fire at a natural moment on the agent's own initiative.
 - Place every user-demand-gated capability in an on-demand skill, loaded only when the user's request makes it relevant.
 - Preserve variant parity by putting a demand-gated workflow's shared body once in `.agents/skills`, never duplicated across each variant's orchestrator prompt (link, not duplicate — VISION principle 4).
-- Leave the irreducible per-variant pieces — child persona and permissions, session-commit mode, runtime permission deltas — in prompts or configuration.
+- Leave the irreducible per-variant pieces — child persona and permissions, branch-commit mode, runtime permission deltas — in prompts or configuration.
 - Keep the boundary aligned with user sovereignty (VISION principle 1): a capability that only the user can start is one the user invokes, not machinery that waits uninvited in the prompt.
 
 ## Hypotheses
@@ -42,5 +42,5 @@ The principle covers a capability's **shared body**, never its **irreducible per
 ## Evidence
 
 - Founding decision of this theme — the user's ruling of 2026-09-14, recorded as the Principle above. The user's framing: when something cannot happen spontaneously and is gated on user demand, it only makes sense to offload it to a skill.
-- Concrete first instance from the same ruling, recorded here as evidence only: the non-interactive session procedure of Non-interactive Sessions (NS01) moves from a planned orchestrator-prompt workflow into a shared skill. Only its irreducible per-variant pieces stay in prompts/config: the child process persona and its permissions, the `versionner` session-commit mode, and runtime permission deltas. Its two-beat shape — front-loaded deliberation, back-loaded approval, as named by the [spec-semantics](spec-semantics.md) theme — is unchanged by the move.
+- Concrete first instance from the same ruling, recorded here as evidence only: the non-interactive session procedure of Non-interactive Sessions (NS01) moves from a planned orchestrator-prompt workflow into a shared skill. Only its irreducible per-variant pieces stay in prompts/config: the child process persona and its permissions, the `versionner` branch-commit mode, and runtime permission deltas. Its two-beat shape — front-loaded deliberation, back-loaded approval, as named by the [spec-semantics](spec-semantics.md) theme — is unchanged by the move.
 - Contrastive instance, recorded here as evidence only: the discovery-moment offers can fire on the agent's own initiative at a natural moment, so they remain in the orchestrator prompt rather than becoming a skill.

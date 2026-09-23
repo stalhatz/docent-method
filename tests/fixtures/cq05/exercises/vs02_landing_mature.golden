@@ -1,0 +1,18 @@
+VS02 spec branch landing Mature-age exercise
+role-duties: landing + branch-commit mode present x2 (opencode_agentic, pi), added blocks byte-identical; former name retired
+orchestrator-duties: present x2 (spec/<CODE> entry beat, landing bump authoring, conflict orders, safety net re-targeted); VISION/Roadmap direct beats + step-12 verbatim
+skill-accept: squash-operative with the quoted --no-ff re-scope; ns/ grammar, NS-TERMINAL, NS-STATUS intact; prohibitions hold; branch-list mandate single
+scoped-out: opencode/ carries no VS02 delta (no landing section, no branch-commit mode, no spec/<CODE>); no orchestrator; builder denies intact
+sessionchild: mode reference renamed x2; no session-commit reference left in the shipped prompts or skill
+beat1: spec/AA01 cut from main; main unchanged across all branch-side activity (beats 2-5)
+beat2: three branch commits inert -> version unmoved, no marker, no implementation tag on branch history
+beat3: CI durable commit present on the branch (second identity) -> still no bump, no freeze
+beat4: git log main..spec/AA01 -- VERSION empty; branch VERSION equals main's
+beat5: selective landing -> stray file and stray hunk routed, neither swallowed nor dropped; main moved only by the explicit landing and routings
+beat6: conflict surfaced (non-zero, unmerged paths, no merge commit auto-created); order 1 taken -> exactly one AA01 landing commit
+beat7: highest-wins -> feat branch moves minor only (major and patch unmoved); plain branch moves patch only; body names the branch
+beat8: breaking pause at 0.9.0 (nothing moves, nothing lands until the answer); pre-1.0 answer moves minor, never major -> 0.10.0
+beat9: freeze and tag resolve to the squash commit bidirectionally; no implementation tag anywhere on branch history
+beat10: exceptional direct fix commit bumps on itself (no squash involved)
+beat11: session accept by squash -> one parent, notes absent from main, freeze on the squash commit, branch named in the body
+beat12: sprawling branch caught at git diff main...spec/FF02 before any landing commit forms; every landing message is one <=72 subject covering its branch
