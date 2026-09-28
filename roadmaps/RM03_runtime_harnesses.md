@@ -125,7 +125,7 @@ Sourcing question: is there any per-harness skill-loading delta the method must 
 
 | Harness | Status | Statement |
 |---|---|---|
-| opencode | known | Deployment script installs orchestrated tree + `opencode.jsonc` for the default/agentic mapping; mapping tables documented in CQ01/CQ06 |
+| opencode | known | Deployment script installs the orchestrated tree + `opencode.jsonc` as the default mapping (two-variant install: orchestrated default, `pi`); mapping tables documented in CQ01/CQ06 |
 | opencode | open | Whether opencode v2 changes install locations, config names, or variant conventions the mappings assume |
 | pi | known | `pi` mapping installs the pi package + shared skills and deliberately no `opencode.jsonc` (CQ06) |
 | pi | open | Whether pi's packaging/install story (`pi install`, manifest shape, global vs. local) is changing in ways that affect the `pi` mapping or the portability contract (CQ02 chain) |

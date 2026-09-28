@@ -2,7 +2,11 @@
 set -euo pipefail
 
 # ---------------------------------------------------------------------------
-# CQ01: robust, transactional deployment of the agent system to XDG dirs.
+# CQ01/CQ06: robust, transactional deployment of the whole agent system.
+#
+# Two-variant install (CQ06): the default deploys the orchestrated opencode
+# agents (opencode_agentic) + opencode.jsonc; pi deploys the pi package.
+# Skills always deploy to .agents/skills.
 #
 # - Runs under set -euo pipefail.
 # - Validates CLI args before any work.
@@ -14,7 +18,7 @@ set -euo pipefail
 # ---------------------------------------------------------------------------
 
 # Step 1 — constants & snapshot root
-SNAPSHOT_ROOT="${TMPDIR:-/tmp}/copyOpencodeToXDG.$$"
+SNAPSHOT_ROOT="${TMPDIR:-/tmp}/deployAgentSystem.$$"
 SUCCESS=0
 RESTORE_DONE=0
 
@@ -30,13 +34,12 @@ VARIANT=""
 
 print_help() {
   cat <<'EOF'
-Usage: copyOpencodeToXDG.sh [--dry-run] [--project <dir>] [agentic|pi]
-  Deploys this repo's agent config to XDG user dirs (or, with --project, into <dir>).
+Usage: deployAgentSystem.sh [--dry-run] [--project <dir>] [pi]
+  Deploys this repo's agent system to XDG user dirs (or, with --project, into <dir>).
 
   Variants (positional, optional):
-    (default)   deploy opencode + opencode.jsonc
-    agentic     deploy opencode_agentic + opencode.jsonc
-    pi          deploy pi only
+    (default)   deploy the orchestrated opencode agents (opencode_agentic) + opencode.jsonc
+    pi          deploy the pi package + shared skills (no opencode.jsonc)
 
   Options:
     --project <dir>   deploy into project <dir> instead of user config
@@ -78,7 +81,7 @@ while [[ $# -gt 0 ]]; do
       fi
       shift 2
       ;;
-    agentic|pi)
+    pi)
       if [[ -n "$VARIANT" ]]; then
         echo "error: only one variant may be specified: $1" >&2
         exit 2
@@ -111,7 +114,7 @@ else
   add_target ./skills "$HOME/.agents/skills" dir
 fi
 
-# Config file: default + agentic only (NOT pi — pi is opencode-specific)
+# Config file: default (orchestrated) only (NOT pi — pi is not opencode)
 if [[ "$VARIANT" != "pi" ]]; then
   if [[ -n "$PROJECT_DIR" ]]; then
     add_target ./opencode.jsonc "$PROJECT_DIR/.opencode" file
@@ -121,13 +124,7 @@ if [[ "$VARIANT" != "pi" ]]; then
 fi
 
 # Agents / variant source
-if [[ "$VARIANT" == "agentic" ]]; then
-  if [[ -n "$PROJECT_DIR" ]]; then
-    add_target ./opencode_agentic "$PROJECT_DIR/.opencode/agents" dir
-  else
-    add_target ./opencode_agentic "$HOME/.config/opencode/agents" dir
-  fi
-elif [[ "$VARIANT" == "pi" ]]; then
+if [[ "$VARIANT" == "pi" ]]; then
   if [[ -n "$PROJECT_DIR" ]]; then
     add_target ./pi "$PROJECT_DIR/.pi" dir
   else
@@ -135,9 +132,9 @@ elif [[ "$VARIANT" == "pi" ]]; then
   fi
 else
   if [[ -n "$PROJECT_DIR" ]]; then
-    add_target ./opencode "$PROJECT_DIR/.opencode/agents" dir
+    add_target ./opencode_agentic "$PROJECT_DIR/.opencode/agents" dir
   else
-    add_target ./opencode "$HOME/.config/opencode/agents" dir
+    add_target ./opencode_agentic "$HOME/.config/opencode/agents" dir
   fi
 fi
 

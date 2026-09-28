@@ -33,17 +33,17 @@
 # - NS01 bounded extension (plan Step 6): a third owner row (NS01) covers the
 #   Mature age with its own executable+golden. The exercise asserts the shared
 #   session skill (single copy), the two in-scope child/versionner/permission
-#   deltas, and the scoped-out non-agentic tree carrying no NS01 delta. No new
+#   deltas, and the two-variant parity surface. No new
 #   age is added; extra material is created at runtime under the fixture's own
 #   ns01-work/ scratch, so the CQ05 contract and the existing shape budgets are
 #   unchanged.
 # - VS01 bounded extension (plan Step 6): a fourth owner row (VS01) covers the
 #   Mature age with its own executable+golden. The exercise asserts the versionner
-#   role contract in all three variant trees (bump policy, CONTRIBUTING.md
+#   role contract x2 in the surviving variant trees (bump policy, CONTRIBUTING.md
 #   reading, freeze preserved, session exemption x2) and the coordinator duties
-#   only in the two coordinator-bearing trees (hardened closing beat, version-file
-#   and CONTRIBUTING.md ownership, safety net), with the scoped-out opencode/ tree
-#   asserted clean. No new age is added; the managed-project material (version
+#   in the two coordinator-bearing trees (hardened closing beat, version-file
+#   and CONTRIBUTING.md ownership, safety net). No new age is added; the
+#   managed-project material (version
 #   convention, version artifact, working test suite, real git) is created at
 #   runtime under the fixture's own vs01-work/ scratch, so the CQ05 contract and
 #   the existing shape budgets are unchanged. This mechanism extension stays
@@ -54,8 +54,8 @@
 #   contract x2 (landing duties, branch-commit mode rename), the orchestrator
 #   duties x2 (spec/<CODE> entry beat, landing bump authoring, conflict orders,
 #   safety net re-targeted), the shared skill's NS01 accept beat re-scoped to
-#   squash, the scoped-out opencode/ tree clean of all VS02 deltas, builder
-#   denies intact, and the spec's real-git QA beats 1-12. No new age is added;
+#   squash, builder denies intact over the surviving trees, and the spec's
+#   real-git QA beats 1-12. No new age is added;
 #   runtime material lives under the fixture's own vs02-work/ scratch, so the
 #   CQ05 contract (one executable per covered age, single MISMATCH: line,
 #   golden-stdout comparison, no blocking gate) and the existing shape budgets
@@ -66,9 +66,9 @@
 #   section 8 coherence touchpoint); no TI spec created.
 #
 # Pre-flight inventory (plan Step 0, verified at build time):
-# - Variant trees reproduced identically across: opencode, opencode_agentic, pi
-#   (all opencode_* trees + pi).
-# - make_fixture() per-case copy precedent: tests/test_copyOpencodeToXDG.sh L30.
+# - Variant trees reproduced identically across: opencode_agentic, pi
+#   (the surviving opencode_* tree + pi).
+# - make_fixture() per-case copy precedent: tests/test_deployAgentSystem.sh L30.
 # - piPkgDir ordered resolution chain precedent: pi/test.cjs (override first,
 #   then package-path lookup, then global-root lookup, single stderr error).
 # - MC01 gating baseline: no MC01 lines present in either orchestrator
@@ -77,7 +77,7 @@
 #   opencode_agentic/orchestrator.md L68 + L69 verdict-routing line;
 #   pi/prompts/orchestrator.md L48 + L49 verdict-routing line.
 # - Builder shape baseline: Red-Green-Refactor unit/integration only, no
-#   auto-built E2E (all three builder.md files).
+#   auto-built E2E (both builder.md files).
 #
 # Usage:
 #   bash tests/test_cq05_frozen_fixture_qa.sh            # verdict run (default)
@@ -102,9 +102,9 @@ ALL_AGES="init developed mature"
 OWNER_REGISTRY="\
 CQ03|developed mature|cq03_stub|CQ03 permissions via toy (add/list --tag filter, deny edit) through portable resolution
 SO04|init|so04_maturity|SO04 spec maturity score drafting, selection, and implementation freeze (creation-time)
-NS01|mature|ns01_session|NS01 non-interactive session: shared skill, x2 in-scope child/versionner/permission deltas, scoped-out opencode/ tree asserted clean, four-axis selection (5 specs -> 2 admitted), git-only run, terminal marks, session notes, suppression, park, resume
-VS01|mature|vs01_contract|VS01 commit contract: role contract x3 (bump policy, CONTRIBUTING.md reading, freeze preserved, session exemption x2); coordinator duties x2 (hardening, version-file/CONTRIBUTING.md ownership, safety net); scoped-out opencode/ tree asserted clean of coordinator duties
-VS02|mature|vs02_landing|VS02 spec branch landing: role duties x2 (squash landing, highest-wins bump, coherence on full branch diff, conflict surfacing, selective staging, branch-commit mode rename); orchestrator duties x2 (spec/<CODE> opening, landing bump authoring, conflict orders, safety net re-targeted); NS01 accept beat re-scoped to squash in the shared skill; scoped-out opencode/ tree asserted clean of all VS02 deltas; real-git beats 1-12"
+NS01|mature|ns01_session|NS01 non-interactive session: shared skill, x2 in-scope child/versionner/permission deltas, four-axis selection (5 specs -> 2 admitted), git-only run, terminal marks, session notes, suppression, park, resume
+VS01|mature|vs01_contract|VS01 commit contract: role contract x2 (bump policy, CONTRIBUTING.md reading, freeze preserved, session exemption x2); coordinator duties x2 (hardening, version-file/CONTRIBUTING.md ownership, safety net)
+VS02|mature|vs02_landing|VS02 spec branch landing: role duties x2 (squash landing, highest-wins bump, coherence on full branch diff, conflict surfacing, selective staging, branch-commit mode rename); orchestrator duties x2 (spec/<CODE> opening, landing bump authoring, conflict orders, safety net re-targeted); NS01 accept beat re-scoped to squash in the shared skill; real-git beats 1-12"
 
 # Print the ids of every registered owner, one per line.
 owner_ids() {
@@ -151,11 +151,10 @@ recreate() {
   rm -rf "$dest"
   mkdir -p "$dest/shipped" "$dest/home"
   cp -r "$FIXDIR/$age" "$dest/toy"
-  cp -r "$REPO/opencode" "$dest/shipped/opencode"
   cp -r "$REPO/opencode_agentic" "$dest/shipped/opencode_agentic"
   cp -r "$REPO/pi" "$dest/shipped/pi"
   cp -r "$REPO/skills" "$dest/shipped/skills"
-  cp "$REPO/copyOpencodeToXDG.sh" "$dest/shipped/copyOpencodeToXDG.sh"
+  cp "$REPO/deployAgentSystem.sh" "$dest/shipped/deployAgentSystem.sh"
   (cd "$dest/toy" && sha256sum $(find . -type f | sort)) > "$dest/PIN.hashes"
 }
 
@@ -272,11 +271,7 @@ test_recreate_twice() {
   record_result "t1: identical exercise outcomes across recreates" \
     "$(test "$rc1" -eq "$rc2" && test "$o1" == "$o2"; echo $?)"
   # Cross-variant: same age, every shipped variant tree -> identical stdout.
-  local o_op o_ag o_pi r_op r_ag r_pi
-  run_in_fixture CQ03 developed "$d1" opencode
-  r_op=$RUN_RC
-  o_op="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
+  local o_ag o_pi r_ag r_pi
   run_in_fixture CQ03 developed "$d1" opencode_agentic
   r_ag=$RUN_RC
   o_ag="$(cat "$RUN_OUT")"
@@ -285,8 +280,8 @@ test_recreate_twice() {
   r_pi=$RUN_RC
   o_pi="$(cat "$RUN_OUT")"
   rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: cross-variant outcomes identical (opencode/opencode_agentic/pi)" \
-    "$(test "$o_op" == "$o_ag" && test "$o_ag" == "$o_pi" && test "$r_op" -eq "$r_ag" && test "$r_ag" -eq "$r_pi"; echo $?)"
+  record_result "t1: cross-variant outcomes identical (opencode_agentic/pi)" \
+    "$(test "$o_ag" == "$o_pi" && test "$r_ag" -eq "$r_pi"; echo $?)"
   # SO04 init: recreated twice byte-identical, cross-variant outcomes identical.
   local d3 d4
   d3="$(mktemp -d)"
@@ -294,11 +289,7 @@ test_recreate_twice() {
   recreate init "$d3"
   recreate init "$d4"
   assert_cmd "t1: SO04/init recreated twice is byte-identical" diff -r "$d3" "$d4"
-  local s_op s_ag s_pi sr_op sr_ag sr_pi
-  run_in_fixture SO04 init "$d3" opencode
-  sr_op=$RUN_RC
-  s_op="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
+  local s_ag s_pi sr_ag sr_pi
   run_in_fixture SO04 init "$d3" opencode_agentic
   sr_ag=$RUN_RC
   s_ag="$(cat "$RUN_OUT")"
@@ -307,22 +298,18 @@ test_recreate_twice() {
   sr_pi=$RUN_RC
   s_pi="$(cat "$RUN_OUT")"
   rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: SO04/init cross-variant outcomes identical" \
-    "$(test "$s_op" == "$s_ag" && test "$s_ag" == "$s_pi" && test "$sr_op" -eq "$sr_ag" && test "$sr_ag" -eq "$sr_pi"; echo $?)"
+  record_result "t1: SO04/init cross-variant outcomes identical (opencode_agentic/pi)" \
+    "$(test "$s_ag" == "$s_pi" && test "$sr_ag" -eq "$sr_pi"; echo $?)"
   record_result "t1: each fixture carries shipped/skills with both selection skills" \
     "$(test -f "$d3/shipped/skills/next-specs-candidates/SKILL.md" && test -f "$d3/shipped/skills/best-next-spec/SKILL.md"; echo $?)"
   # NS01 mature: recreated twice byte-identical; cross-variant outcomes identical
   # (the exercise reads every shipped tree, so the summary is variant-independent).
-  local d5 d6 n_op n_ag n_pi nr_op nr_ag nr_pi
+  local d5 d6 n_ag n_pi nr_ag nr_pi
   d5="$(mktemp -d)"
   d6="$(mktemp -d)"
   recreate mature "$d5"
   recreate mature "$d6"
   assert_cmd "t1: NS01/mature recreated twice is byte-identical" diff -r "$d5" "$d6"
-  run_in_fixture NS01 mature "$d5" opencode
-  nr_op=$RUN_RC
-  n_op="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
   run_in_fixture NS01 mature "$d5" opencode_agentic
   nr_ag=$RUN_RC
   n_ag="$(cat "$RUN_OUT")"
@@ -331,20 +318,16 @@ test_recreate_twice() {
   nr_pi=$RUN_RC
   n_pi="$(cat "$RUN_OUT")"
   rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: NS01/mature cross-variant outcomes identical" \
-    "$(test "$n_op" == "$n_ag" && test "$n_ag" == "$n_pi" && test "$nr_op" -eq "$nr_ag" && test "$nr_ag" -eq "$nr_pi"; echo $?)"
+  record_result "t1: NS01/mature cross-variant outcomes identical (opencode_agentic/pi)" \
+    "$(test "$n_ag" == "$n_pi" && test "$nr_ag" -eq "$nr_pi"; echo $?)"
   # VS01 mature: recreated twice byte-identical; cross-variant outcomes identical
   # (the exercise reads every shipped tree, so the summary is variant-independent).
-  local d7 d8 v_op v_ag v_pi vr_op vr_ag vr_pi
+  local d7 d8 v_ag v_pi vr_ag vr_pi
   d7="$(mktemp -d)"
   d8="$(mktemp -d)"
   recreate mature "$d7"
   recreate mature "$d8"
   assert_cmd "t1: VS01/mature recreated twice is byte-identical" diff -r "$d7" "$d8"
-  run_in_fixture VS01 mature "$d7" opencode
-  vr_op=$RUN_RC
-  v_op="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
   run_in_fixture VS01 mature "$d7" opencode_agentic
   vr_ag=$RUN_RC
   v_ag="$(cat "$RUN_OUT")"
@@ -353,20 +336,16 @@ test_recreate_twice() {
   vr_pi=$RUN_RC
   v_pi="$(cat "$RUN_OUT")"
   rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: VS01/mature cross-variant outcomes identical" \
-    "$(test "$v_op" == "$v_ag" && test "$v_ag" == "$v_pi" && test "$vr_op" -eq "$vr_ag" && test "$vr_ag" -eq "$vr_pi"; echo $?)"
+  record_result "t1: VS01/mature cross-variant outcomes identical (opencode_agentic/pi)" \
+    "$(test "$v_ag" == "$v_pi" && test "$vr_ag" -eq "$vr_pi"; echo $?)"
   # VS02 mature: recreated twice byte-identical; cross-variant outcomes identical
   # (the exercise reads every shipped tree, so the summary is variant-independent).
-  local d9 d10 w_op w_ag w_pi wr_op wr_ag wr_pi
+  local d9 d10 w_ag w_pi wr_ag wr_pi
   d9="$(mktemp -d)"
   d10="$(mktemp -d)"
   recreate mature "$d9"
   recreate mature "$d10"
   assert_cmd "t1: VS02/mature recreated twice is byte-identical" diff -r "$d9" "$d10"
-  run_in_fixture VS02 mature "$d9" opencode
-  wr_op=$RUN_RC
-  w_op="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
   run_in_fixture VS02 mature "$d9" opencode_agentic
   wr_ag=$RUN_RC
   w_ag="$(cat "$RUN_OUT")"
@@ -375,8 +354,8 @@ test_recreate_twice() {
   wr_pi=$RUN_RC
   w_pi="$(cat "$RUN_OUT")"
   rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: VS02/mature cross-variant outcomes identical" \
-    "$(test "$w_op" == "$w_ag" && test "$w_ag" == "$w_pi" && test "$wr_op" -eq "$wr_ag" && test "$wr_ag" -eq "$wr_pi"; echo $?)"
+  record_result "t1: VS02/mature cross-variant outcomes identical (opencode_agentic/pi)" \
+    "$(test "$w_ag" == "$w_pi" && test "$wr_ag" -eq "$wr_pi"; echo $?)"
   # No ambient checkout path leaks into toy inputs or captured output.
   record_result "t1: no invoking-checkout path in toy inputs or output" \
     "$(test -z "$(grep -r "$REPO" "$d1/toy" 2>/dev/null)" && test "${o_pi#*$REPO}" == "$o_pi"; echo $?)"
@@ -561,9 +540,9 @@ test_untouched() {
   record_result "t5: pi step-12 line present" \
     "$(grep -q 'The user should then be able to run an interactive E2E test in order to QA' "$REPO/pi/prompts/orchestrator.md"; echo $?)"
   record_result "t5: builders stay Red-Green-Refactor unit/integration" \
-    "$(grep -q 'Red-Green-Refactor unit/integration only' "$REPO/opencode_agentic/builder.md" && grep -q 'Red-Green-Refactor unit/integration only' "$REPO/pi/prompts/builder.md" && grep -q 'Red-Green-Refactor unit/integration only' "$REPO/opencode/builder.md"; echo $?)"
+    "$(grep -q 'Red-Green-Refactor unit/integration only' "$REPO/opencode_agentic/builder.md" && grep -q 'Red-Green-Refactor unit/integration only' "$REPO/pi/prompts/builder.md"; echo $?)"
   record_result "t5: no frozen-fixture language leaked into builders" \
-    "$(test -z "$(grep -rl 'frozen.fixture\|cq05\|todo\.js' "$REPO/opencode_agentic/builder.md" "$REPO/pi/prompts/builder.md" "$REPO/opencode/builder.md" 2>/dev/null)"; echo $?)"
+    "$(test -z "$(grep -rl 'frozen.fixture\|cq05\|todo\.js' "$REPO/opencode_agentic/builder.md" "$REPO/pi/prompts/builder.md" 2>/dev/null)"; echo $?)"
   record_result "t5: harness reads no ambient overrides (scrub list greppable)" \
     "$(grep -q 'unset PI_PKG_DIR CQ05_LOADER_DIR' "$HARNESS"; echo $?)"
 }
@@ -742,8 +721,8 @@ test_separation() {
   record_result "t7: removing the maturity template line from a shipped prompt flips SO04 red" \
     "$(test "$neg_prompt_rc" -ne 0 && test "${neg_prompt_mis#MISMATCH: init}" != "$neg_prompt_mis"; echo $?)"
   # NS01 content separation: removing a shared-skill marker, removing the
-  # in-scope sessionchild config, or adding an NS01 delta to the scoped-out
-  # non-agentic tree flips the exercise red with a single MISMATCH: mature line.
+  # in-scope sessionchild config, or corrupting a shipped in-scope copy
+  # flips the exercise red with a single MISMATCH: mature line.
   local dn1
   dn1="$(mktemp -d)"
   recreate mature "$dn1"
@@ -769,22 +748,23 @@ test_separation() {
   local dn3
   dn3="$(mktemp -d)"
   recreate mature "$dn3"
-  echo "stray session-child persona" > "$dn3/shipped/opencode/sessionchild.md"
+  printf '"git push *": allow\n' >> "$dn3/shipped/opencode_agentic/sessionchild.md"
   run_in_fixture NS01 mature "$dn3" pi
   local neg_ns_out_rc=$RUN_RC neg_ns_out_mis="$RUN_MISMATCH"
   rm -f "$RUN_OUT" "$RUN_ERR"
   rm -rf "$dn3"
-  record_result "t7: adding a sessionchild file to the scoped-out opencode/ tree flips NS01 red" \
+  record_result "t7: adding a parent-owned git command to the shipped opencode_agentic child allowlist flips NS01 red" \
     "$(test "$neg_ns_out_rc" -ne 0 && test "${neg_ns_out_mis#MISMATCH: mature}" != "$neg_ns_out_mis"; echo $?)"
   local dn4
   dn4="$(mktemp -d)"
   recreate mature "$dn4"
-  printf 'session commit\n' >> "$dn4/shipped/opencode/versionner.md"
+  grep -v 'does not freeze' "$dn4/shipped/pi/prompts/versionner.md" > "$dn4/v.tmp"
+  mv "$dn4/v.tmp" "$dn4/shipped/pi/prompts/versionner.md"
   run_in_fixture NS01 mature "$dn4" pi
   local neg_ns_ver_rc=$RUN_RC neg_ns_ver_mis="$RUN_MISMATCH"
   rm -f "$RUN_OUT" "$RUN_ERR"
   rm -rf "$dn4"
-  record_result "t7: adding a session-commit line to the scoped-out opencode/versionner.md flips NS01 red" \
+  record_result "t7: stripping a session-commit marker from the shipped pi versionner flips NS01 red" \
     "$(test "$neg_ns_ver_rc" -ne 0 && test "${neg_ns_ver_mis#MISMATCH: mature}" != "$neg_ns_ver_mis"; echo $?)"
   # Tampering the saved answer flips the age red via the golden-stdout comparison.
   cp "$EXDIR/so04_maturity_init.golden" "$EXDIR/so04_maturity_init.golden.selfcheck-bak"
@@ -813,8 +793,8 @@ test_separation() {
   record_result "t7: tampering the NS01 golden flips the age red" \
     "$(test "$ns_gold_bad" -eq 0; echo $?)"
   # VS01 content separation: stripping a version-bump policy marker from a
-  # shipped versionner, or leaking a session-commit line into the scoped-out
-  # non-agentic versionner, flips VS01 red with a single MISMATCH: mature line.
+  # shipped versionner, or stripping a bump-contract marker from the shipped
+  # pi versionner, flips VS01 red with a single MISMATCH: mature line.
   local dv1
   dv1="$(mktemp -d)"
   recreate mature "$dv1"
@@ -829,12 +809,13 @@ test_separation() {
   local dv2
   dv2="$(mktemp -d)"
   recreate mature "$dv2"
-  printf 'session commit\n' >> "$dv2/shipped/opencode/versionner.md"
+  grep -v 'CONTRIBUTING.md' "$dv2/shipped/pi/prompts/versionner.md" > "$dv2/v.tmp"
+  mv "$dv2/v.tmp" "$dv2/shipped/pi/prompts/versionner.md"
   run_in_fixture VS01 mature "$dv2" pi
   local neg_vs_leak_rc=$RUN_RC neg_vs_leak_mis="$RUN_MISMATCH"
   rm -f "$RUN_OUT" "$RUN_ERR"
   rm -rf "$dv2"
-  record_result "t7: adding a session-commit line to the scoped-out opencode/versionner.md flips VS01 red" \
+  record_result "t7: stripping a bump-contract marker from the shipped pi versionner flips VS01 red" \
     "$(test "$neg_vs_leak_rc" -ne 0 && test "${neg_vs_leak_mis#MISMATCH: mature}" != "$neg_vs_leak_mis"; echo $?)"
   # Tampering the VS01 golden flips the Mature age red.
   cp "$EXDIR/vs01_contract_mature.golden" "$EXDIR/vs01_contract_mature.golden.selfcheck-bak"
@@ -851,8 +832,8 @@ test_separation() {
     "$(test "$vs_gold_bad" -eq 0; echo $?)"
   # VS02 content separation: five negative content checks, each flipping VS02
   # red with a single MISMATCH: mature line (strip a landing-duty marker from a
-  # shipped in-scope versionner; append a landing/branch-commit line to the
-  # scoped-out opencode/versionner.md; strip the squash wording from the shared
+  # shipped in-scope versionner; strip a landing-duty marker from the shipped
+  # pi versionner; strip the squash wording from the shared
   # skill's accept beat; strip the branch-commit mode heading from a shipped
   # in-scope versionner; tamper the VS02 golden).
   local dvs1
@@ -871,14 +852,15 @@ test_separation() {
   local dvs2
   dvs2="$(mktemp -d)"
   recreate mature "$dvs2"
-  printf 'branch commit on spec/<CODE> lands by squash\n' >> "$dvs2/shipped/opencode/versionner.md"
+  grep -v 'git merge --squash' "$dvs2/shipped/pi/prompts/versionner.md" > "$dvs2/v.tmp"
+  mv "$dvs2/v.tmp" "$dvs2/shipped/pi/prompts/versionner.md"
   run_in_fixture VS02 mature "$dvs2" pi
   local neg_vs02_leak_rc=$RUN_RC neg_vs02_leak_mis="$RUN_MISMATCH"
   local neg_vs02_leak_lines
   neg_vs02_leak_lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
   rm -f "$RUN_OUT" "$RUN_ERR"
   rm -rf "$dvs2"
-  record_result "t7: appending a landing/branch-commit line to the scoped-out opencode/versionner.md flips VS02 red" \
+  record_result "t7: stripping a landing-duty marker from the shipped pi versionner flips VS02 red" \
     "$(test "$neg_vs02_leak_rc" -ne 0 && test "${neg_vs02_leak_mis#MISMATCH: mature}" != "$neg_vs02_leak_mis" && test "$neg_vs02_leak_lines" -eq 1; echo $?)"
   local dvs3
   dvs3="$(mktemp -d)"

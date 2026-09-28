@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Integration test harness for copyOpencodeToXDG.sh (spec CQ01).
+# Integration test harness for deployAgentSystem.sh (spec CQ01, re-scoped by CQ06).
 # Sets up sandboxed HOME / project dirs and asserts the 8 required behaviors.
 set -u
 
 REPO="/home/stalhatz/Dev/agents"
-SCRIPT="$REPO/copyOpencodeToXDG.sh"
+SCRIPT="$REPO/deployAgentSystem.sh"
 
 PASS=0
 FAIL=0
@@ -33,7 +33,6 @@ make_fixture() {
   cp "$SCRIPT" "$fx/"
   cp -r "$REPO/skills" "$fx/skills"
   cp "$REPO/opencode.jsonc" "$fx/opencode.jsonc"
-  cp -r "$REPO/opencode" "$fx/opencode"
   cp -r "$REPO/opencode_agentic" "$fx/opencode_agentic"
   cp -r "$REPO/pi" "$fx/pi"
   echo "$fx"
@@ -45,7 +44,7 @@ run_script() {
   local outfile errfile
   outfile="$(mktemp)"
   errfile="$(mktemp)"
-  ( cd "$fx" && HOME="$home" bash "./copyOpencodeToXDG.sh" "$@" ) >"$outfile" 2>"$errfile"
+  ( cd "$fx" && HOME="$home" bash "./deployAgentSystem.sh" "$@" ) >"$outfile" 2>"$errfile"
   LAST_RC=$?
   LAST_OUT="$(cat "$outfile")"
   LAST_ERR="$(cat "$errfile")"
@@ -54,7 +53,7 @@ run_script() {
 
 # Count leftover snapshot dirs in TMPDIR.
 snapshot_left_count() {
-  ls -d "${TMPDIR:-/tmp}/copyOpencodeToXDG."* 2>/dev/null | wc -l
+  ls -d "${TMPDIR:-/tmp}/deployAgentSystem."* 2>/dev/null | wc -l
 }
 
 # ---------------------------------------------------------------------------
@@ -69,6 +68,7 @@ test_core_bugfix() {
   assert_cmd "core: opencode.jsonc deployed (non-empty)" test -s "$home/.config/opencode/opencode.jsonc"
   assert_cmd "core: skills populated" test -n "$(find "$home/.agents/skills" -type f 2>/dev/null)"
   assert_cmd "core: agents populated" test -n "$(find "$home/.config/opencode/agents" -type f 2>/dev/null)"
+  assert_cmd "core: agents is the orchestrated tree (orchestrator.md present)" test -f "$home/.config/opencode/agents/orchestrator.md"
   rm -rf "$fx" "$home"
 }
 
@@ -100,13 +100,14 @@ test_arg_validation() {
   assert_cmd "arg: bad extra flag -> non-zero" test "$LAST_RC" -ne 0
 
   run_script "$fx" "$home" agentic
-  assert_cmd "arg: valid 'agentic' -> zero" test "$LAST_RC" -eq 0
+  assert_cmd "arg: former 'agentic' token -> non-zero" test "$LAST_RC" -ne 0
+  assert_cmd "arg: former 'agentic' token -> stderr msg" grep -q 'unknown argument' <<<"$LAST_ERR"
 
   run_script "$fx" "$home" --project "$proj"
   assert_cmd "arg: valid --project -> zero" test "$LAST_RC" -eq 0
 
   run_script "$fx" "$home" --dry-run agentic
-  assert_cmd "arg: valid --dry-run agentic -> zero" test "$LAST_RC" -eq 0
+  assert_cmd "arg: rejected 'agentic' with --dry-run -> non-zero" test "$LAST_RC" -ne 0
 
   rm -rf "$fx" "$home" "$proj"
 }
@@ -149,7 +150,7 @@ test_atomic_rollback() {
   mkdir -p "$home/.agents/skills"
   echo "marker" > "$home/.agents/skills/MARKER.txt"
   # Corrupt the agents source so the LATER target fails verification.
-  rm -rf "$fx/opencode"; mkdir -p "$fx/opencode"
+  rm -rf "$fx/opencode_agentic"; mkdir -p "$fx/opencode_agentic"
 
   run_script "$fx" "$home"
   assert_cmd "atomic: failure -> non-zero" test "$LAST_RC" -ne 0
@@ -169,7 +170,7 @@ test_dry_run() {
   fx="$(make_fixture)"
   home="$(mktemp -d)"
 
-  for variant in "" agentic pi; do
+  for variant in "" pi; do
     run_script "$fx" "$home" --dry-run $variant
     assert_cmd "dry-run '$variant': exit 0" test "$LAST_RC" -eq 0
     assert_cmd "dry-run '$variant': prints mappings" grep -q 'would copy' <<<"$LAST_OUT"
@@ -196,20 +197,13 @@ test_dry_run() {
 test_project_target() {
   local fx proj
 
-  # default
+  # default (orchestrated tree + jsonc)
   fx="$(make_fixture)"; proj="$(mktemp -d)"
   run_script "$fx" "$proj" --project "$proj"
   assert_cmd "proj default: skills" test -n "$(find "$proj/.agents/skills" -type f 2>/dev/null)"
   assert_cmd "proj default: opencode.jsonc" test -s "$proj/.opencode/opencode.jsonc"
   assert_cmd "proj default: agents" test -n "$(find "$proj/.opencode/agents" -type f 2>/dev/null)"
-  rm -rf "$fx" "$proj"
-
-  # agentic
-  fx="$(make_fixture)"; proj="$(mktemp -d)"
-  run_script "$fx" "$proj" --project "$proj" agentic
-  assert_cmd "proj agentic: skills" test -n "$(find "$proj/.agents/skills" -type f 2>/dev/null)"
-  assert_cmd "proj agentic: opencode.jsonc" test -s "$proj/.opencode/opencode.jsonc"
-  assert_cmd "proj agentic: agents" test -n "$(find "$proj/.opencode/agents" -type f 2>/dev/null)"
+  assert_cmd "proj default: agents is the orchestrated tree (orchestrator.md present)" test -f "$proj/.opencode/agents/orchestrator.md"
   rm -rf "$fx" "$proj"
 
   # pi (skills + .pi only; NO opencode.jsonc)
@@ -230,9 +224,9 @@ test_concurrency() {
   p1="$(mktemp -d)"; p2="$(mktemp -d)"
   h1="$(mktemp -d)"; h2="$(mktemp -d)"
 
-  ( cd "$fx" && HOME="$h1" bash "./copyOpencodeToXDG.sh" --project "$p1" ) &
+  ( cd "$fx" && HOME="$h1" bash "./deployAgentSystem.sh" --project "$p1" ) &
   pid1=$!
-  ( cd "$fx" && HOME="$h2" bash "./copyOpencodeToXDG.sh" --project "$p2" ) &
+  ( cd "$fx" && HOME="$h2" bash "./deployAgentSystem.sh" --project "$p2" ) &
   pid2=$!
 
   wait "$pid1"; rc1=$?
@@ -258,12 +252,16 @@ test_help() {
 
   run_script "$fx" "$home" --help
   assert_cmd "help: --help exits 0" test "$LAST_RC" -eq 0
-  assert_cmd "help: --help prints Usage:" grep -q '^Usage: copyOpencodeToXDG.sh' <<<"$LAST_OUT"
+  assert_cmd "help: --help prints Usage:" grep -q '^Usage: deployAgentSystem.sh' <<<"$LAST_OUT"
   assert_cmd "help: --help writes nothing to stderr" test -z "$LAST_ERR"
 
   run_script "$fx" "$home" -h
   assert_cmd "help: -h exits 0" test "$LAST_RC" -eq 0
-  assert_cmd "help: -h prints Usage:" grep -q '^Usage: copyOpencodeToXDG.sh' <<<"$LAST_OUT"
+  assert_cmd "help: -h prints Usage:" grep -q '^Usage: deployAgentSystem.sh' <<<"$LAST_OUT"
+  # The former 'agentic' variant token is retired: help must not name it as a
+  # standalone token (the opencode_agentic tree name is not the token).
+  assert_cmd "help: no standalone 'agentic' variant token" \
+    test "$(grep -cE '(^|[^_a-zA-Z])agentic([^a-zA-Z]|$)' <<<"$LAST_OUT")" -eq 0
 
   # Short-circuits before validation: a bad --project after --help must NOT error.
   run_script "$fx" "$home" --help --project /nonexistent-dir
@@ -273,7 +271,7 @@ test_help() {
   # invalid arg — the pre-scan short-circuits before any validation.
   run_script "$fx" "$home" --project /nonexistent-dir --help
   assert_cmd "help: invalid arg before --help still exits 0" test "$LAST_RC" -eq 0
-  assert_cmd "help: invalid arg before --help prints Usage:" grep -q '^Usage: copyOpencodeToXDG.sh' <<<"$LAST_OUT"
+  assert_cmd "help: invalid arg before --help prints Usage:" grep -q '^Usage: deployAgentSystem.sh' <<<"$LAST_OUT"
 
   rm -rf "$fx" "$home"
 }

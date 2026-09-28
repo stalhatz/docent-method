@@ -8,8 +8,7 @@
 # selective staging, branch-commit mode) in the two in-scope versionner trees,
 # the two orchestrator duties (spec/<CODE> entry beat, landing bump authoring,
 # conflict orders, safety net re-targeted), the NS01 skill accept beat
-# re-scoped to squash, the scoped-out opencode/ tree asserted clean of all
-# VS02 deltas, plus a real managed-project walk of the QA beats 1-12.
+# re-scoped to squash, plus a real managed-project walk of the QA beats 1-12.
 #
 # A live LLM cannot run inside the fixture, so the "run" is realised as a
 # deterministic model over real toy material and real git: real branches, real
@@ -42,7 +41,6 @@ SHIPPED="$FIXTURE_ROOT/shipped"
 # ---------------------------------------------------------------------------
 VER_AG="$SHIPPED/opencode_agentic/versionner.md"
 VER_PI="$SHIPPED/pi/prompts/versionner.md"
-VER_OPEN="$SHIPPED/opencode/versionner.md"
 OR_AG="$SHIPPED/opencode_agentic/orchestrator.md"
 OR_PI="$SHIPPED/pi/prompts/orchestrator.md"
 SKILL="$SHIPPED/skills/non-interactive-session/SKILL.md"
@@ -156,33 +154,19 @@ done
 BLM_COUNT="$(grep -rlF 'branch list is the mandate' "$SHIPPED" 2>/dev/null | wc -l)"
 [[ "$BLM_COUNT" -eq 1 ]] || fail "branch-list mandate must live in exactly one shipped file (got $BLM_COUNT)"
 
-# Scoped-out negatives: the opencode/ tree carries no VS02 delta at all and
-# has no orchestrator file.
-[[ -f "$VER_OPEN" ]] || fail "scoped-out opencode/versionner.md missing"
-grep -qF '## Landing (squash merge)' "$VER_OPEN" && fail "scoped-out versionner gained a landing section"
-grep -qF '## Branch-commit mode' "$VER_OPEN" && fail "scoped-out versionner gained a branch-commit mode"
-grep -qF 'spec/<CODE>' "$VER_OPEN" && fail "scoped-out versionner gained a spec/<CODE> delta"
-grep -qiE 'session[- ]commit' "$VER_OPEN" && fail "scoped-out opencode/versionner.md carries the former mode name"
-[[ ! -e "$SHIPPED/opencode/orchestrator.md" ]] || fail "scoped-out opencode/ gained an orchestrator file"
-for marker in 'spec/<CODE>' 'git merge --squash' '## Landing' 'Branch-commit mode' 'branch commit'; do
-  grep -rqF "$marker" "$SHIPPED/opencode" && fail "scoped-out opencode/ tree carries a VS02 marker: $marker"
-done
-
 # Denials intact: the builders keep their single-path fact and their RGR line;
 # the sessionchild mode references are renamed; no session-commit reference is
 # left in the shipped prompts or the skill.
-for b in "$SHIPPED/opencode_agentic/builder.md" "$SHIPPED/opencode/builder.md" "$SHIPPED/pi/prompts/builder.md"; do
+for b in "$SHIPPED/opencode_agentic/builder.md" "$SHIPPED/pi/prompts/builder.md"; do
   grep -qF 'Red-Green-Refactor unit/integration only' "$b" || fail "builder RGR line absent from $b"
 done
 grep -qF '"git commit *": deny' "$SHIPPED/opencode_agentic/builder.md" ||
   fail "opencode_agentic builder lost the git commit deny"
-grep -qF '"git commit *": deny' "$SHIPPED/opencode/builder.md" ||
-  fail "opencode builder lost the git commit deny"
 for sc in "$SC_AG" "$SC_PI"; do
   [[ -f "$sc" ]] || fail "sessionchild prompt missing: $sc"
   grep -qF 'versionner **branch-commit** mode' "$sc" || fail "sessionchild mode reference not renamed: $sc"
 done
-grep -rqF 'session-commit' "$SHIPPED/opencode" "$SHIPPED/opencode_agentic" "$SHIPPED/pi/prompts" "$SHIPPED/skills" &&
+grep -rqF 'session-commit' "$SHIPPED/opencode_agentic" "$SHIPPED/pi/prompts" "$SHIPPED/skills" &&
   fail "a session-commit reference is left in the shipped prompts or skill"
 
 # ---------------------------------------------------------------------------
@@ -902,7 +886,7 @@ echo "VS02 spec branch landing Mature-age exercise"
 echo "role-duties: landing + branch-commit mode present x2 (opencode_agentic, pi), added blocks byte-identical; former name retired"
 echo "orchestrator-duties: present x2 (spec/<CODE> entry beat, landing bump authoring, conflict orders, safety net re-targeted); VISION/Roadmap direct beats + step-12 verbatim"
 echo "skill-accept: squash-operative with the quoted --no-ff re-scope; ns/ grammar, NS-TERMINAL, NS-STATUS intact; prohibitions hold; branch-list mandate single"
-echo "scoped-out: opencode/ carries no VS02 delta (no landing section, no branch-commit mode, no spec/<CODE>); no orchestrator; builder denies intact"
+echo "builder: opencode_agentic git commit * deny intact, single commit path"
 echo "sessionchild: mode reference renamed x2; no session-commit reference left in the shipped prompts or skill"
 echo "beat1: spec/AA01 cut from main; main unchanged across all branch-side activity (beats 2-5)"
 echo "beat2: three branch commits inert -> version unmoved, no marker, no implementation tag on branch history"

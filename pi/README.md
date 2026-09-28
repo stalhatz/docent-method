@@ -90,5 +90,5 @@ covering allow/deny paths, bash prefix matching, and the ask/confirm path.
 
 The workflow skills (spec/roadmap analysis + code review) live in the repo
 root `skills/` and are installed to `~/.agents/skills`, which pi loads
-globally (same location opencode uses). Run `copyOpencodeToXDG.sh pi` to
+globally (same location opencode uses). Run `./deployAgentSystem.sh pi` to
 install them, then use `/skill:<name>` or let pi load them on demand.

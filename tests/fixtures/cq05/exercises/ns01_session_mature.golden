@@ -2,7 +2,7 @@ NS01 non-interactive session Mature-age exercise
 skill: non-interactive-session present once with shared markers
 skill-markers: four axes, branch list is the mandate, NS-TERMINAL, NS-STATUS, --no-ff, never proposes a session
 skill-no-duplication: no child-permission block and no versionner step text
-parity: child personas x2 (opencode_agentic, pi); scoped-out opencode/ clean
+parity: child personas x2 (opencode_agentic, pi)
 parity: versionner session-commit mode x2; config permissions opencode*/pi*+sessionchild
 selection: 5 candidates -> admitted AA01,AA02
 selection: excluded AA03 below-threshold(4<8); AA04 depends-on-unapproved(AA03); AA05 missing-maturity

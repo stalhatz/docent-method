@@ -5,8 +5,8 @@
 # harness (CQ05) owns recreation/run/check; this file owns the actions and the
 # expected answer. It exercises the shipped shared skill (single copy, scoped
 # variant parity), the two in-scope child personas, the two in-scope versionner
-# session-commit modes, the runtime permission deltas, the scoped-out non-agentic
-# tree carrying no NS01 delta, a deterministic four-axis selection over five toy
+# session-commit modes, the runtime permission deltas, a deterministic four-axis
+# selection over five toy
 # specs (two admitted, three excluded with stated reasons), the mandate branch
 # pre-creation, the git-only run mechanics (terminal marks, session notes, park,
 # resume, no manifest), and run-mode suppression.
@@ -63,8 +63,6 @@ CHILD_AG="$SHIPPED/opencode_agentic/sessionchild.md"
 CHILD_PI="$SHIPPED/pi/prompts/sessionchild.md"
 [[ -f "$CHILD_AG" ]] || fail "opencode_agentic session-child persona missing"
 [[ -f "$CHILD_PI" ]] || fail "pi session-child persona missing"
-# Scoped-out negative: the non-agentic tree gains no child persona.
-[[ ! -e "$SHIPPED/opencode/sessionchild.md" ]] || fail "scoped-out opencode/ carries a session-child persona"
 # The opencode child allowlist omits the parent-owned branch/merge commands.
 grep -Eq '"(git (checkout|switch|merge|rebase|push))' "$CHILD_AG" &&
   fail "opencode_agentic child allowlist grants a parent-owned git command"
@@ -76,9 +74,6 @@ for v in "$SHIPPED/opencode_agentic/versionner.md" "$SHIPPED/pi/prompts/versionn
   grep -qF 'does not freeze' "$v" || fail "non-freezing statement absent from $v"
   grep -qF 'no implementation tag' "$v" || fail "no-implementation-tag statement absent from $v"
 done
-# Scoped-out negative: the non-agentic versionner gains no session-commit delta.
-grep -qF 'session commit' "$SHIPPED/opencode/versionner.md" &&
-  fail "scoped-out opencode/versionner.md carries the session-commit delta"
 
 # Runtime permission deltas.
 grep -qF '"opencode *"' "$SHIPPED/opencode_agentic/orchestrator.md" ||
@@ -87,9 +82,6 @@ grep -qF '"pi *"' "$SHIPPED/pi/extensions/persona-permissions.ts" ||
   fail "pi orchestrator lacks the pi * permission"
 grep -qF 'sessionchild' "$SHIPPED/pi/extensions/persona-permissions.ts" ||
   fail "pi extension lacks the sessionchild persona"
-# Scoped-out negative: the non-agentic spec permission is untouched.
-grep -qF '"opencode *"' "$SHIPPED/opencode/spec.md" &&
-  fail "scoped-out opencode/spec.md gained an NS01 permission delta"
 
 # ---------------------------------------------------------------------------
 # 2. Real managed-project material: five candidate specs of varying maturity.
@@ -414,7 +406,7 @@ echo "NS01 non-interactive session Mature-age exercise"
 echo "skill: non-interactive-session present once with shared markers"
 echo "skill-markers: four axes, branch list is the mandate, NS-TERMINAL, NS-STATUS, --no-ff, never proposes a session"
 echo "skill-no-duplication: no child-permission block and no versionner step text"
-echo "parity: child personas x2 (opencode_agentic, pi); scoped-out opencode/ clean"
+echo "parity: child personas x2 (opencode_agentic, pi)"
 echo "parity: versionner session-commit mode x2; config permissions opencode*/pi*+sessionchild"
 echo "selection: 5 candidates -> admitted AA01,AA02"
 echo "selection: excluded AA03 below-threshold(4<8); AA04 depends-on-unapproved(AA03); AA05 missing-maturity"

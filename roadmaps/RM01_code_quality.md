@@ -11,7 +11,7 @@ This repo is a portable agentic development system that ships role prompts, skil
 
 What we are trying to achieve, in order of leverage:
 
-1. **Every code asset runs correctly and verifiably on any machine** — not just the author's (`copyOpencodeToXDG.sh` copies what it claims; `npm test` passes out of the box).
+1. **Every code asset runs correctly and verifiably on any machine** — not just the author's (`deployAgentSystem.sh` copies what it claims; `npm test` passes out of the box).
 2. **The prompt duplication stops being the top maintenance risk** — a capability is authored once and reaches every variant without manual copying, with the observed divergences reconciled.
 3. **The repo's own review loops become its regression net** — the 65-assertion harness and the code-review skills make future capabilities cheap to ship across all variants.
 
@@ -54,7 +54,7 @@ This roadmap's sequencing is calendarized — best-effort projections, observabi
 ## Spec-by-spec assessment
 
 ### CQ01 — Deployment script robustness — implemented (2026-08-30)
-- **Status:** implemented and QA-passed — integration suite [`tests/test_copyOpencodeToXDG.sh`](../tests/test_copyOpencodeToXDG.sh), 9 test groups / 54 assertions, 54/54 green (2026-08-30). Implemented at commit 2415b1a (tagged `specs/code_quality/CQ01_deployment_script_robustness.md/implemented`). The implementation conforms to the two approaches captured along the way: [atomic state changes](../approaches/atomic-state-changes.md) and [skills location](../approaches/skills-location.md) (declared in this roadmap's frontmatter).
+- **Status:** implemented and QA-passed — integration suite [`tests/test_deployAgentSystem.sh`](../tests/test_deployAgentSystem.sh), 9 test groups / 54 assertions, 54/54 green (2026-08-30). Implemented at commit 2415b1a (tagged `specs/code_quality/CQ01_deployment_script_robustness.md/implemented`). The implementation conforms to the two approaches captured along the way: [atomic state changes](../approaches/atomic-state-changes.md) and [skills location](../approaches/skills-location.md) (declared in this roadmap's frontmatter).
 - **Value:** fixed a real, user-visible failure (`./opencode.jsonc` was never deployed; the script lied about it — bug introduced in commit 44c7604, now fixed). The repo's "deploy me" story is restored.
 - **Risk:** was trivial; realized trivially — bug provenance known, fix test-covered.
 - **Effort / worthiness:** ~half a day budgeted; the delivered superset took ≈3 days (2026-08-28 → 08-30). Worth it.

@@ -1,5 +1,5 @@
 SO04 maturity Init-age exercise
-prompt: maturity template ordered size<maturity<modified_date across 3 spec variants
+prompt: maturity template ordered size<maturity<modified_date across 2 spec variants
 prompt: 1-10 integer rule, anchors 1 and 10, freeze and contradiction rules present
 skills: Maturity column and below-threshold routing in both selection skills
 toy ops: add/list at init (added 1, added 2, added 3; 3 items listed)

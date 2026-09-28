@@ -4,8 +4,8 @@
 # Owner: VS01 versionner commit contract. Content, not mechanism: the
 # frozen-fixture harness (CQ05) owns recreation/run/check; this file owns the
 # actions and the expected answer. It exercises the versionner role contract in
-# all three variant trees (version-bump section, CONTRIBUTING.md reading, freeze
-# preserved, session exemption x2) and the coordinator duties only in the two
+# both surviving variant trees (version-bump section, CONTRIBUTING.md reading, freeze
+# preserved, session exemption x2) and the coordinator duties in the two
 # coordinator-bearing trees (hardened closing beat, version-file and
 # CONTRIBUTING.md ownership, safety net), plus a real managed-project walk of the
 # spec's QA beats 1-9.
@@ -39,13 +39,12 @@ SHIPPED="$FIXTURE_ROOT/shipped"
 #    VARIANT, so the emitted summary is variant-independent).
 # ---------------------------------------------------------------------------
 VER_AG="$SHIPPED/opencode_agentic/versionner.md"
-VER_OPEN="$SHIPPED/opencode/versionner.md"
 VER_PI="$SHIPPED/pi/prompts/versionner.md"
 OR_AG="$SHIPPED/opencode_agentic/orchestrator.md"
 OR_PI="$SHIPPED/pi/prompts/orchestrator.md"
 
-# Role contract x3: the version bump policy and the preserved freeze markers.
-for v in "$VER_AG" "$VER_OPEN" "$VER_PI"; do
+# Role contract x2: the version bump policy and the preserved freeze markers.
+for v in "$VER_AG" "$VER_PI"; do
   [[ -f "$v" ]] || fail "versionner prompt missing: $v"
   grep -qF '## Version-bump contract' "$v" || fail "version-bump contract absent from $v"
   grep -qF 'CONTRIBUTING.md' "$v" || fail "CONTRIBUTING.md reading absent from $v"
@@ -62,16 +61,11 @@ for v in "$VER_AG" "$VER_OPEN" "$VER_PI"; do
   grep -qF 'git tag -f <spec_path>/implemented' "$v" || fail "correction tag step absent from $v"
 done
 
-# Session exemption x2 (the two session-bearing trees); absent from the
-# coordinator-less opencode/ versionner.
+# Session exemption x2 (the two session-bearing trees).
 for v in "$VER_AG" "$VER_PI"; do
   grep -qF 'branch commit' "$v" || fail "branch-commit mode absent from $v"
   grep -qF 'also exempt from the version bump' "$v" || fail "session bump exemption absent from $v"
 done
-grep -qF 'session commit' "$VER_OPEN" &&
-  fail "scoped-out opencode/versionner.md carries the session-commit delta"
-grep -qF 'Commit safety net' "$VER_OPEN" &&
-  fail "scoped-out opencode/versionner.md carries a coordinator duty"
 
 # Coordinator duties x2 (the two coordinator-bearing trees).
 for o in "$OR_AG" "$OR_PI"; do
@@ -88,14 +82,9 @@ for o in "$OR_AG" "$OR_PI"; do
   grep -qF 'git tag <spec_path>/implemented' "$o" || fail "safety-net tag absent from $o"
   grep -qF 'verionner' "$o" && fail "orchestrator still carries the verionner typo: $o"
 done
-# Scoped-out negative: the coordinator-less tree has no orchestrator file.
-[[ ! -e "$SHIPPED/opencode/orchestrator.md" ]] ||
-  fail "scoped-out opencode/ gained an orchestrator file"
 # No fallback commit route: the builders keep their deny; the role is the path.
 grep -qF '"git commit *": deny' "$SHIPPED/opencode_agentic/builder.md" ||
   fail "opencode_agentic builder lost the git commit deny"
-grep -qF '"git commit *": deny' "$SHIPPED/opencode/builder.md" ||
-  fail "opencode builder lost the git commit deny"
 
 # ---------------------------------------------------------------------------
 # 2. Real managed-project material: seed projects, real git, walk the QA beats.
@@ -400,11 +389,11 @@ git -C "$PROJ" log -1 --format=%B | grep -qF 'does not freeze' ||
 # 3. Fixed, deterministic success output (no timestamps, no paths, no hashes).
 # ---------------------------------------------------------------------------
 echo "VS01 versionner commit contract Mature-age exercise"
-echo "role-contract: versionner x3 carry the bump contract (CONTRIBUTING.md read, feat->minor, ordinary->patch, breaking never automatic, never edits the version file)"
-echo "freeze-preserved: implemented_git_tag and git tag <spec_path>/implemented markers present x3"
-echo "session-exemption: present x2 (opencode_agentic, pi); absent from opencode/versionner.md"
+echo "role-contract: versionner x2 carry the bump contract (CONTRIBUTING.md read, feat->minor, ordinary->patch, breaking never automatic, never edits the version file)"
+echo "freeze-preserved: implemented_git_tag and git tag <spec_path>/implemented markers present x2"
+echo "session-exemption: present x2 (opencode_agentic, pi)"
 echo "coordinator-duties: present x2 (opencode_agentic, pi) with hardened closing beat, version-file/CONTRIBUTING.md ownership, safety net"
-echo "scoped-out: opencode/ carries no orchestrator file and no coordinator duty; builder git commit * deny intact, single commit path"
+echo "builder: opencode_agentic git commit * deny intact, single commit path"
 echo "beat1: freeze preserved -> the spec names tag specs/vsx1/implemented; the tag commit carries the marked spec"
 echo "beat2: correction moves the marker -> tag moved to the new commit; superseded commit left unmarked"
 echo "beat3: feat -> minor; 1.2.3 -> 1.3.0 (major and patch unmoved); role reports artifact=VERSION component=minor"

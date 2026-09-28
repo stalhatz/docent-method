@@ -122,7 +122,6 @@ check_prompt() {
 }
 
 check_prompt "$FIXTURE_ROOT/shipped/pi/prompts/spec.md" pi
-check_prompt "$FIXTURE_ROOT/shipped/opencode/spec.md" opencode
 check_prompt "$FIXTURE_ROOT/shipped/opencode_agentic/spec.md" opencode_agentic
 
 # --- Shipped selection skills: Maturity column and below-threshold routing ---
@@ -405,7 +404,7 @@ EOF
 
 # --- Fixed, deterministic success output (no timestamps, no absolute paths) ---
 echo "SO04 maturity Init-age exercise"
-echo "prompt: maturity template ordered size<maturity<modified_date across 3 spec variants"
+echo "prompt: maturity template ordered size<maturity<modified_date across 2 spec variants"
 echo "prompt: 1-10 integer rule, anchors 1 and 10, freeze and contradiction rules present"
 echo "skills: Maturity column and below-threshold routing in both selection skills"
 echo "toy ops: add/list at init ($out_add1, $out_add2, $out_add3; 3 items listed)"
