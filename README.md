@@ -1,70 +1,48 @@
 # Docent Method
 
-**A method for document-driven agentic development** — a person guides, the paper carries.
+**A method for document-driven agentic development**
 
-This repository holds a portable agentic development system that turns a general-purpose LLM assistant into a disciplined team. Role-separated prompts and small analysis skills carry one shared methodology, encoded the same way for several different runtimes, so the way you work stays familiar wherever you choose to run it.
+>There is a fundamental tradeoff in LLM-based development: **automation vs. design**. The more we qualify what we want to create, the less we can automate its creation. "Create a reddit clone" is four words because every design decision is answered by example; any fundamental (non-modular) innovation requires to express how it affects every part of the program. **Design must be expressed; intention cannot be inferred**.
 
-Documents are the main artifact here, tracked in git, defining in a structured, notional, human-understandable manner the history, state, and envisageable future of the project. Each document carries internal structure, declares dependence on its spec and roadmap, links to its neighbours through plain hyperlinks, and records rich metadata about what it is and where it stands.
+Document-driven development is an answer to that tradeoff where the user/team meet the automated system halfway.
 
-The shape is opinionated on purpose: a spec states intent, a roadmap gathers related specs, and a project plan plus horizontal shared rules hold direction and common ground. Shared rules stay apart from project detail, so principles stay stable while the work itself changes.
+Four principles hold the method together:
 
-A spec holds intent in words a newcomer can read without running anything, while its history shows how that intent changed and why. A roadmap gathers the specs that belong together, so related intent stays findable as one body rather than scattered notes.
+- **Documents carry structured context** — they hold the project's organized knowledge.
+- **Documents are part of the repository** — committed, tracked, and updated from version to version, just like code.
+- **Documents have relations amongst them (dependency, supersession etc.) expressed in metadata**
+- **Documents hold both a prescriptive role and a descriptive role** — what has been done, what is to be done
+- **Documents use a familiar hierarchy with explicit semantics** — project plan → task plans (roadmaps) → specs, a shape many project-management methodologies use under various naming schemes.
+- **Document meaning is explicit** — not a "find the most relevant context" retrieval or memory system.
 
-Hyperlinking does the quiet work of holding the whole together, letting each document point to the spec it refines, the roadmap it belongs to, and the plan it advances. Rich metadata names status and place in a glanceable form, so state is visible without opening every file.
+## Document types
 
-You read the document to know where things stand, you write the document to move things forward, and the assistant does the same beside you. The method stays small by choice, with a handful of document kinds, a few clear roles, and conventions you can adopt piecemeal.
+- **A spec** states the intent for one piece of work.
+- **A roadmap** describes a capability or otherwise grouped functionality expressed in ordered specs.
+- **A project plan** imposes global order and connects to global constraints
+- **Horizontal rules** (approaches) hold invariants that apply globally.
+- **Project vocabulary** is used both as a human-readable glossary as well as a constraint to vocabulary drift (the tendency of agents to explode their vocabulary into many different synonyms and keywords.)
+- **A VISION.md** holding the project vision and scope as well as some guiding principles
 
-Each record states what came before and what comes next, so history and envisageable future sit beside present state on the same page. Internal structure, dependence, links, and metadata keep that picture navigable without tribal knowledge.
+**Hyperlinking** and **file metadata** do the quiet work of holding the structure together, letting each spec point to another spec it refines, a roadmap it helps advance, an approach that it applies. Rich grep-able metadata names status and place in a glanceable form, so state is visible without opening every file.
 
-Horizontal shared rules record the approaches every document may reuse, without repeating them in each project file. Vertical project detail then stays local, versioned, and free to evolve while the shared ground holds steady.
+## Why this exists
 
-## Who it is for, and why it exists
+Two situations call for this method:
 
-It is for developers and small teams who hand work across sessions, tools, or teammates and want the thread of intent to survive each handoff without retelling the whole story. It suits people who would rather read a short decision record than replay a long conversation to find what was agreed.
+- **You need a document trail.** Your project must be audited, handed over, or reconstructed later. Committing project documentation to git provides that trail for free. Every decision is dated, tracked, and updated from version to version — with no external service to adopt or maintain.
+- **You want code and design in one history.** Code and design traditionally evolve in separate tracks, kept in sync by manual or semi-automatic effort. LLM-based development forces the two together with the design committed besides the code it produces. What was decided, what is done, and what remains are readable in one place, at one version.
 
-It also welcomes newcomers who join a project midstream and need a quick honest entry point that explains what matters without demanding they absorb everything at once. A new reader can trace history, current state, and envisageable next steps from the documents alone, following structure, links, and metadata rather than asking for a tour.
-
-It fits solo builders who want their future selves to inherit a legible trail, and reviewers who want to judge a decision from the page alone. It fits teams that prefer small habits over heavyweight process, adopting one record at a time and letting the collection grow.
-
-Conversational building forgets, scope creeps silently, and quality rests on prompt luck. Versioned documents answer that with traceability to working code, explicit structure and dependencies, and consistency from shared rules applied everywhere.
-
-Decisions stay readable, reviewable, and reusable long after the chat that produced them has closed, because the record itself is the work. Plans written this way stay honest because each document declares what it depends on and what it points toward.
-
-When intent shifts, the edit lands in the document where everyone can see it, diff it, and discuss it. The future stays envisageable rather than speculative, because each step names its predecessors and its successors.
-
-Continuity across sessions follows as a secondary effect of well-kept documents, never as the goal itself. The result is calmer collaboration: less re-explaining, fewer lost choices, and a record that lets each session start from understanding instead of from scratch.
-
-The paper carries what the chat cannot.
-
-## What makes it different
-
-It shares its premise with the recent wave of document-first efforts, and learns from them openly. Its emphasis is its own: what each document means comes first, carried through structure, dependencies, links, and metadata in the opinionated shape of spec, roadmap, and plan plus horizontal rules.
-
-There is nothing to install beyond prompts and conventions you can adopt piecemeal, and the comparison below makes the contrast concrete across four neighbours. The two lenses in the table give the comparison its teeth: what each document carries, and how opinionated its shape is.
-
-| Neighbour | Its focus | What the document carries | How opinionated the shape is | What we emphasise instead |
-|---|---|---|---|---|
-| GitHub Spec Kit | constitution plus staged workflow | constitution plus staged briefs carrying stepwise intent and phase state | strongly shaped sequence with fixed constitution plus staged phases | document meaning first, not phase scaffolding |
-| BMAD-METHOD | role simulation with file handoffs | role records plus handoff files carrying agent-to-agent task state | strongly shaped role files with prescribed handoffs | shared principles kept apart from project detail |
-| Kiro | spec-native workspace with hooks | workspace specs plus steering notes carrying workspace state and hook context | workspace-bound shape tied to integrated workspace and hooks | portable git-tracked documents travelling across runtimes |
-| OpenSpec | change proposals for codebases | change proposals carrying proposed delta plus archived history | lightly shaped proposal centred on a single change | whole history, state, and envisageable future, not a single change alone |
-
-Each of these is a serious effort worth studying; this system simply chooses documents, separation, and optionality as its centre, as surveyed in works such as [GitHub Spec Kit](https://github.com/github/spec-kit) alongside BMAD-METHOD, Kiro, and OpenSpec. Where others bundle tooling, workspaces, or proposal machinery, this method stays with prose, principles, and small habits that leave your setup untouched.
-
-Neighbours such as Tessl and the agents.md format solve adjacent problems well, and this method borrows their lessons while holding its own line. Some neighbours carry stepwise intent and phase state, role records and handoffs, workspace state and hook context, or a single proposed delta with its archive.
-
-This method carries instead the whole history, state, and envisageable future of the project, in documents that know their place through internal structure and explicit dependence. Attention stays on meaning first, and the sense of picking up where you left off arrives on its own.
-
-Borrowed lessons stay welcome here, whether they come from staged workflows, role files, workspace hooks, or change proposals. What stays constant is the paper in front of you, carrying history, state, and envisageable future in words anyone can read.
-
-Open a spec to declare intent, gather related specs under a roadmap when the shape emerges, and let the plan name what the future should hold. Keep shared rules apart, link generously, and let git version what you decided.
+If either describes your project, the method asks for little: documents you would write anyway, kept in the version control you already use.
 
 ## Three guiding ideas
 
 - **User sovereignty:** the end user remains the final judge. Agents research, propose, and execute, but only the user decides.
 - **Horizontal-vertical separation:** shared rules stay apart from project detail, so principles stay stable while the work itself changes.
-- **Use-what-you-need:** adopt only what the task requires, from a single decision record to the fuller methodology, at your own pace.
+- **Use-what-you-need:** adopt only what the task requires, from just using specs to the full-fledged methodology, at your own pace.
 
-Together these ideas keep authority with the person, stability with shared rules, and effort proportional to the task at hand. **Documents, not chat history, drive the work** — and you are invited to take what is useful, compare freely with neighbours such as Tessl and the agents.md format, and keep whatever earns its place.
+Together these ideas keep authority with the person, stability with shared rules, and effort proportional to the task at hand. The most opinionated idea is that **documents, not chat history should drive the work**. This is the differentiating factor between DDD methods and any method that tries to automatically create context. Context is created in an explicit manner, via user decisions. We are balancing ease of use, with state observability and capacity for communication.
 
-There is no lock-in to argue with and no ceremony to learn first; attention stays on the document in front of you and the decision it needs. If that sounds like enough, open a record and begin; the method meets you where you are and grows only as far as you ask it to.
+This project is an applied exploration, being worked on in the open. The project itself is bootstrapped and developed using the Docent Method.
+
+The method's document discipline should be real, intuitive, and eased into at your own pace, **a structure to grow into, not a wall to climb first**; the user's attention should stay on the task at hand and the method should only enhance their experience.
