@@ -12,13 +12,33 @@ permission:
   bash:
     "*": "deny"
     "git *": "allow"
-    "make": "allow"
-    "npm run test": "allow"
-    "pytest": "allow"
-    "go test": "allow"
-    "cargo test": "allow"
+    "make *": "allow"
+    "npm run test *": "allow"
+    "npm test *": "allow"
+    "node *": "allow"
+    "pytest *": "allow"
+    "go test *": "allow"
+    "cargo test *": "allow"
+    "grep *": "allow"
+    "sed *": "allow"
+    "cat *": "allow"
+    "head *": "allow"
+    "tail *": "allow"
+    "awk *": "allow"
+    "echo *": "allow"
     "ls *": "allow"
     "find *": "allow"
+    "git commit *": "deny"
+    "git rebase *": "deny"
+    "git merge *": "deny"
+    "git tag *": "deny"
+    "git push *": "deny"
+    "git pull *": "deny"
+    "git fetch *": "deny"
+    "git cherry-pick *": "deny"
+    "git revert *": "deny"
+    "git apply *": "deny"
+    "git update-ref *": "deny"
 ---
 # Debugger Agent: Systematic Debugging Protocol
 
@@ -187,7 +207,7 @@ A debugging session is complete when:
 ## Tools and Permissions
 
 You have access to:
-- `read`, `glob`, `grep`, `bash` (read‑only commands by default; expensive commands require user consent).
+- `read`, `glob`, `grep`, `bash`. Your shell covers the project's test runners (each with its ordinary arguments — flags, targets, selectors), read‑only local git inspection (status, log, diff, a file's contents at a past state, the current revision, branch listings), and read‑only shell text utilities (search, slice, print, peek); expensive commands require user consent.
 - `edit` to modify files.
 - `task` to delegate to other subagents.
 - **Important:** You must never run expensive/E2E tests repeatedly without explicit user permission. When in doubt, ask the user to run a command once and share output.

@@ -28,19 +28,33 @@
  *        alias pi-roadmap='PI_PERSONA=roadmap pi'                  # /roadmap
  *        alias pi-versionner='PI_PERSONA=versionner pi'            # /versionner
  *        alias pi-debugger='PI_PERSONA=debugger pi'                # /debugger <symptom>
+ *        alias pi-approach='PI_PERSONA=approach pi'                # /approach
  *
- * ── Rule semantics (same as opencode frontmatter) ─────────────────────
- *   - `allow` list present  → only matching values are allowed, everything
- *                             else is blocked (your old `"*": deny`).
- *   - only `deny` present   → matching values are blocked, all else allowed.
- *   - rule absent           → tool falls through to UNRULED_TOOL_DEFAULT
- *                             (opencode's default is "ask"; see below).
- *   - `askTools`            → write/edit/bash not explicitly ruled prompt for
- *                             approval (opencode's default for those tools).
- *   - Path patterns are globs like "plans/**", matched against the path
+ * ── Rule semantics ───────────────────────────────────────────────────
+ *   Behaviour is ported from the opencode `permission:` blocks; the syntax is
+ *   not, because the two matchers differ. What is the same and what is not:
+ *   - Same behaviour, different syntax: which commands a persona may run and
+ *     which files it may write. Each variant expresses that in its own idiom.
+ *   - Same list semantics: an `allow` list present allows only matching values
+ *     and blocks everything else (the opencode `"*": deny`); only `deny`
+ *     present blocks matching values and allows everything else; rule absent
+ *     falls through to UNRULED_TOOL_DEFAULT (opencode's default is "ask").
+ *   - Same `askTools` meaning: write/edit/bash not explicitly ruled prompt for
+ *     approval (opencode's default for those tools).
+ *   - Same path patterns: globs like "plans/**", matched against the path
  *     relative to the current working directory.
- *   - Bash patterns are prefix matches: "git commit *" blocks any command
- *     starting with "git commit" (this matches how you used them).
+ *   - DIFFERENT bash matching: these patterns are regular expressions anchored
+ *     at the start of the command, not opencode's glob patterns. `*` means
+ *     "any characters here", and a trailing " *" makes the argument part
+ *     optional — so `pytest *` matches both `pytest` and `pytest -l`. Because
+ *     that group is optional and the match is anchored at the start only, it
+ *     accepts exactly what the bare command word already accepted: a look-alike
+ *     sharing that word (`pytest-foo`, `makefile`, `nodejs`) matches too. The
+ *     command-word boundary is therefore NOT expressible by pattern spelling —
+ *     the metacharacters that would express it are escaped in globToRegex.
+ *     `bash tests/*` requires a literal `/` after `tests`; a leading `*` is how
+ *     you accept the absolute, `./`-prefixed and shell-prefixed spellings of the
+ *     same path.
  *
  * To tune behaviour, edit the PERSONAS table below — that's the whole
  * maintenance surface. No YAML frontmatter, no per-agent files.
@@ -66,31 +80,86 @@ interface PersonaRules {
  *  "allow" (default, keeps automation working) | "ask" | "deny" */
 const UNRULED_TOOL_DEFAULT = "allow";
 
+/** The versioner-only class: every command that writes history or carries work
+ *  off the machine. Ruled out for every persona but `versionner`.
+ *
+ *  ONE SANCTIONED EXCEPTION, and it is not a gap: the session child does not name
+ *  `git commit` in its deny list, so the child keeps its commit grant — an
+ *  unattended run has no user to route a commit through, and the child commits in
+ *  the versioning role's own branch-commit mode, a route NS01 sanctions. The child
+ *  holds none of the other ten. (Mechanism: this rule set is deny-only, so the
+ *  *absence* of a name is the grant. Do not add `git commit` here "for uniformity".) */
+const VERSIONER_ONLY_DENY = [
+  "git commit *",
+  "git rebase *",
+  "git merge *",
+  "git tag *",
+  "git push *",
+  "git pull *",
+  "git fetch *",
+  "git cherry-pick *",
+  "git revert *",
+  "git apply *",
+  "git update-ref *",
+];
+
+/** The same class minus `commit`, for the persona whose commit grant NS01 preserves. */
+const VERSIONER_ONLY_DENY_NO_COMMIT = VERSIONER_ONLY_DENY.filter((p) => p !== "git commit *");
+
 const PERSONAS: Record<string, PersonaRules> = {
   // Primary interface agent: talks to the user, delegates, verifies.
-  // Full edit access, test-runner bash. Write prompts for approval.
+  // Full edit access, test-runner bash, read-only shell inspection, the repo's
+  // own harness/deploy scripts. Write prompts for approval.
   orchestrator: {
     bash: {
-      allow: ["git *", "pi *", "make", "npm run test", "pytest", "go test", "cargo test", "ls *", "find *"],
+      allow: [
+        "git *",
+        "pi *",
+        "make *",
+        "npm run test *",
+        "npm test *",
+        "node *",
+        "pytest *",
+        "go test *",
+        "cargo test *",
+        "grep *",
+        "sed *",
+        "cat *",
+        "head *",
+        "tail *",
+        "awk *",
+        "echo *",
+        // The repo's own harness and deploy scripts, in every spelling agents
+        // emit: repo-relative, `./`-prefixed, absolute, or through a shell.
+        "*tests/test_cq05_frozen_fixture_qa.sh *",
+        "*deployAgentSystem.sh *",
+        "ls *",
+        "find *",
+      ],
+      deny: VERSIONER_ONLY_DENY,
     },
     askTools: ["write"],
   },
 
   // Unattended single-spec child for a non-interactive session. Launched with
   // PI_PERSONA=sessionchild (see prompts/sessionchild.md): write/edit anywhere,
-  // every command allowed except the branch-switching, merging, rebasing, and
-  // pushing commands the run parent owns.
+  // and every command allowed except the branch-switching, merging, rebasing and
+  // pushing commands the run parent owns, plus the rest of the versioner-only
+  // class — except its own commit, which NS01 sanctions and which is therefore
+  // deliberately absent from the deny list.
   sessionchild: {
     write: { allow: ["**"] },
     edit: { allow: ["**"] },
-    bash: { deny: ["git checkout *", "git switch *", "git merge *", "git rebase *", "git push *"] },
+    bash: {
+      deny: ["git checkout *", "git switch *", ...VERSIONER_ONLY_DENY_NO_COMMIT],
+    },
   },
 
   // Builds/maintains PROJECT_PLAN.md; roadmaps + the plan file only.
   projectplanner: {
     write: { allow: ["roadmaps/**", "PROJECT_PLAN.md"] },
     edit: { allow: ["roadmaps/**", "PROJECT_PLAN.md"] },
-    bash: { allow: ["git *", "ls *", "find *"] },
+    bash: { allow: ["git *", "ls *", "find *"], deny: VERSIONER_ONLY_DENY },
   },
 
   // Analyzes requirements, writes plans to plans/. Read-only otherwise.
@@ -106,7 +175,7 @@ const PERSONAS: Record<string, PersonaRules> = {
   builder: {
     write: { deny: ["specs/**", "roadmaps/**"] },
     edit: { deny: ["specs/**", "roadmaps/**"] },
-    bash: { deny: ["git commit *"] },
+    bash: { deny: VERSIONER_ONLY_DENY },
   },
 
   // Writes and maintains specs only. Git status/log/diff read-only.
@@ -116,26 +185,60 @@ const PERSONAS: Record<string, PersonaRules> = {
     bash: { allow: ["git status *", "git log *", "git diff *", "ls *", "find *"] },
   },
 
-  // Maintains roadmaps + spec stubs. Git read-only.
+  // Maintains roadmaps + spec stubs. Git read-only except for the versioner-only
+  // class, which is refused.
   roadmap: {
     write: { allow: ["specs/**", "roadmaps/**"] },
     edit: { allow: ["specs/**", "roadmaps/**"] },
-    bash: { allow: ["git *", "ls *", "find *"] },
+    bash: { allow: ["git *", "ls *", "find *"], deny: VERSIONER_ONLY_DENY },
   },
 
-  // Versioning/commits: git-only bash. Write/edit were unruled in the
+  // Versioning/commits: git-only bash, minus remote transport — the versioning
+  // role's own contract forbids it even here. Write/edit were unruled in the
   // opencode config → prompt for approval here too.
   versionner: {
-    bash: { allow: ["git *", "ls *", "find *"] },
+    bash: {
+      allow: ["git *", "ls *", "find *"],
+      deny: ["git push *", "git pull *", "git fetch *"],
+    },
     askTools: ["write", "edit"],
   },
 
-  // Systematic debugger: test-runner bash, full edit, write prompts.
+  // Systematic debugger: test-runner bash, read-only shell inspection, full
+  // edit, write prompts. Read-only local git inspection.
   debugger: {
     bash: {
-      allow: ["git *", "make", "npm run test", "pytest", "go test", "cargo test", "ls *", "find *"],
+      allow: [
+        "git *",
+        "make *",
+        "npm run test *",
+        "npm test *",
+        "node *",
+        "pytest *",
+        "go test *",
+        "cargo test *",
+        "grep *",
+        "sed *",
+        "cat *",
+        "head *",
+        "tail *",
+        "awk *",
+        "echo *",
+        "ls *",
+        "find *",
+      ],
+      deny: VERSIONER_ONLY_DENY,
     },
     askTools: ["write"],
+  },
+
+  // Records and maintains horizontal principles in approaches/ theme documents.
+  // Write/edit confined to approaches/**, shell limited to read-only git
+  // inspection and directory listing. Mirrors the opencode `approach` role.
+  approach: {
+    write: { allow: ["approaches/**"] },
+    edit: { allow: ["approaches/**"] },
+    bash: { allow: ["git status *", "git log *", "git diff *", "ls *", "find *"] },
   },
 };
 
@@ -250,7 +353,7 @@ export default function personaPermissions(pi: ExtensionAPI) {
 
   pi.registerCommand("persona", {
     description: "Set active persona permission rules",
-    argumentHint: "<orchestrator|projectplanner|planner|builder|spec|roadmap|versionner|debugger|sessionchild|off>",
+    argumentHint: "<orchestrator|projectplanner|planner|builder|spec|roadmap|versionner|debugger|sessionchild|approach|off>",
     getArgumentCompletions: (prefix: string) => {
       const names = [...Object.keys(PERSONAS), "off"];
       const filtered = names.filter((n) => n.startsWith(prefix));

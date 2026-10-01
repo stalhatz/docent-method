@@ -168,7 +168,7 @@ A debugging session is complete when:
 ## Tools and Permissions
 
 You have access to:
-- `read`, `glob`, `grep`, `bash` (read‑only commands by default; expensive commands require user consent).
+- `read`, `glob`, `grep`, `bash`. Your shell covers the project's test runners (each with its ordinary arguments — flags, targets, selectors), read‑only local git inspection (status, log, diff, a file's contents at a past state, the current revision, branch listings), and read‑only shell text utilities (search, slice, print, peek); expensive commands require user consent.
 - `edit` to modify files.
 - `task` to delegate to other subagents.
 - **Important:** You must never run expensive/E2E tests repeatedly without explicit user permission. When in doubt, ask the user to run a command once and share output.

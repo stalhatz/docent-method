@@ -10,6 +10,9 @@ permission:
     "git *": allow
     "ls *": allow
     "find *": allow
+    "git push *": deny
+    "git pull *": deny
+    "git fetch *": deny
   webfetch: deny
 
 ---

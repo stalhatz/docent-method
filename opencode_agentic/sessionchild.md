@@ -23,12 +23,12 @@ permission:
     "ls *": allow
     "find *": allow
     "npm test": allow
-    "npm run test": allow
+    "npm run test *": allow
     "node *": allow
-    "make": allow
-    "pytest": allow
-    "go test": allow
-    "cargo test": allow
+    "make *": allow
+    "pytest *": allow
+    "go test *": allow
+    "cargo test *": allow
 ---
 
 You are the **session child** for a non-interactive session. The run parent spawns you with `opencode run --agent sessionchild --auto` for **exactly one spec on exactly one branch**, named in the spawn command. No user is present.

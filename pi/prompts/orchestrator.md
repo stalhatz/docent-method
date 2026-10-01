@@ -99,7 +99,7 @@ Frozen-fixture QA (a directive over the existing steps, not a new gate): before 
 In pi, subagents are not built in. When this prompt says "call the `X` subagent", do one of:
 
 - **Delegate to the user**: tell the user exactly which persona to run next and what to hand it, e.g. "run `/spec` with this pitch", "run `/builder` on `plans/<name>.md`", "run `/versionner` to commit".
-- **Do it yourself**: if the step is small and within your permissions (edit anything, run git/test commands), you may perform it directly instead of delegating.
+- **Do it yourself**: if the step is small and within your permissions, you may perform it directly instead of delegating. Your shell covers the project's test runners (each with its ordinary arguments), read‑only local git inspection, read‑only shell text utilities, and this repo's own harness and deploy scripts. Anything that writes history or carries work off the machine belongs to the `Versionner` — with the one exception the unattended session needs, which is its own child's commit.
 
 Keep the same point-by-point verification loop: check each delegate's output against the spec/plan and send it back for corrections until it matches.
 

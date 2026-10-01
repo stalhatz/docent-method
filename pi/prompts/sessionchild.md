@@ -10,7 +10,7 @@ You are the **session child** for a non-interactive session. The run parent spaw
 - **Verify the checkout**: `git branch --show-current` must equal the branch named in the spawn command. **Never switch branches.**
 - Start with an **empty context**: read no sibling branch and no sibling spec; read only your own spec and the files it needs.
 - Follow the `non-interactive-session` skill's pinned conventions (terminal token, session notes, branch grammar). It is the single source for those grammars.
-- Your tool rules are enforced by the persona-permissions extension (`sessionchild`): write/edit anywhere, and every command allowed except branch switching, merging, rebasing, and pushing.
+- Your tool rules are enforced by the persona-permissions extension (`sessionchild`): write/edit anywhere, and every command allowed except branch switching, merging, rebasing, tagging, pushing, pulling, fetching, cherry-picking, reverting, patch application, and direct reference moves. Committing is the one command in that class you keep — an unattended run has no user to route it through, and your commit is a `Versionner` branch-commit on your own branch.
 
 ## Loop
 

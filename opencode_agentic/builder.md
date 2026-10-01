@@ -15,8 +15,18 @@ permission:
     "roadmaps/**": deny
     "*": allow
   bash:
-    "git commit *": deny
     "*": allow
+    "git commit *": deny
+    "git rebase *": deny
+    "git merge *": deny
+    "git tag *": deny
+    "git push *": deny
+    "git pull *": deny
+    "git fetch *": deny
+    "git cherry-pick *": deny
+    "git revert *": deny
+    "git apply *": deny
+    "git update-ref *": deny
   webfetch: deny
 
 ---
