@@ -1,7 +1,7 @@
 ---
 code: CQ03
 size: small
-modified_date: 2026-08-27
+modified_date: 2026-10-01
 ---
 
 # Extension hardening
@@ -32,6 +32,7 @@ The pi persona-permissions extension (`pi/extensions/persona-permissions.ts`, ex
 2. **Glob edge expectations.** What exactly must `*` alone and `**` mid-pattern resolve to (e.g. `*` matches across `/`, `**` crosses path segments)? Confirm against `globToRegex` L139–158 current behaviour.
 3. **Constant naming.** Are `ORCHESTRATOR_BASH_ALLOW` / `GIT_LS_FIND_ALLOW` (or similar) acceptable names, or is a different grouping preferred?
 4. **README scope.** Is the README table sync a hardening item in this spec, or a follow-up note only?
+5. **Spawned-session role reach — now load-bearing, not a nice-to-have.** Can a spawned pi session reach a specialist role at all? pi has no in-process subagents, and an unattended child has no user to hand off to, so the documented-handoff route that serves the interactive orchestrator is not available to it; nesting a `pi -p` spawn from the child looks like the same mechanism one level down, but that is unprobed. Why the weight changed: the tester-role spec (AG03) delegates *all* test-running to a specialist role and withdraws the delegating roles' testing permissions to make that delegation mechanical. That architecture works only where a specialist can be dispatched. **If this question does not resolve favourably, pi loses testing entirely** — no tester, and the orchestrator's own runner permissions withdrawn with no replacement. So the two options are now load-bearing rather than cosmetic: either pi gains a way for a spawned session to reach a specialist, or pi keeps its current testing permissions and ships without the capability, and AG03 declares that gap in its own surface rather than working around it. Crossed in from AG03, which declares the gap and does not own the answer. Treat this spec as the parking spot for pi-side unknowns generally, not this question alone — the user is not actively dogfooding that runtime and expects more to surface. RM03's session/child execution surface research already tracks pi nested-spawn limits: the same fact read as research there, as a hardening question here.
 
 ## Related specs
 

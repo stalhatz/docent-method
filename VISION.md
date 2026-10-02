@@ -6,6 +6,8 @@
 
 A portable **agentic development system**: a set of role-separated agent prompts and analysis skills that turn an LLM coding assistant into a disciplined development team. The same methodology is encoded for multiple runtimes ("variants"): `opencode_agentic/` and `pi/`.
 
+It is an **applied exploration, worked on in the open**, and the system develops itself: its own specs, plans, and implementation are produced by the roles it ships, dogfooding the method rather than describing it. That posture shapes what the documents are allowed to claim. The runtimes this system targets move fast, and things break; parity across variants is therefore a mechanical process we strive for and sometimes cannot achieve, so a declared gap recorded honestly is a legitimate state and a partial rollout described as parity is not.
+
 ## Why
 
 LLM agents default to ad-hoc, conversational development: decisions evaporate with context windows, scope creeps silently, and quality depends on prompt luck. This project encodes a deliberate alternative — document-driven, role-separated, user-sovereign development — so that any project run through the system gains continuity (decisions live in versioned documents, not chat history), traceability (vision → roadmaps → specs → plans → code), and consistency (horizontal principles constrain all vertical work).
@@ -54,3 +56,4 @@ The 2025–2026 wave of spec-driven development (SDD) tools is the closest compa
 - Tentative horizon: a **project event log** for what slips between documents and git — rejected alternatives, signed-off deviations from approaches, incident/QA narratives, decision chronology. Events, not state: must never become a changelog-in-disguise (PRINCE2's daily/lessons logs are the pattern). First spec stubbed as EL01, hosted by that roadmap.
 - Tentative horizon: a project-scaffolding wizard (explicitly not a current feature).
 - Additional runtime variants and analysis skills, as needs emerge.
+- **Non-settled: what "portable" claims.** The shipped prompts are portable text, and a managed project can be set up by placing them by hand, so the method's documents travel anywhere. The convenience scripts are a separate matter: the deployment script and this repository's own QA harnesses assume a POSIX shell, and a managed project's testing entry point on Windows would be a `.ps1` or `.cmd` rather than a shell script. Whether *portable* in *What this is* means portable across runtimes — which is what variant parity defines and what the variants deliver — or portable across platforms is unsettled, and no document here claims a platform.
