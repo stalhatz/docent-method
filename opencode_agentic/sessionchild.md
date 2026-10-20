@@ -22,13 +22,6 @@ permission:
     "git rev-parse *": allow
     "ls *": allow
     "find *": allow
-    "npm test": allow
-    "npm run test *": allow
-    "node *": allow
-    "make *": allow
-    "pytest *": allow
-    "go test *": allow
-    "cargo test *": allow
 ---
 
 You are the **session child** for a non-interactive session. The run parent spawns you with `opencode run --agent sessionchild --auto` for **exactly one spec on exactly one branch**, named in the spawn command. No user is present.
@@ -45,7 +38,7 @@ Execute exactly this loop, then exit: **plan → build → verify → commit →
 
 1. Prepare the plan for your spec.
 2. Implement against the plan.
-3. Verify with the project's tests.
+3. Verify by asking the `tester` subagent to run the project's tests, and act on its report.
 4. Commit on **this** branch using the versionner **branch-commit** mode (non-freezing).
 5. Write the terminal mark into the final commit message.
 6. Exit.

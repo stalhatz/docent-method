@@ -108,8 +108,8 @@ const VERSIONER_ONLY_DENY_NO_COMMIT = VERSIONER_ONLY_DENY.filter((p) => p !== "g
 
 const PERSONAS: Record<string, PersonaRules> = {
   // Primary interface agent: talks to the user, delegates, verifies.
-  // Full edit access, test-runner bash, read-only shell inspection, the repo's
-  // own harness/deploy scripts. Write prompts for approval.
+  // Full edit access, test-runner bash, read-only shell inspection, the deploy
+  // script. Write prompts for approval.
   orchestrator: {
     bash: {
       allow: [
@@ -129,9 +129,8 @@ const PERSONAS: Record<string, PersonaRules> = {
         "tail *",
         "awk *",
         "echo *",
-        // The repo's own harness and deploy scripts, in every spelling agents
-        // emit: repo-relative, `./`-prefixed, absolute, or through a shell.
-        "*tests/test_cq05_frozen_fixture_qa.sh *",
+        // The deploy script, in every spelling agents emit: repo-relative,
+        // `./`-prefixed, absolute, or through a shell.
         "*deployAgentSystem.sh *",
         "ls *",
         "find *",

@@ -53,7 +53,7 @@ state is never restricted, for any persona.
 
 | Persona          | write / edit                                   | bash                                              |
 |------------------|------------------------------------------------|---------------------------------------------------|
-| orchestrator     | edit: all; write: asks                         | test runners with arguments, read-only git inspection, read-only shell text utilities, the repo's own harness and deploy scripts, `pi`; no versioner-only command |
+| orchestrator     | edit: all; write: asks                         | test runners with arguments, read-only git inspection, read-only shell text utilities, the deploy script, `pi`; no versioner-only command |
 | projectplanner   | `roadmaps/**`, `PROJECT_PLAN.md`             | read-only git inspection, `ls`, `find`; no versioner-only command |
 | planner          | `plans/**`                                     | `git diff/log/show/status`, `ls`, `find`          |
 | builder          | all except `specs/**`, `roadmaps/**`           | all except versioner-only                        |

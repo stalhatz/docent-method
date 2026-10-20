@@ -227,8 +227,14 @@ async function persona(name, fn) {
     check("R5 pi grep look-alike grepfoo ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "grepfoo" }), false);
     check("R5 pi echo look-alike echofoo ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "echofoo" }), false);
 
-    // R7 — the repo harness and deploy scripts, in every invocation form the
-    // [V1] Group C probe observed agents emitting.
+    // R7 — AG04: this repository's private quality harness is named by no
+    // shipped grant any more. Nothing is withdrawn from a recipient by that
+    // (the file is never deployed), and the refusal is total rather than
+    // narrower than before: this matcher's semantics are allow-list-only, so
+    // the six forms the [V1] Group C probe observed agents emitting are all
+    // refused — bare, with a flag, `./`-prefixed, absolute, and through each of
+    // two shells. Kept as six assertions rather than deleted: an absence
+    // nobody can watch fail is not a check.
     for (const cmd of [
       "tests/test_cq05_frozen_fixture_qa.sh",
       "tests/test_cq05_frozen_fixture_qa.sh --selfcheck",
@@ -236,6 +242,13 @@ async function persona(name, fn) {
       `${REPO_ROOT}/tests/test_cq05_frozen_fixture_qa.sh`,
       "bash tests/test_cq05_frozen_fixture_qa.sh",
       "sh ./tests/test_cq05_frozen_fixture_qa.sh",
+    ]) {
+      check(`R7 private harness form refused: ${cmd}`, await call("bash", { command: cmd }), true);
+    }
+
+    // R7 — the deploy script keeps its grant, in every spelling agents emit:
+    // repo-relative, `./`-prefixed, absolute, or through a shell.
+    for (const cmd of [
       "deployAgentSystem.sh --help",
       "./deployAgentSystem.sh pi --help",
       "bash deployAgentSystem.sh --help",
@@ -243,7 +256,7 @@ async function persona(name, fn) {
       `${REPO_ROOT}/deployAgentSystem.sh --help`,
       "./tests/test_deployAgentSystem.sh",
     ]) {
-      check(`R7 harness/deploy form: ${cmd}`, await call("bash", { command: cmd }), false);
+      check(`R7 deploy form: ${cmd}`, await call("bash", { command: cmd }), false);
     }
 
     // R8 — the documented verification-command family.
@@ -457,7 +470,10 @@ async function persona(name, fn) {
     check("R8 node test.cjs", await call("bash", { command: "node test.cjs" }), false);
     check("R8 pi node look-alike nodejs ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "nodejs" }), false);
 
-    // R6 scoping half — the harness/deploy grant is the orchestrator's, not the debugger's.
+    // R6 scoping half — the deploy grant is the orchestrator's, not the
+    // debugger's; the private quality path is refused for both (AG04 removed it
+    // from the orchestrator's list too, and allow-list-only semantics refuse it
+    // for every persona, which is the stronger guarantee).
     check("R6 scoping: harness refused for debugger", await call("bash", { command: "bash tests/test_cq05_frozen_fixture_qa.sh" }), true);
     check("R6 scoping: deploy script refused for debugger", await call("bash", { command: "./deployAgentSystem.sh --help" }), true);
 

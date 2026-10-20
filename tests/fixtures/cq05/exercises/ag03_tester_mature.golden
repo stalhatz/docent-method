@@ -1,0 +1,18 @@
+AG03 tester role Mature-age exercise
+tester-grant: every runner family and both command hosts accepted bare and with arguments; write+edit deny-all for every path; webfetch and websearch explicitly denied; the eleven history-writing refusals refused, each after the wildcard
+tester-report-shape: six parts in order (requested, which suite was run, how, exit status, what the output showed, verdict with its evidence); not established is a first-class verdict
+lazy-discovery: the cascade ends in a list of suites, each with its name, invocation, coverage and rough cost; the requested suite is found and run, other suites are mentioned rather than enumerated, and a suite that does not exist is answered with what there is — never a substitute run
+orchestrator-narrowing: six runner families + the general-purpose command host + this repository's own harness grant gone; git, opencode, deploy, inspection, ls and find intact; deny-first wildcard still first
+directive-de-named: names the tester and no private script or harness; all six retained clauses kept; the step-12 quality moment and its verdict-routing line byte-identical
+standing-directives: delegation, the suite-by-name ask (cheapest while work moves, all at a gate) with no invented quick/full tier, the two recording cases with the suite-map table written without asking, the never-ask-the-user clause and the not-a-gate framing all present, outside every cross-variant compared region
+child-narrowing: seven runner/host grants gone; all nine repository entries kept including the commit grant; deny-first wildcard first; beat 3 re-pointed at the tester; no parent-owned git command
+unchanged-roles: builder keeps eleven refusals after its wildcard, its red-green-refactor statement and its QA-realism sentence; debugger keeps all six runner families and its eleven refusals
+de-naming: no prompt file in the first variant's shipped tree names this repository's private quality machinery; the machinery itself stays, private and undiminished
+declared-gap: the second variant carries no tester persona and no tester prompt; its runner families and deployment-script grant are present; its own copy of the quality directive still delegates to nobody
+project-a: two suites documented (unit -> node test.js, shell -> sh test.sh), read in order from AGENTS.md then CONTRIBUTING.md; the requested suite ran and came back pass, the other was mentioned and never run, 0 other runners tried
+project-b: three testing components and no documentation anywhere; 3 invocations tried, 1 worked -> reported as `node run-tests.mjs`; the orchestrator wrote a 1-row suite map with no row reading does not exist and no quick or full row, itself with no user-confirmation step in its trace
+project-c: documentation lives in CONTRIBUTING.md only and names both of its suites -> exactly one pointer line appended to AGENTS.md, every other file byte-identical, no suite map
+project-d: forced-success script, empty discovery, killed watch-mode runner, build-server-only threshold -> four x not established, each with the observation named; honest failing suite -> fail; honest passing suite -> pass
+project-e: three actionable reports -> invocation could not be established after 3 invocations (sh test.sh, node test.js, node run-tests.mjs); verdict not established (a runner discovered no tests and exited successfully); the recorded invocation no longer works (recorded: node test.js; now: module not found)
+project-f: request for a suite that does not exist -> no such suite, both documented suites listed with invocation and coverage, and no runner executed at all
+project-g: one suite and nothing documented anywhere -> 1-row suite map naming that one suite; both moments served, no second tier named anywhere

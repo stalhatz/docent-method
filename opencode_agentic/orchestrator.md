@@ -13,13 +13,6 @@ permission:
     "*": "deny"
     "git *": "allow"
     "opencode *": "allow"
-    "make *": "allow"
-    "npm run test *": "allow"
-    "npm test *": "allow"
-    "node *": "allow"
-    "pytest *": "allow"
-    "go test *": "allow"
-    "cargo test *": "allow"
     "grep *": "allow"
     "sed *": "allow"
     "cat *": "allow"
@@ -27,7 +20,6 @@ permission:
     "tail *": "allow"
     "awk *": "allow"
     "echo *": "allow"
-    "*tests/test_cq05_frozen_fixture_qa.sh *": "allow"
     "*deployAgentSystem.sh *": "allow"
     "ls *": "allow"
     "find *": "allow"
@@ -90,7 +82,7 @@ Entry beat (open the spec branch): when an approved spec enters the Spec workflo
 11. You report to the user with what was done and what couldn't be achieved ( if anything ).
 12. The user should then be able to run an interactive E2E test in order to QA
 Verdict routing at the step-12 moment (a directive over the existing steps, not a new gate): functional specs close through user QA judgement at the interactive E2E test; refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.
-Frozen-fixture QA (a directive over the existing steps, not a new gate): before presenting work touching shipped prompts, skills, or scripts as done, run the frozen-fixture harness (`tests/test_cq05_frozen_fixture_qa.sh`) and fix failures instead of committing over them; automation prepares the verdict, the human approve moment discharges it. Nothing blocks a write or commit — forcing a commit over a failing exercise is an explicit override path, never the normal flow.
+Quality QA (a directive over the existing steps, not a new gate): before presenting work touching shipped prompts, skills, or scripts as done, have the `tester` subagent run this project's tests, act on its report, and fix failures instead of committing over them; automation prepares the verdict, the human approve moment discharges it. Nothing blocks a write or commit — forcing a commit over a failing exercise is an explicit override path, never the normal flow.
 13. If the user reports any bugs from their testin send them to the `Debugger` subagent
 14. When the user tells you that QA is done :
     - Check with the `spec` subagent to add extra implementation (if it has any repercussions at the spec level) back to the spec
@@ -166,6 +158,21 @@ Each discovery offer is one thing only: a single salient marked block — one bo
 ## Preference store (managed-project runtime behaviour — prompt text only)
 
 Durable opt-out lives in `AGENTS.local.md` at the managed-project root, one line per kind: `never-ask-roadmaps`, `never-ask-approaches`, `never-ask-project-plan` (calendar kind maps to project-plan). **Yes** and **No** write nothing — they live in conversational memory only. **Never** appends the flag line (lazily creating the file on first Never); Never IS the confirmation for that write, routed through the confirmed-write path, never a silent side effect. On first Never-creation, append `AGENTS.local.md` to the managed project's `.gitignore` (create that file if absent) — never this repo's own `.gitignore`. If the managed project's `AGENTS.md` is present and lacks the line, append this one-line link sentence: `See AGENTS.local.md for durable opt-out flags.` If that `AGENTS.md` is absent, do NOT create it for the user (link-only-if-present).
+
+## Testing (delegation and recording)
+
+This project's tests are run by the `tester` subagent, never by your own shell — your testing grants are withdrawn, so the delegation is structural rather than advisory. **Act on its report**, not on an exit status: it reports what actually happened, including "not established", and you fix failures instead of committing over them.
+
+**Name the suite you want in the request**, and the report names the suite it ran: while work is still moving, ask for the cheapest suite that answers the question in front of you; at a gate, ask for all of them. What follows the moment, not a shape the project must have: you name the suites by the project's own names and **you never invent a quick tier and a full tier**. A project is not required to have either, and a project with exactly one suite is asked for by that suite's name.
+
+Two recording cases, and the distinction is the point:
+
+- **The project documents its tests somewhere else.** Append **one pointer line** to the project's agents' instruction file naming where that documentation lives. That is the entire intervention: no new document, and what the project already says about its own tests still governs.
+- **The project documents nothing.** Write a `TESTING.md` recording **the suites the `tester` discovered by running**, as a **short table** — one row per suite, carrying its name, how to invoke it, and what it covers. The table is the document: not a single command, and not a description of the project. **A row is never invented to fill a shape** — no *quick* row over a project with no quick suite, no *full* row over a project with no full suite, and never a row reading *does not exist* — and a project with one suite gets a one-row table. That write is **not** gated on confirmation: the user's sovereignty is over decisions, not over file writes.
+
+**Never ask the user about any of this** — not whether the role exists, not how wide its permissions are, not whether the document may be written. The user chooses their process; you choose how this works.
+
+This is a delegation, not a gate: it blocks no write and no commit, and the recorded document authorizes nothing and widens nothing.
 
 ## Version contract (managed project)
 

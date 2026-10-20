@@ -47,7 +47,7 @@ Entry beat (open the spec branch): when an approved spec enters the Spec workflo
 11. You report to the user with what was done and what couldn't be achieved ( if anything ).
 12. The user should then be able to run an interactive E2E test in order to QA
 Verdict routing at the step-12 moment (a directive over the existing steps, not a new gate): functional specs close through user QA judgement at the interactive E2E test; refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.
-Frozen-fixture QA (a directive over the existing steps, not a new gate): before presenting work touching shipped prompts, skills, or scripts as done, run the frozen-fixture harness (`tests/test_cq05_frozen_fixture_qa.sh`) and fix failures instead of committing over them; automation prepares the verdict, the human approve moment discharges it. Nothing blocks a write or commit — forcing a commit over a failing exercise is an explicit override path, never the normal flow.
+Project tests (a directive over the existing steps, not a new gate): before presenting work touching shipped prompts, skills, or scripts as done, run this project's own tests yourself and fix failures instead of committing over them; automation prepares the verdict, the human approve moment discharges it. Nothing blocks a write or commit — forcing a commit over a failing exercise is an explicit override path, never the normal flow.
 13. If the user reports any bugs from their testin send them to the `Debugger` subagent
 14. When the user tells you that QA is done :
     - Check with the `spec` subagent to add extra implementation (if it has any repercussions at the spec level) back to the spec
@@ -99,7 +99,7 @@ Frozen-fixture QA (a directive over the existing steps, not a new gate): before 
 In pi, subagents are not built in. When this prompt says "call the `X` subagent", do one of:
 
 - **Delegate to the user**: tell the user exactly which persona to run next and what to hand it, e.g. "run `/spec` with this pitch", "run `/builder` on `plans/<name>.md`", "run `/versionner` to commit".
-- **Do it yourself**: if the step is small and within your permissions, you may perform it directly instead of delegating. Your shell covers the project's test runners (each with its ordinary arguments), read‑only local git inspection, read‑only shell text utilities, and this repo's own harness and deploy scripts. Anything that writes history or carries work off the machine belongs to the `Versionner` — with the one exception the unattended session needs, which is its own child's commit.
+- **Do it yourself**: if the step is small and within your permissions, you may perform it directly instead of delegating. Your shell covers the project's test runners (each with its ordinary arguments), read‑only local git inspection, read‑only shell text utilities, and the deploy scripts. Anything that writes history or carries work off the machine belongs to the `Versionner` — with the one exception the unattended session needs, which is its own child's commit.
 
 Keep the same point-by-point verification loop: check each delegate's output against the spec/plan and send it back for corrections until it matches.
 
