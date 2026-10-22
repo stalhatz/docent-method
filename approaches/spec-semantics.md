@@ -1,5 +1,5 @@
 ---
-modified_date: 2026-09-04
+modified_date: 2026-10-22
 ---
 
 # Spec Semantics
@@ -16,11 +16,15 @@ The positive definition of what a spec *is* lives in the **"Spec semantics"** wo
 
 **Functional QA has a realism floor.** Void-function mocks are insufficient for QA — they remain fine for unit/regression. QA needs test data as real as possible. This floor is what enables good QA; QA artifacts may be reused at gates but are not automatic testing.
 
+**The freeze is on the described system, not the text.** An implemented spec's described system — its scope, behaviour, constraints, and observable surface — is frozen: a change to it needs an amendment spec. Its text may be revised at any time — a text revision that still describes the same system — while the implementation tag stays on the implementing commit and the maturity score stays frozen. A correction commit that more correctly implements the same described system moves the implementation tag to that commit, with no amendment spec. A false statement about what was implemented is kept for the record with a parenthetical correction beside it, unless an amendment or superseding spec already corrects it. Other factual errors may be corrected directly.
+
 ### Why (rationale)
 
 The workflow is AI-driven: the user is absent during development and there is no in-flight negotiation. Front-loaded deliberation — the spec as the finest artifact, the last place where what gets created is deliberately fixed (VISION principle 2) — plus back-loaded approval — the user QA/consent gate (VISION principle 1, user sovereignty) — are therefore load-bearing: what is not deliberately fixed up front cannot be negotiated mid-flight, and what is built is not done until the user judges it.
 
 The obligations are directives over gates: they tell agents how to shape and judge specs, and impose no new mandatory artifact — they constrain the spec the user already writes (VISION principle 7, use what you need).
+
+The rationale is that implemented specs are read as context and history, so the text must stay useful; Git preserves the old wording and the metadata connections preserve the trace, while the described system must not move because a later commit would otherwise re-implement it differently. A correction commit is the implementation catching up to the description, not the description moving, so it is the one case where the tag follows the work without a new spec.
 
 ### Scope
 
@@ -33,6 +37,7 @@ A **horizontal principle** (per VISION principle 5, horizontal–vertical separa
 - Keep verdicts predictable: functional specs carry observable surface plus real-complexity QA for user judgement; refactor/testing specs stay automatic pass/fail; documentation moves only on explicit precise agreement.
 - Keep functional QA honest: void-function mocks never count as QA; test data stays as real as possible, so user judgement rests on something real.
 - Impose nothing new: constrain the spec the user already writes; no additional mandatory artifact (VISION principle 7).
+- Keep implemented specs useful as context: freeze the described system, allow the text to improve, route described-system changes to amendment specs, and let a correction commit move the tag when the implementation is defective.
 
 ## Hypotheses
 
@@ -41,6 +46,7 @@ A **horizontal principle** (per VISION principle 5, horizontal–vertical separa
 - The three-way verdict split matches how approval actually works: user judgement where behaviour is observable, automatic checks where nothing observable changes, explicit agreement where words change.
 - A realism floor on QA inputs is the cheapest route to trustworthy user QA: real-as-possible data exposes what mocks hide, without requiring automatic testing.
 - Directives suffice: agents that shape specs to these boundaries need no gate to enforce them, because the user QA/consent moment catches drift.
+- The distinction is judgeable in practice: an author can tell whether a revision changes what a later implementer would build.
 
 ## Evidence
 
@@ -48,3 +54,4 @@ A **horizontal principle** (per VISION principle 5, horizontal–vertical separa
 - Concrete QA illustrations from the same rulings, recorded here as evidence only: a real-like document, a real server part, a small local model where relevant — instances of "as real as possible", not requirements in themselves.
 - Effort and estimate ground truth belongs to the spec itself as frontmatter metadata: the existing `size:` field is its degenerate form (cf. the planning-document-layers theme); richer estimate fields are future spec-level work. Nothing in this theme adds a sizing artifact or a planning number to any other layer.
 - Positive counterpart — the "Spec semantics" working-rule bullet added to `VISION.md` on 2026-09-04: the user's living definition of a spec (a notional unit of change, not a size slice; kept as small as possible under notional conciseness and E2E testability; verdict and documentation rules; soft same-level scoping). The Principle above links that bullet instead of restating it; this theme carries only the negative boundary and rationale around it.
+- The user's clarifying ruling of 2026-10-22: an implemented spec freezes the described system, not the text; a text revision may be made at any time; a described-system change needs an amendment spec with its own code; a correction commit that more correctly implements the same described system moves the implementation tag to that commit; and a false statement about what was implemented is kept with a parenthetical correction unless a successor corrects it.

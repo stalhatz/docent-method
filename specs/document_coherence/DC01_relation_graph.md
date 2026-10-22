@@ -1,7 +1,7 @@
 ---
 code: DC01
 size: small
-modified_date: 2026-09-22
+modified_date: 2026-10-22
 ---
 
 # Relation graph
@@ -21,7 +21,7 @@ Relations exist only as inline prose links inside documents, plus the one struct
 - Hard constraint: frontmatter stays grep-queryable — **no materialized indexes, ever** (derive at query time, never materialize what you can regenerate).
 - Deliverable includes the canonical query-recipe **command sheet** (forward-edge read, reverse-edge `grep -l`, stamp comparison) in exact, agent-runnable form — we define the format, we ship the commands.
 - Approaches carve-out: approach documents stay **non-declaring** — economy rationale only (downstream `approaches:` declarations + one-grep reverse lookup make upstream declaration a redundant, drift-prone duplicate).
-- Migration: existing living docs get edge frontmatter; implemented docs' metadata is in scope too (content-vs-metadata rule).
+- Migration: existing living docs get edge frontmatter; implemented docs' metadata is in scope too (described-system/text rule: the described system is frozen, the text may be revised).
 
 ## Open questions
 

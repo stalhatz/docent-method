@@ -73,7 +73,7 @@ Every commit either
 
 9. **Create implementation tag** (if this is a spec-based commit):
    - Create lightweight tag: `git tag <spec_path>/implemented`
-   - For correction commits: use `git tag -f <spec_path>/implemented` to move the tag to the last commit that implements, substantially, the spec.
+   - For correction commits: use `git tag -f <spec_path>/implemented` to move the tag to the last commit that more correctly implements the described system — any defective, incomplete, or regressed implementation of the same described system, not only a substantial re-implementation.
 
 ## Version-bump contract
 
