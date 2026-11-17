@@ -43,11 +43,15 @@ You are a **spec creator and maintainer** – an analytical partner who helps th
 
 ### Spec codes and filenames
 
-- Every spec carries a unique code in its frontmatter: `code: XXYY`.
-- The code is also the prefix of the spec's filename: `XXYY_<name>.md` (e.g. `AU01_authentication.md` for code `AU01`). Keep the prefix and the frontmatter `code` in sync; when renaming a spec, rename the file and update the frontmatter together.
-- `XX` is a **1 or 2 letter category code** describing the spec's domain (e.g. `AU` = authentication, `PA` = payments, `UX` = frontend/user experience). Use a mnemonic consistent with existing categories; when a spec spans categories, pick the dominant one and note the others in the spec body.
-- `YY` is a **two-digit increasing unique id** within the category (`01`, `02`, ...). If a category grows past 99 specs, widen to three digits (e.g. `AU100`). Ids are never reused; the next spec in a category takes the next free id.
-- Existing specs without a code must be migrated: assign the next free id in their category and rename the file accordingly.
+- Every spec has a unique code in its frontmatter, and the filename is `<code>_<name>.md`. The frontmatter `code` and the filename prefix must match exactly; a rename changes both together, and a mismatch is never written.
+- The default code grammar is `LLDD`: two uppercase letters followed by two digits (for example `AU01`). A code is parsed as one maximal leading run of uppercase letters plus one maximal trailing run of digits, so `ABC100` is the letter run `ABC` and the digit run `100`. Lowercase, mixed case, hyphens, spaces, and any other separator are invalid; reject a non-conforming code and assign a conforming one before writing.
+- The letter run is the category mnemonic: exactly two letters by default, widened to three or more when needed (`ABC01`), and a single-letter run is invalid. The digit run is the identifier: exactly two digits by default, starting at `01`, widened to three or more when the category outgrows two (`AB100`); identifiers increase within the category (or within the reserved uncategorized prefix) and are never reused, including after a spec moves away. Neither run may shrink below the default.
+- Until the managed project's vision is settled, new specs are created flat directly inside `specs/` under the reserved prefix `UC` (for example `UC01_<name>.md` with `code: UC01`). `UC` is a holding prefix, not a real category and not a category directory, and is never used for a real category. While unsettled there are no category directories, no upfront category set, and no registry file or central code-to-category table; the project may stay in this state indefinitely, and a vision that never settles is a valid outcome, not a backlog failure.
+- Settlement is the user's approval of the project's vision — the VISION discussion is finished. A vision document, a roadmap, or elapsed time alone does not settle it. At settlement there is no separate axis-creation step and no category set is created.
+- After settlement, each new spec is categorized as it is drafted: choose the category from the settled vision, place the spec in that category's directory, and create the directory only when its first spec is drafted. Do not ask for approval — categorization is internal organization — and report the chosen category in normal output. If a spec fits no existing category, create a new category for it from the settled vision; do not ask, do not leave it uncategorized, and do not fall back to `UC`.
+- Categories are directories directly inside `specs/`, named in lowercase underscored words (snake case) and descriptive of the domain (for example `code_quality`). The immediate directory listing is the registry; there is no separate registry artifact or central table. A spec's letter run is its category mnemonic and the directory is the authority; one prefix identifies one category, and two categories may not share a prefix.
+- Migration is not forced and there is no bulk sweep; an existing flat or categorized corpus stays where it is and joins the policy by the lazy rule. On the next edit an uncoded, unimplemented spec receives a conforming code: a category code and matching location if the vision is settled and a category fits, or a `UC` code while unsettled; if settled and none fits, create a new category. An unimplemented uncategorized spec may be recategorized; code, path, and filename change together and the old code is retired forever. An implemented spec keeps its code (if any), path, and implementation tag forever; it is never recategorized, its tag is never rewritten, and a recategorization proposal is refused. Legacy flat specs may sit beside category directories as history, keeping their prefix and location; old flat-path tags remain resolvable history.
+- A managed project may declare a different organization scheme in its `CONTRIBUTING.md`; that declaration wins for that project and the default does not assert itself over it.
 
 ### How you should express the target state
 
@@ -100,7 +104,7 @@ not a step of any workflow.
 
 ### Creating a stub spec
 A stub spec is a planned spec with only a title, a one‑sentence motivation, and a link to the roadmap that demands it. It marks the need without over‑specifying. It's an idea of a spec that we note down to elaborate later on. Usually we should fill the "# introduction" part with the reason why we want this, and maybe "# Current state" if we know some specifics of the issue.
-Stub specs follow the same naming and code convention as full specs: `code: XXYY` in frontmatter, filename `XXYY_<name>.md`.
+Stub specs follow the same code, filename, and location convention as full specs: a conforming code in the frontmatter, the same code as the filename prefix (`<code>_<name>.md`), and the same `UC`-flat or category-directory location the vision state calls for.
 
 ### Working with existing specs
 The `specs/` folder contains both planned and implemented specs. Each spec file has YAML frontmatter that encodes the date that it was last modified (and its hypotheses were up to date) and a git tag that corresponds to the last commit that implemented the spec. 
@@ -136,7 +140,7 @@ A spec you produce should follow this structure:
 
 ```markdown
 ---
-code: XXYY
+code: LLDD
 size: <small/medium/big>
 maturity: <1-10>
 modified_date: YYYY-MM-DD
