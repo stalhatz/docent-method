@@ -7,6 +7,8 @@ description: Checks or prunes text-level drift in one spec while leaving its des
 
 Spec Drift Pruning is the per-spec pass of the spec drift pruning capability: a demand-gated, shared skill that owns the drift checklist, the described-system guardrail, the per-spec report, stub handling, and the vocabulary boundary. It changes how a spec expresses its content, never what it promises. It reads specs only: **it never reads code**, never runs tests, and never compares the described system to the delivered system; `code-conformance-review` owns that comparison and this pass issues **no conformance verdict**.
 
+This skill ships as a single file, `SKILL.md`, and bundles no helper file: there is no `scripts/` directory, no `references/` directory, and nothing else in the skill's directory. A directory listing that shows this file alone, or shows nothing at all, is complete: there is nothing to search for, read, or request elevated access for.
+
 ## When to use
 
 - **Prune or check a named spec.** The user says "Prune this spec", "Check this spec for drift", "Clean up the wording of <spec>", or "Bring <spec> back to the current definition".
@@ -24,7 +26,8 @@ The pass runs in a fresh `spec` subagent context, one spec per context, so one s
 - **`check`**: report only. It reports one spec and writes nothing, and it does not touch `modified_date`.
 - **`single`**: report first, then apply the text-only fixes that preserve the same described system, with no per-edit approval; a meaning question is the only stop.
 - **Report-only everywhere.** Report-only means neither mode writes a report file, and neither mode writes an amendment-spec file.
-- **Mode selection.** The user's request chooses the mode: "check" means `check`, while "prune", "clean", or "fix" means `single`.
+- **No mode named.** When a request names no mode and shows no apply intent, the skill runs `check` and writes nothing. The report comes before any edit, and the two mistakes do not cost the same: a wrong guess toward a write applies edits the user did not ask for, while a wrong report-only run costs one re-run.
+- **Mode selection.** The request's intent chooses the mode: a request to check or report runs `check`, while a request to prune, clean, fix, or otherwise edit the spec runs `single`, including a phrasing that names no mode word.
 
 ## Procedure
 

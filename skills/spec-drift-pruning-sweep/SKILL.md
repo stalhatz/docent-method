@@ -7,6 +7,8 @@ description: Sweeps a project's spec corpus for text-level drift: `check` invent
 
 Spec Drift Pruning Sweep is the corpus pass of the spec drift pruning capability: a thin caller over [spec-drift-pruning](../spec-drift-pruning/SKILL.md) that owns the inventory, the corpus report, the batching, and the commit plan. The checklist, the guardrail, and the per-spec report shape stay in that skill; the sweep carries no separate pruning logic and does not restate the checklist. It reads specs only: **it never reads code**, never runs tests, and never compares the described system to the delivered system; `code-conformance-review` owns that comparison and the sweep issues **no conformance verdict**.
 
+This skill ships as a single file, `SKILL.md`, and bundles no helper file: there is no `scripts/` directory, no `references/` directory, and nothing else in the skill's directory. A directory listing that shows this file alone, or shows nothing at all, is complete: there is nothing to search for, read, or request elevated access for.
+
 ## When to use
 
 - **Sweep or report the corpus.** The user says "Sweep the specs", "Report drift across all specs", "Clean up the spec corpus", or "Check the whole spec corpus".
@@ -24,6 +26,8 @@ The orchestrator runs the sweep. For each selected spec it invokes `spec-drift-p
 - **`check`**: inventory and corpus report only; it writes nothing.
 - **`sweep`**: corpus report first, then batch-apply text-only fixes.
 - **Report-only everywhere.** Report-only means no report file and no amendment-spec file.
+- **No mode named.** When a request names no mode and shows no apply intent, the skill runs `check` and writes nothing. The report comes before the batch, and the two mistakes do not cost the same: a wrong guess toward a write can edit many specs unattended, while a wrong report-only run costs one re-run.
+- **Mode selection.** The request's intent chooses the mode: a request to report runs `check`, while a request to sweep, clean, or otherwise edit the corpus runs `sweep`, including a phrasing that names no mode word.
 
 ## Procedure
 
@@ -37,7 +41,7 @@ The orchestrator runs the sweep. For each selected spec it invokes `spec-drift-p
 
 ## Commit batching
 
-Commits are batched for readable history: the default is one commit per category directory, split further by a stated spec-count cap of 8 when a category is large, and the split is stated in the report. Each batch's file list and drift classes are stated in the report, and the `versionner` authors the commit message while this skill never commits directly. This meta-repo runs the batch on a branch or a scratch copy, never directly on `main`; a managed project may edit its working tree under the batch. A batch that edits an implemented spec's text keeps its implementation tag and frozen maturity, and only `modified_date` moves. A spec directly under `specs/` is its own batch and a structural finding.
+Commits are batched for readable history: the default is one commit per category directory, split further by a stated spec-count cap of 8 when a category is large, and the split is stated in the report. Each batch's file list and drift classes are stated in the report, and the `versionner` authors the commit message while this skill never commits directly. This meta-repo runs the batch on a branch or a scratch copy, never directly on `main`; a managed project may edit its working tree under the batch. A batch that edits an implemented spec's text keeps its implementation tag and frozen maturity, and only `modified_date` moves. A spec directly under `specs/` is its own batch; a flat spec is a normal batch, not a structural finding.
 
 ## Corpus report shape
 
