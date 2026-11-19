@@ -2,11 +2,14 @@
 set -euo pipefail
 
 # ---------------------------------------------------------------------------
-# CQ01/CQ06: robust, transactional deployment of the whole agent system.
+# CQ01/CQ06/CQ07: robust, transactional deployment of the whole agent system.
 #
-# Two-variant install (CQ06): the default deploys the orchestrated opencode
-# agents (opencode_agentic) + opencode.jsonc; pi deploys the pi package.
-# Skills always deploy to .agents/skills.
+# Three deployable tracks (CQ07): the default deploys the orchestrated opencode
+# agents (opencode_agentic) + opencode.jsonc; v2 deploys the transitory
+# OpenCode V2 trial tree (opencode_v2) + its own opencode_v2.jsonc, installed
+# under the conventional OpenCode configuration name (opencode.jsonc); pi
+# deploys the pi package and no OpenCode configuration. Skills always deploy to
+# .agents/skills. V1 remains the default and v2 is opt-in.
 #
 # - Runs under set -euo pipefail.
 # - Validates CLI args before any work.
@@ -34,12 +37,22 @@ VARIANT=""
 
 print_help() {
   cat <<'EOF'
-Usage: deployAgentSystem.sh [--dry-run] [--project <dir>] [pi]
+Usage: deployAgentSystem.sh [--dry-run] [--project <dir>] [v2|pi]
   Deploys this repo's agent system to XDG user dirs (or, with --project, into <dir>).
 
-  Variants (positional, optional):
-    (default)   deploy the orchestrated opencode agents (opencode_agentic) + opencode.jsonc
-    pi          deploy the pi package + shared skills (no opencode.jsonc)
+  Tracks (positional, optional):
+    (default)   deploy V1, the orchestrated opencode agents (opencode_agentic)
+                and the shared OpenCode configuration (opencode.jsonc)
+    v2          deploy the transitory OpenCode V2 trial tree (opencode_v2)
+                and its own OpenCode configuration (opencode_v2.jsonc)
+    pi          deploy the pi package and shared skills (no OpenCode configuration)
+
+  Both opencode tracks install their configuration under the conventional
+  OpenCode name (opencode.jsonc). V1 remains the default track: v2 is a
+  transitory, opt-in trial install for a machine that tests V2 while another
+  keeps V1 — an interim track, not a third lasting variant, and not a claim
+  that V2 is complete. Replacing V1 with V2 and retiring V1 is a follow-up
+  decision, not part of this install.
 
   Options:
     --project <dir>   deploy into project <dir> instead of user config
@@ -81,7 +94,7 @@ while [[ $# -gt 0 ]]; do
       fi
       shift 2
       ;;
-    pi)
+    v2|pi)
       if [[ -n "$VARIANT" ]]; then
         echo "error: only one variant may be specified: $1" >&2
         exit 2
@@ -96,15 +109,17 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-# Step 3 — build the target list (src, dst_dir, kind)
+# Step 3 — build the target list (src, dst_dir, kind, optional destination name)
 SRC=()
 DST_DIR=()
 KIND=()
+DST_NAME=()
 
 add_target() {
   SRC+=("$1")
   DST_DIR+=("$2")
   KIND+=("$3")
+  DST_NAME+=("${4:-}")
 }
 
 # Skills are always deployed (user + project, all variants)
@@ -114,35 +129,51 @@ else
   add_target ./skills "$HOME/.agents/skills" dir
 fi
 
-# Config file: default (orchestrated) only (NOT pi — pi is not opencode)
-if [[ "$VARIANT" != "pi" ]]; then
-  if [[ -n "$PROJECT_DIR" ]]; then
-    add_target ./opencode.jsonc "$PROJECT_DIR/.opencode" file
-  else
-    add_target ./opencode.jsonc "$HOME/.config/opencode" file
-  fi
+# Configuration file: source-selected per OpenCode track (NOT pi — pi is not opencode).
+# Both OpenCode tracks install under the conventional name opencode.jsonc.
+if [[ -n "$PROJECT_DIR" ]]; then
+  OPENCODE_CFG_DIR="$PROJECT_DIR/.opencode"
+else
+  OPENCODE_CFG_DIR="$HOME/.config/opencode"
 fi
+case "$VARIANT" in
+  pi)
+    ;;
+  v2)
+    add_target ./opencode_v2.jsonc "$OPENCODE_CFG_DIR" file opencode.jsonc
+    ;;
+  *)
+    add_target ./opencode.jsonc "$OPENCODE_CFG_DIR" file opencode.jsonc
+    ;;
+esac
 
 # Agents / variant source
-if [[ "$VARIANT" == "pi" ]]; then
-  if [[ -n "$PROJECT_DIR" ]]; then
-    add_target ./pi "$PROJECT_DIR/.pi" dir
-  else
-    add_target ./pi "$HOME/.pi" dir
-  fi
+if [[ -n "$PROJECT_DIR" ]]; then
+  OPENCODE_AGENTS_DIR="$PROJECT_DIR/.opencode/agents"
 else
-  if [[ -n "$PROJECT_DIR" ]]; then
-    add_target ./opencode_agentic "$PROJECT_DIR/.opencode/agents" dir
-  else
-    add_target ./opencode_agentic "$HOME/.config/opencode/agents" dir
-  fi
+  OPENCODE_AGENTS_DIR="$HOME/.config/opencode/agents"
 fi
+case "$VARIANT" in
+  pi)
+    if [[ -n "$PROJECT_DIR" ]]; then
+      add_target ./pi "$PROJECT_DIR/.pi" dir
+    else
+      add_target ./pi "$HOME/.pi" dir
+    fi
+    ;;
+  v2)
+    add_target ./opencode_v2 "$OPENCODE_AGENTS_DIR" dir
+    ;;
+  *)
+    add_target ./opencode_agentic "$OPENCODE_AGENTS_DIR" dir
+    ;;
+esac
 
 # Resolve the final destination path for target index $1 into _DST
 dst_final_for() {
   local i="$1"
   if [[ "${KIND[i]}" == "file" ]]; then
-    _DST="${DST_DIR[i]}/$(basename "${SRC[i]}")"
+    _DST="${DST_DIR[i]}/${DST_NAME[i]:-$(basename "${SRC[i]}")}"
   else
     _DST="${DST_DIR[i]}"
   fi
@@ -220,12 +251,13 @@ done
 
 # Step 6 — copy_to (file vs directory)
 copy_to() {
-  local src="$1" dst="$2" kind="$3"
+  local src="$1" dst="$2" kind="$3" name="${4:-}"
   mkdir -p "$dst"
   if [[ "$kind" == "file" ]]; then
-    # File source: cp -r "$src" "$dst/" preserves the basename and avoids the
-    # ENOTDIR failure that "$src/." would cause for a file.
-    cp -r "$src" "$dst/"
+    # File source: cp -r "$src" "$dst/${name}" preserves the basename (or the
+    # explicit destination name) and avoids the ENOTDIR failure that "$src/."
+    # would cause for a file.
+    cp -r "$src" "$dst/${name:-$(basename "$src")}"
   else
     cp -r "$src/." "$dst/"
   fi
@@ -234,7 +266,7 @@ copy_to() {
 # Step 7 — copy loop + per-target verification + truthful counts
 for i in "${!SRC[@]}"; do
   dst_final_for "$i"
-  copy_to "${SRC[i]}" "${DST_DIR[i]}" "${KIND[i]}"
+  copy_to "${SRC[i]}" "${DST_DIR[i]}" "${KIND[i]}" "${DST_NAME[i]:-}"
 
   if [[ "${KIND[i]}" == "file" ]]; then
     if test -f "$_DST"; then

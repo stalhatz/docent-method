@@ -48,7 +48,7 @@ done
 # Single shared copy: exactly one shipped file carries the shared body marker.
 copies="$(grep -rlF -- "branch list is the mandate" "$SHIPPED" 2>/dev/null | wc -l)"
 [[ "$copies" -eq 1 ]] || fail "shared skill not a single copy ($copies files carry the marker)"
-for d in "$SHIPPED/opencode" "$SHIPPED/opencode_agentic" "$SHIPPED/pi"; do
+for d in "$SHIPPED/opencode" "$SHIPPED/opencode_agentic" "$SHIPPED/opencode_v2" "$SHIPPED/pi"; do
   [[ ! -e "$d/non-interactive-session" ]] || fail "second skill copy under $(basename "$d")"
 done
 

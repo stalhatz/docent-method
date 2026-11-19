@@ -118,8 +118,10 @@
 #   PIN.hashes are untouched.
 #
 # Pre-flight inventory (plan Step 0, verified at build time):
-# - Variant trees reproduced identically across: opencode_agentic, pi
-#   (the surviving opencode_* tree + pi).
+# - Variant trees reproduced identically across: opencode_agentic and pi (the
+#   parity pair) plus opencode_v2 (the transitory V2 seed, CQ07). V2 is
+#   reproduced as a deployable seed, not a parity variant; t1 runs every owner
+#   against it and t7 proves the V2 copy is read.
 # - make_fixture() per-case copy precedent: tests/test_deployAgentSystem.sh L30.
 # - piPkgDir ordered resolution chain precedent: pi/test.cjs (override first,
 #   then package-path lookup, then global-root lookup, single stderr error).
@@ -151,6 +153,9 @@ ALL_AGES="init developed mature"
 # The executable for OWNER covering AGE is "$EXDIR/${prefix}_${age}.sh"; its
 # saved answer is the same path with .golden. Owners select the ages they cover
 # (CQ05 section 3); covering all three is never required.
+# Shipped trees reproduced: opencode_agentic, opencode_v2 (the transitory V2
+# seed, CQ07), skills, and pi. V2 is a deployable seed, not a parity-pair
+# member; t1 runs every owner against it and t7 proves the V2 copy is read.
 OWNER_REGISTRY="\
 CQ03|developed mature|cq03_stub|CQ03 permissions via toy (add/list --tag filter, deny edit) through portable resolution
 SO04|init|so04_maturity|SO04 spec maturity score drafting, selection, and implementation freeze (creation-time)
@@ -205,6 +210,7 @@ recreate() {
   mkdir -p "$dest/shipped" "$dest/home"
   cp -r "$FIXDIR/$age" "$dest/toy"
   cp -r "$REPO/opencode_agentic" "$dest/shipped/opencode_agentic"
+  cp -r "$REPO/opencode_v2" "$dest/shipped/opencode_v2"
   cp -r "$REPO/pi" "$dest/shipped/pi"
   cp -r "$REPO/skills" "$dest/shipped/skills"
   cp "$REPO/deployAgentSystem.sh" "$dest/shipped/deployAgentSystem.sh"
@@ -335,6 +341,13 @@ test_recreate_twice() {
   rm -f "$RUN_OUT" "$RUN_ERR"
   record_result "t1: cross-variant outcomes identical (opencode_agentic/pi)" \
     "$(test "$o_ag" == "$o_pi" && test "$r_ag" -eq "$r_pi"; echo $?)"
+  local o_v2 r_v2
+  run_in_fixture CQ03 developed "$d1" opencode_v2
+  r_v2=$RUN_RC
+  o_v2="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  record_result "t1: CQ03/developed V2 outcome matches the seed (opencode_agentic)" \
+    "$(test "$o_v2" == "$o_ag" && test "$r_v2" -eq "$r_ag"; echo $?)"
   # SO04 init: recreated twice byte-identical, cross-variant outcomes identical.
   local d3 d4
   d3="$(mktemp -d)"
@@ -353,6 +366,13 @@ test_recreate_twice() {
   rm -f "$RUN_OUT" "$RUN_ERR"
   record_result "t1: SO04/init cross-variant outcomes identical (opencode_agentic/pi)" \
     "$(test "$s_ag" == "$s_pi" && test "$sr_ag" -eq "$sr_pi"; echo $?)"
+  local s_v2 sr_v2
+  run_in_fixture SO04 init "$d3" opencode_v2
+  sr_v2=$RUN_RC
+  s_v2="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  record_result "t1: SO04/init V2 outcome matches the seed (opencode_agentic)" \
+    "$(test "$s_v2" == "$s_ag" && test "$sr_v2" -eq "$sr_ag"; echo $?)"
   record_result "t1: each fixture carries shipped/skills with both selection skills" \
     "$(test -f "$d3/shipped/skills/next-specs-candidates/SKILL.md" && test -f "$d3/shipped/skills/best-next-spec/SKILL.md"; echo $?)"
   # NS01 mature: recreated twice byte-identical; cross-variant outcomes identical
@@ -373,6 +393,13 @@ test_recreate_twice() {
   rm -f "$RUN_OUT" "$RUN_ERR"
   record_result "t1: NS01/mature cross-variant outcomes identical (opencode_agentic/pi)" \
     "$(test "$n_ag" == "$n_pi" && test "$nr_ag" -eq "$nr_pi"; echo $?)"
+  local n_v2 nr_v2
+  run_in_fixture NS01 mature "$d5" opencode_v2
+  nr_v2=$RUN_RC
+  n_v2="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  record_result "t1: NS01/mature V2 outcome matches the seed (opencode_agentic)" \
+    "$(test "$n_v2" == "$n_ag" && test "$nr_v2" -eq "$nr_ag"; echo $?)"
   # VS01 mature: recreated twice byte-identical; cross-variant outcomes identical
   # (the exercise reads every shipped tree, so the summary is variant-independent).
   local d7 d8 v_ag v_pi vr_ag vr_pi
@@ -391,6 +418,13 @@ test_recreate_twice() {
   rm -f "$RUN_OUT" "$RUN_ERR"
   record_result "t1: VS01/mature cross-variant outcomes identical (opencode_agentic/pi)" \
     "$(test "$v_ag" == "$v_pi" && test "$vr_ag" -eq "$vr_pi"; echo $?)"
+  local v_v2 vr_v2
+  run_in_fixture VS01 mature "$d7" opencode_v2
+  vr_v2=$RUN_RC
+  v_v2="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  record_result "t1: VS01/mature V2 outcome matches the seed (opencode_agentic)" \
+    "$(test "$v_v2" == "$v_ag" && test "$vr_v2" -eq "$vr_ag"; echo $?)"
   # VS02 mature: recreated twice byte-identical; cross-variant outcomes identical
   # (the exercise reads every shipped tree, so the summary is variant-independent).
   local d9 d10 w_ag w_pi wr_ag wr_pi
@@ -409,6 +443,13 @@ test_recreate_twice() {
   rm -f "$RUN_OUT" "$RUN_ERR"
   record_result "t1: VS02/mature cross-variant outcomes identical (opencode_agentic/pi)" \
     "$(test "$w_ag" == "$w_pi" && test "$wr_ag" -eq "$wr_pi"; echo $?)"
+  local w_v2 wr_v2
+  run_in_fixture VS02 mature "$d9" opencode_v2
+  wr_v2=$RUN_RC
+  w_v2="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  record_result "t1: VS02/mature V2 outcome matches the seed (opencode_agentic)" \
+    "$(test "$w_v2" == "$w_ag" && test "$wr_v2" -eq "$wr_ag"; echo $?)"
   # AG03 mature: recreated twice byte-identical; cross-variant outcomes identical
   # (the exercise reads every shipped tree, so the summary is variant-independent).
   local d11 d12 g_ag g_pi gr_ag gr_pi
@@ -427,6 +468,13 @@ test_recreate_twice() {
   rm -f "$RUN_OUT" "$RUN_ERR"
   record_result "t1: AG03/mature cross-variant outcomes identical (opencode_agentic/pi)" \
     "$(test "$g_ag" == "$g_pi" && test "$gr_ag" -eq "$gr_pi"; echo $?)"
+  local g_v2 gr_v2
+  run_in_fixture AG03 mature "$d11" opencode_v2
+  gr_v2=$RUN_RC
+  g_v2="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  record_result "t1: AG03/mature V2 outcome matches the seed (opencode_agentic)" \
+    "$(test "$g_v2" == "$g_ag" && test "$gr_v2" -eq "$gr_ag"; echo $?)"
   # No ambient checkout path leaks into toy inputs or captured output.
   record_result "t1: no invoking-checkout path in toy inputs or output" \
     "$(test -z "$(grep -r "$REPO" "$d1/toy" 2>/dev/null)" && test "${o_pi#*$REPO}" == "$o_pi"; echo $?)"
@@ -1146,6 +1194,23 @@ REVERT
   rm -rf "$dag9"
   record_result "t7: deleting the fourth cannot-answer bullet from the shipped tester prompt flips AG03 red" \
     "$(test "$neg_a9_rc" -ne 0 && test "${neg_a9_mis#MISMATCH: mature}" != "$neg_a9_mis" && test "$neg_a9_lines" -eq 1; echo $?)"
+  # V2 copy is read: a second skill copy planted in the shipped V2 tree flips
+  # NS01 red with exactly one MISMATCH line. The injected copy deliberately
+  # carries no shared-body marker, so the single-copy count stays 1 and the
+  # failure lands on 'second skill copy under opencode_v2'.
+  local dv2n dv2n_rc dv2n_mis dv2n_lines
+  dv2n="$(mktemp -d)"
+  recreate mature "$dv2n"
+  mkdir -p "$dv2n/shipped/opencode_v2/non-interactive-session"
+  printf 'not the shared skill\n' > "$dv2n/shipped/opencode_v2/non-interactive-session/SKILL.md"
+  run_in_fixture NS01 mature "$dv2n" opencode_v2
+  dv2n_rc=$RUN_RC
+  dv2n_mis="$RUN_MISMATCH"
+  dv2n_lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dv2n"
+  record_result "t7: a second skill copy placed in the shipped V2 tree flips NS01 red (the V2 copy is read)" \
+    "$(test "$dv2n_rc" -ne 0 && test "${dv2n_mis#MISMATCH: mature}" != "$dv2n_mis" && test "$dv2n_lines" -eq 1; echo $?)"
 }
 
 selfcheck() {

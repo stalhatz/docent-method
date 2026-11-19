@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Integration test harness for deployAgentSystem.sh (spec CQ01, re-scoped by CQ06).
-# Sets up sandboxed HOME / project dirs and asserts the 8 required behaviors.
+# Integration test harness for deployAgentSystem.sh (spec CQ01, re-scoped by CQ06
+# and extended by CQ07 to the three deployable tracks: default V1, transitory
+# `v2`, and `pi`).
+# Sets up sandboxed HOME / project dirs and asserts the required behaviors.
 set -u
 
 REPO="/home/stalhatz/Dev/agents"
@@ -34,7 +36,20 @@ make_fixture() {
   cp -r "$REPO/skills" "$fx/skills"
   cp "$REPO/opencode.jsonc" "$fx/opencode.jsonc"
   cp -r "$REPO/opencode_agentic" "$fx/opencode_agentic"
+  cp -r "$REPO/opencode_v2" "$fx/opencode_v2"
+  cp "$REPO/opencode_v2.jsonc" "$fx/opencode_v2.jsonc"
   cp -r "$REPO/pi" "$fx/pi"
+
+  # CQ07: V2 vs V1 source-selection proof. V2 content may be identical to V1's
+  # at landing, so the fixture marks its own V2 copies. Both sentinels mutate
+  # existing files in the fixture copies only (no extra file, no changed file
+  # counts), so the shipped repository stays marker-free. A trailing `//` line
+  # is valid JSONC and a trailing HTML comment is inert markdown; both are
+  # greppable. Injected at fixture-build time, so the proof survives the
+  # follow-up V2-native conversion.
+  { cat "$REPO/opencode_v2.jsonc"; printf '\n// fixture-sentinel: opencode-v2-config\n'; } > "$fx/opencode_v2.jsonc"
+  printf '\n<!-- fixture-sentinel: opencode-v2-tree -->\n' >> "$fx/opencode_v2/tester.md"
+
   echo "$fx"
 }
 
@@ -69,7 +84,29 @@ test_core_bugfix() {
   assert_cmd "core: skills populated" test -n "$(find "$home/.agents/skills" -type f 2>/dev/null)"
   assert_cmd "core: agents populated" test -n "$(find "$home/.config/opencode/agents" -type f 2>/dev/null)"
   assert_cmd "core: agents is the orchestrated tree (orchestrator.md present)" test -f "$home/.config/opencode/agents/orchestrator.md"
+  # Mirror proof: the default run must never carry this fixture's V2 sentinels.
+  assert_cmd "core: default config carries no V2 sentinel" \
+    bash -c "! grep -q 'fixture-sentinel' \"$home/.config/opencode/opencode.jsonc\""
+  assert_cmd "core: default agents carry no V2 sentinel" \
+    bash -c "! grep -rq 'fixture-sentinel' \"$home/.config/opencode/agents\""
   rm -rf "$fx" "$home"
+
+  # V2 (transitory track): its own fixture and fresh home, so neither set of
+  # assertions depends on the other's destination.
+  local fx2 home2
+  fx2="$(make_fixture)"
+  home2="$(mktemp -d)"
+  run_script "$fx2" "$home2" v2
+  assert_cmd "core v2: exit 0" test "$LAST_RC" -eq 0
+  assert_cmd "core v2: tester.md deployed" test -f "$home2/.config/opencode/agents/tester.md"
+  assert_cmd "core v2: agents dir is the V2 tree (sentinel)" \
+    bash -c "grep -rq 'fixture-sentinel: opencode-v2-tree' \"$home2/.config/opencode/agents\""
+  assert_cmd "core v2: opencode.jsonc deployed (non-empty)" test -s "$home2/.config/opencode/opencode.jsonc"
+  assert_cmd "core v2: installed config is the V2 source (sentinel)" \
+    grep -q 'fixture-sentinel: opencode-v2-config' "$home2/.config/opencode/opencode.jsonc"
+  assert_cmd "core v2: skills populated" test -n "$(find "$home2/.agents/skills" -type f 2>/dev/null)"
+  assert_cmd "core v2: source basename never lands" test ! -e "$home2/.config/opencode/opencode_v2.jsonc"
+  rm -rf "$fx2" "$home2"
 }
 
 # ---------------------------------------------------------------------------
@@ -109,6 +146,20 @@ test_arg_validation() {
   run_script "$fx" "$home" --dry-run agentic
   assert_cmd "arg: rejected 'agentic' with --dry-run -> non-zero" test "$LAST_RC" -ne 0
 
+  run_script "$fx" "$home" --dry-run v2
+  assert_cmd "arg: 'v2' token accepted with --dry-run -> zero" test "$LAST_RC" -eq 0
+
+  run_script "$fx" "$home" opencode_v2
+  assert_cmd "arg: 'opencode_v2' tree name -> non-zero" test "$LAST_RC" -ne 0
+  assert_cmd "arg: 'opencode_v2' tree name -> stderr msg" grep -q 'unknown argument' <<<"$LAST_ERR"
+
+  run_script "$fx" "$home" --dry-run opencode_v2
+  assert_cmd "arg: rejected 'opencode_v2' with --dry-run -> non-zero" test "$LAST_RC" -ne 0
+
+  run_script "$fx" "$home" v2 pi
+  assert_cmd "arg: two variants -> non-zero" test "$LAST_RC" -ne 0
+  assert_cmd "arg: two variants -> 'only one variant' msg" grep -q 'only one variant' <<<"$LAST_ERR"
+
   rm -rf "$fx" "$home" "$proj"
 }
 
@@ -135,6 +186,16 @@ test_truthful_counts() {
   reported="$(echo "$LAST_OUT" | grep 'from ./skills' | sed 's/Copied \([0-9]*\).*/\1/')"
   actual="$(find "$home/.agents/skills" -type f | wc -l)"
   assert_cmd "counts: skills reported == actual ($reported vs $actual)" test "$reported" -eq "$actual"
+  rm -rf "$fx" "$home"
+
+  # 4c: V2 run -> the reported count is derived from the V2 target.
+  fx="$(make_fixture)"
+  home="$(mktemp -d)"
+  run_script "$fx" "$home" v2
+  reported="$(echo "$LAST_OUT" | grep 'from ./opencode_v2 ' | sed 's/Copied \([0-9]*\).*/\1/')"
+  actual="$(find "$home/.config/opencode/agents" -type f | wc -l)"
+  assert_cmd "counts v2: reported == actual ($reported vs $actual)" test "$reported" -eq "$actual"
+  assert_cmd "counts v2: reported non-zero" test "$reported" -gt 0
   rm -rf "$fx" "$home"
 }
 
@@ -163,6 +224,31 @@ test_atomic_rollback() {
 }
 
 # ---------------------------------------------------------------------------
+# Test 5b — Atomic / rollback for V2: the already-written configuration target
+# is rolled back when the later agents target fails verification.
+# ---------------------------------------------------------------------------
+test_atomic_rollback_v2() {
+  local fx home
+  fx="$(make_fixture)"
+  home="$(mktemp -d)"
+
+  # Pre-seed skills with a marker file (initial state).
+  mkdir -p "$home/.agents/skills"
+  echo "marker" > "$home/.agents/skills/MARKER.txt"
+  # Corrupt the V2 agents source so the LATER target fails verification.
+  rm -rf "$fx/opencode_v2"; mkdir -p "$fx/opencode_v2"
+
+  run_script "$fx" "$home" v2
+  assert_cmd "atomic v2: failure -> non-zero" test "$LAST_RC" -ne 0
+  assert_cmd "atomic v2: marker restored in skills" test -f "$home/.agents/skills/MARKER.txt"
+  assert_cmd "atomic v2: earlier V2 config write rolled back" test ! -e "$home/.config/opencode/opencode.jsonc"
+  assert_cmd "atomic v2: agents dir absent (was absent initially)" test ! -e "$home/.config/opencode/agents"
+  assert_cmd "atomic v2: no snapshot dirs left" test "$(snapshot_left_count)" -eq 0
+
+  rm -rf "$fx" "$home"
+}
+
+# ---------------------------------------------------------------------------
 # Test 6 — --dry-run: exit 0, prints mappings, writes/snapshots nothing.
 # ---------------------------------------------------------------------------
 test_dry_run() {
@@ -170,11 +256,19 @@ test_dry_run() {
   fx="$(make_fixture)"
   home="$(mktemp -d)"
 
-  for variant in "" pi; do
+  for variant in "" v2 pi; do
     run_script "$fx" "$home" --dry-run $variant
     assert_cmd "dry-run '$variant': exit 0" test "$LAST_RC" -eq 0
     assert_cmd "dry-run '$variant': prints mappings" grep -q 'would copy' <<<"$LAST_OUT"
   done
+
+  # V2 dry-run specifics: selected variant, the V2 rows, and the installed name.
+  run_script "$fx" "$home" --dry-run v2
+  assert_cmd "dry-run v2: prints variant=v2" grep -q 'variant=v2' <<<"$LAST_OUT"
+  assert_cmd "dry-run v2: V2 configuration source row" grep -q './opencode_v2.jsonc' <<<"$LAST_OUT"
+  assert_cmd "dry-run v2: V2 tree row" grep -q './opencode_v2 ->' <<<"$LAST_OUT"
+  assert_cmd "dry-run v2: configuration lands as opencode.jsonc (kind=file)" \
+    grep -q 'opencode.jsonc (kind=file)' <<<"$LAST_OUT"
 
   # Project dry-run too.
   local proj
@@ -182,10 +276,18 @@ test_dry_run() {
   run_script "$fx" "$home" --dry-run --project "$proj"
   assert_cmd "dry-run project: exit 0" test "$LAST_RC" -eq 0
   assert_cmd "dry-run project: prints mappings" grep -q 'would copy' <<<"$LAST_OUT"
+
+  run_script "$fx" "$home" --dry-run --project "$proj" v2
+  assert_cmd "dry-run v2 project: exit 0" test "$LAST_RC" -eq 0
+  assert_cmd "dry-run v2 project: project agents destination" grep -q "$proj/.opencode/agents" <<<"$LAST_OUT"
+  assert_cmd "dry-run v2 project: project configuration destination" grep -q "$proj/.opencode/opencode.jsonc" <<<"$LAST_OUT"
+  assert_cmd "dry-run v2 project: wrote nothing into the project" test ! -e "$proj/.opencode"
   rm -rf "$proj"
 
   # No writes happened and no snapshot dir remains.
   assert_cmd "dry-run: no skills dir created" test ! -e "$home/.agents/skills"
+  assert_cmd "dry-run: no opencode config created" test ! -e "$home/.config/opencode/opencode.jsonc"
+  assert_cmd "dry-run: no agents dir created" test ! -e "$home/.config/opencode/agents"
   assert_cmd "dry-run: no snapshot dirs left" test "$(snapshot_left_count)" -eq 0
 
   rm -rf "$fx" "$home"
@@ -213,6 +315,51 @@ test_project_target() {
   assert_cmd "proj pi: .pi dir" test -n "$(find "$proj/.pi" -type f 2>/dev/null)"
   assert_cmd "proj pi: NO opencode.jsonc" test ! -e "$proj/.opencode/opencode.jsonc"
   rm -rf "$fx" "$proj"
+
+  # v2 (transitory V2 seed + its own configuration, installed under the OpenCode name)
+  fx="$(make_fixture)"; proj="$(mktemp -d)"
+  run_script "$fx" "$proj" --project "$proj" v2
+  assert_cmd "proj v2: skills" test -n "$(find "$proj/.agents/skills" -type f 2>/dev/null)"
+  assert_cmd "proj v2: opencode.jsonc present" test -s "$proj/.opencode/opencode.jsonc"
+  assert_cmd "proj v2: installed config is the V2 source (sentinel)" \
+    grep -q 'fixture-sentinel: opencode-v2-config' "$proj/.opencode/opencode.jsonc"
+  assert_cmd "proj v2: agents populated" test -n "$(find "$proj/.opencode/agents" -type f 2>/dev/null)"
+  assert_cmd "proj v2: agents is the V2 tree (sentinel)" \
+    bash -c "grep -rq 'fixture-sentinel: opencode-v2-tree' \"$proj/.opencode/agents\""
+  assert_cmd "proj v2: tester.md present" test -f "$proj/.opencode/agents/tester.md"
+  assert_cmd "proj v2: source basename never lands" test ! -e "$proj/.opencode/opencode_v2.jsonc"
+  rm -rf "$fx" "$proj"
+}
+
+# ---------------------------------------------------------------------------
+# Test 7b — Replacement, not coexistence: V1 overwrites the shared OpenCode
+# destinations after V2, and a file unique to the previous install survives.
+# ---------------------------------------------------------------------------
+test_replacement_not_coexistence() {
+  local fx home
+  fx="$(make_fixture)"
+  home="$(mktemp -d)"
+
+  run_script "$fx" "$home" v2
+  assert_cmd "replace: V2 first run exit 0" test "$LAST_RC" -eq 0
+  assert_cmd "replace: V2 config occupies the shared path" \
+    grep -q 'fixture-sentinel: opencode-v2-config' "$home/.config/opencode/opencode.jsonc"
+
+  # A file neither variant ships.
+  echo "unique to the trial install" > "$home/.config/opencode/agents/MARKER.txt"
+
+  run_script "$fx" "$home"
+  assert_cmd "replace: V1 after V2 exit 0" test "$LAST_RC" -eq 0
+  assert_cmd "replace: V1 config now occupies the shared path" \
+    bash -c "! grep -q 'fixture-sentinel: opencode-v2-config' \"$home/.config/opencode/opencode.jsonc\""
+  assert_cmd "replace: tester.md no longer carries the V2 tree sentinel" \
+    bash -c "! grep -q 'fixture-sentinel: opencode-v2-tree' \"$home/.config/opencode/agents/tester.md\""
+  assert_cmd "replace: non-shipped marker survives (copy does not delete)" \
+    test -f "$home/.config/opencode/agents/MARKER.txt"
+  assert_cmd "replace: skills still populated" test -n "$(find "$home/.agents/skills" -type f 2>/dev/null)"
+  assert_cmd "replace: source basename never lands" test ! -e "$home/.config/opencode/opencode_v2.jsonc"
+
+  rm -rf "$fx" "$home"
 }
 
 # ---------------------------------------------------------------------------
@@ -263,6 +410,18 @@ test_help() {
   assert_cmd "help: no standalone 'agentic' variant token" \
     test "$(grep -cE '(^|[^_a-zA-Z])agentic([^a-zA-Z]|$)' <<<"$LAST_OUT")" -eq 0
 
+  # CQ07: help names all three deployable tracks and frames V2 as transitory.
+  assert_cmd "help: usage line names v2 and pi" grep -q 'v2|pi' <<<"$LAST_OUT"
+  assert_cmd "help: names the default install" grep -q 'default)' <<<"$LAST_OUT"
+  assert_cmd "help: names the v2 track" grep -q '^    v2 ' <<<"$LAST_OUT"
+  assert_cmd "help: names the pi track" grep -q '^    pi ' <<<"$LAST_OUT"
+  assert_cmd "help: describes v2 as transitory" grep -qi 'transitory' <<<"$LAST_OUT"
+  assert_cmd "help: states V1 remains the default" grep -q 'V1 remains the default' <<<"$LAST_OUT"
+  assert_cmd "help: replacement/retirement is a follow-up decision" grep -q 'follow-up' <<<"$LAST_OUT"
+  assert_cmd "help: pi receives no OpenCode configuration" grep -q 'no OpenCode configuration' <<<"$LAST_OUT"
+  assert_cmd "help: no permanence claim" test "$(grep -ci 'permanent' <<<"$LAST_OUT")" -eq 0
+  assert_cmd "help: no parity claim" test "$(grep -ci 'parity' <<<"$LAST_OUT")" -eq 0
+
   # Short-circuits before validation: a bad --project after --help must NOT error.
   run_script "$fx" "$home" --help --project /nonexistent-dir
   assert_cmd "help: --help short-circuits before --project validation" test "$LAST_RC" -eq 0
@@ -283,8 +442,10 @@ main() {
   test_arg_validation
   test_truthful_counts
   test_atomic_rollback
+  test_atomic_rollback_v2
   test_dry_run
   test_project_target
+  test_replacement_not_coexistence
   test_concurrency
   test_help
 

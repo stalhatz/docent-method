@@ -2,9 +2,10 @@
 code: CQ06
 size: medium
 maturity: 9
-modified_date: 2026-09-28
+modified_date: 2026-11-17
 approaches: [atomic-state-changes, skills-location, runtime-idiom-parity]
 implemented_git_tag: specs/code_quality/CQ06_agentic_default_deployment.md/implemented
+superseded: true
 ---
 
 # Agentic-by-default deployment
@@ -65,6 +66,10 @@ None. The project's repositioning to two runtimes is an existing decision, not p
 ### Supersedes (if applicable)
 
 - [CQ01_deployment_script_robustness](./CQ01_deployment_script_robustness.md) — supersedes the destination-mapping and default-variant portion only. CQ01's transactional snapshot/rollback, post-copy verification, truthful counts, `--dry-run` preview, project target, and file-versus-directory copy semantics remain in force and are inherited unchanged. CQ01 stays frozen as the historical record of the deployment contract.
+
+### Superseded by (if applicable)
+
+- [CQ07_opencode_v2_deployment](./CQ07_opencode_v2_deployment.md) — partially supersedes this spec's variant-set, destination-mapping, and help-text portion only. CQ06's retirement of the non-orchestrated tree, its renamed deployment script, and its frozen-fixture migration remain in force; the two-variant deployment surface it defines is replaced by the three-variant surface described there.
 
 ### Constrained by (if applicable)
 
