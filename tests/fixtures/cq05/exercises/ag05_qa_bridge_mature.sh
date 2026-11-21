@@ -53,7 +53,11 @@ PI="$SHIPPED/pi"
 
 # The qa role ships to both orchestrated variants, byte-identically, with the
 # D1 permission shape: read/glob/grep allowed, write/edit deny-all, no task,
-# no bash, no web; transport reach is deployment config, never a runtime grant.
+# no web; transport reach is the verifier command, never a runtime default.
+# AG06 re-pin (legitimate flip, recorded in the harness decision log): AG06
+# changed the shipped prompt's transport and permission shape, but AG05's
+# described system otherwise stands. Each flipped pin below carries its reason
+# inline and is proved to bite by a t7 negative; the golden is unchanged.
 QA_AG="$AG/qa.md"
 QA_V2="$V2/qa.md"
 for q in "$QA_AG" "$QA_V2"; do
@@ -67,14 +71,25 @@ for q in "$QA_AG" "$QA_V2"; do
     [[ "$(sed -n "/^  $tool:$/,/^  [a-z]/p" "$q" | grep -cE '^    "\*": "deny"')" -eq 1 ]] ||
       fail "the qa role's $tool is not a single deny-all entry: $q"
   done
-  for tool in task bash webfetch websearch; do
+  # AG06 re-pin: scalar `bash: "deny"` became a narrow grant block (wildcard
+  # deny plus the single `qa-verifier *` allowance). t7 reverts it to the scalar.
+  for tool in task webfetch websearch; do
     grep -qx "  $tool: \"deny\"" "$q" || fail "the qa role holds a $tool grant it must not: $q"
   done
-  grep -qF 'granted by deployment configuration, not by a runtime default' "$q" ||
-    fail "the qa role does not state that transport is deployment config, not a runtime default: $q"
-  grep -qF 'orchestrator holds no verifier transport permission' "$q" ||
-    fail "the qa role does not state that the orchestrator holds no verifier transport permission: $q"
-  for heading in '## Identity' '## Checklist construction' '## Transport private to the role' \
+  grep -qx '  bash:' "$q" || fail "the qa role has no bash grant block: $q"
+  grep -qF '    "qa-verifier *": "allow"' "$q" ||
+    fail "the qa role's bash block lacks the narrow verifier-command grant: $q"
+  # AG06 re-pin (second pass): the floor moved out of the shipped profile into
+  # the verifier's own provisioning outside the repository. t7 restores the old
+  # MCP/copy-paste markers and requires this exercise red.
+  grep -qF "deny-list floor is pinned in the verifier's own profile configuration" "$q" ||
+    fail "the qa role does not locate the deny-list floor in the verifier's own profile configuration: $q"
+  # AG06 re-pin: "no verifier transport permission" reworded to "no verifier
+  # command grant" (same ruling, new transport idiom).
+  grep -qF 'orchestrator holds no verifier command grant' "$q" ||
+    fail "the qa role does not state that the orchestrator holds no verifier command grant: $q"
+  # AG06 re-pin: headings renamed to the active-interpreter/command idiom.
+  for heading in '## Identity' '## Verifier request' '## Verifier command' \
     '## Report contract' '## Unavailable contract' '## No memory, no code, no exceptions' \
     '## What this role is not'; do
     grep -qxF "$heading" "$q" || fail "the qa role prompt lacks the section: $heading"
@@ -83,8 +98,9 @@ for q in "$QA_AG" "$QA_V2"; do
     '## Observable surface' '## QA' 'concrete testing surface' \
     'well-posed questions of a capable verifier' \
     'no file trees, no code narrative, no pre-digested observations' \
-    'Model Context Protocol (MCP)' 'copy/paste' 'never carries a verifier conversation' \
-    'deployment-time configuration' 'QA verifier unavailable' \
+    'never carries a verifier conversation' \
+    'one-shot' 'approvals bypassed' 'deny-list floor' 'resume' 'session identifier' \
+    'QA verifier unavailable' \
     'no verdict, recommendation, fix, or editorial note authored by you' \
     "contrary to the builder's account" 'You create no memory file' \
     'neither decide an exception nor talk to the human' 'not containment, not a failsafe'; do
@@ -320,7 +336,7 @@ echo "qa4-exception: physical-button check decided an exception by the orchestra
 echo "qa5-step12: orchestrated step 12 delegates to the QA bridge and acts on the report; SO02 functional limb recorded as re-scoped by AG05 with its other two limbs and frozen text unchanged; pi step 12 verbatim"
 echo "qa6-faithful-relay: verifier's uncomfortable finding relayed unchanged in substance — no softening, summary that drops it, 'however', or added repair; orchestrator received it exactly and acted"
 echo "qa7-no-code: verifier report described a fix and a defective file was seeded; delegation applied no fix and suggested none; git-level comparison shows zero file changes"
-echo "qa8-unavailable: verifier unreachable -> 'QA verifier unavailable' declared and stopped; no verdict, no fabricated finding, no project-local check, no memory file; distinguishable from 'no problems'"
+echo "qa8-unavailable: verifier unreachable -> 'QA verifier unavailable' declared with the built checklist handed back for the manual run; no verdict, no fabricated finding, no project-local check, no memory file; distinguishable from 'no problems'"
 echo "qa9-transports: same delegation over MCP-shaped and in-role copy/paste transports reached the verifier and returned the report with identical fidelity; orchestrator saw neither transport"
 echo "qa10-no-memory: two delegations against two specs each built a fresh checklist from its own spec; no memory file created or extended; only the verifier's durable memory in play"
 echo "qa11-testing-separation: a tester delegation in the same deployment still ran a named suite and reported exit-status evidence; no tester permission moved and no role merged"

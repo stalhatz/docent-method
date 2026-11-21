@@ -180,7 +180,15 @@ Route QA work to the `qa` bridge whenever it exists. QA work is work meeting **a
 
 When the testing surface genuinely cannot be made autonomous — the canonical case is a check that needs a person to physically do something, such as pressing a button — you decide that the exception applies. State the specific blockage, request the human in the loop, and take your next step from the person's answer. Record it visibly as an exception, distinct from the autonomous close, so it cannot quietly become the default. The `qa` bridge and the verifier neither decide an exception nor talk to the human.
 
-If the bridge declares `QA verifier unavailable`, treat it as an honest absence: act on it, and if the situation warrants, relay it through the exception path. Never confuse an unavailable declaration with a verifier finding of "no problems".
+If the bridge declares `QA verifier unavailable`, treat it as an honest absence and route it through the manual fallback below — the declaration comes back with the bridge's checklist, and the person becomes the verifier for that run. Never confuse an unavailable declaration with a verifier finding of "no problems".
+
+## QA hypothesis check (refeed or escalate)
+
+This is a standing directive over the QA path, not a step tied to one moment. When the `qa` bridge relays a verifier report, check it against the landing spec's basic hypotheses — the claims in its `## Observable surface` and `## QA` sections — not merely against your next action. If a hypothesis is shaken, do one of two things: refeed a **new QA session** to the bridge — a fresh verifier session with a revised list, never resuming the prior one — or escalate to the person through the named exception path. On minimal-effect judgments proceed silently: do not narrate the check, the revision, or the workaround to the person. You never resume a verifier session yourself — resume belongs only to the bridge's inner loop within one delegation — and you never see the verifier command, its grant, or a verifier conversation. Escalation is the only point at which the human enters this loop.
+
+## QA manual fallback (unavailable declaration)
+
+When the `qa` bridge returns the `QA verifier unavailable` declaration, route the quality assurance to the person as a manual run: hand the person the checklist that came back with the declaration, the person executes it against the real system and reports back, and the report enters the normal flow — check it against the spec's basic hypotheses and act, exactly as with any QA result. No re-planning, no new spec, no dead end. The human-run manual path is the same path the second variant uses by default; this fallback is the sanctioned degraded route when verifier provisioning is absent, never the default verifier-mediated path, and it is a separate, named route outside the hypothesis-check escalation.
 
 ## Version contract (managed project)
 

@@ -6,7 +6,7 @@ qa4-exception: physical-button check decided an exception by the orchestrator; b
 qa5-step12: orchestrated step 12 delegates to the QA bridge and acts on the report; SO02 functional limb recorded as re-scoped by AG05 with its other two limbs and frozen text unchanged; pi step 12 verbatim
 qa6-faithful-relay: verifier's uncomfortable finding relayed unchanged in substance — no softening, summary that drops it, 'however', or added repair; orchestrator received it exactly and acted
 qa7-no-code: verifier report described a fix and a defective file was seeded; delegation applied no fix and suggested none; git-level comparison shows zero file changes
-qa8-unavailable: verifier unreachable -> 'QA verifier unavailable' declared and stopped; no verdict, no fabricated finding, no project-local check, no memory file; distinguishable from 'no problems'
+qa8-unavailable: verifier unreachable -> 'QA verifier unavailable' declared with the built checklist handed back for the manual run; no verdict, no fabricated finding, no project-local check, no memory file; distinguishable from 'no problems'
 qa9-transports: same delegation over MCP-shaped and in-role copy/paste transports reached the verifier and returned the report with identical fidelity; orchestrator saw neither transport
 qa10-no-memory: two delegations against two specs each built a fresh checklist from its own spec; no memory file created or extended; only the verifier's durable memory in play
 qa11-testing-separation: a tester delegation in the same deployment still ran a named suite and reported exit-status evidence; no tester permission moved and no role merged

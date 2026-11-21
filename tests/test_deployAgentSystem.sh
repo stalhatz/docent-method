@@ -2,6 +2,11 @@
 # Integration test harness for deployAgentSystem.sh (spec CQ01, re-scoped by CQ06
 # and extended by CQ07 to the three deployable tracks: default V1, transitory
 # `v2`, and `pi`).
+# AG06 extends this harness: the narrow verifier command grant ships with the
+# QA role in both orchestrated tracks, the shipped configuration carries no
+# verifier-side floor (the deny-list floor and the verifier's output contract
+# are pinned in the verifier's own provisioning outside the repository), and
+# the pi gap is unchanged.
 # Sets up sandboxed HOME / project dirs and asserts the required behaviors.
 set -u
 
@@ -85,6 +90,16 @@ test_core_bugfix() {
   assert_cmd "core: agents populated" test -n "$(find "$home/.config/opencode/agents" -type f 2>/dev/null)"
   assert_cmd "core: agents is the orchestrated tree (orchestrator.md present)" test -f "$home/.config/opencode/agents/orchestrator.md"
   assert_cmd "core: qa.md deployed" test -f "$home/.config/opencode/agents/qa.md"
+  # AG06: the narrow command grant ships with the role, and the shipped
+  # configuration carries no verifier-side floor — the deny-list floor and the
+  # verifier's output contract are pinned in the verifier's own provisioning
+  # outside the repository, so no qa_verifier profile may appear anywhere.
+  assert_cmd "core: deployed config carries no qa_verifier profile" \
+    bash -c "! grep -qF 'qa_verifier' \"$home/.config/opencode/opencode.jsonc\""
+  assert_cmd "core: deployed qa.md carries the narrow qa-verifier grant" \
+    grep -qF '"qa-verifier *": "allow"' "$home/.config/opencode/agents/qa.md"
+  assert_cmd "core: deployed qa.md carries the minimal QA-session line" \
+    grep -qF 'this is a QA session' "$home/.config/opencode/agents/qa.md"
   # Mirror proof: the default run must never carry this fixture's V2 sentinels.
   assert_cmd "core: default config carries no V2 sentinel" \
     bash -c "! grep -q 'fixture-sentinel' \"$home/.config/opencode/opencode.jsonc\""
@@ -101,6 +116,14 @@ test_core_bugfix() {
   assert_cmd "core v2: exit 0" test "$LAST_RC" -eq 0
   assert_cmd "core v2: tester.md deployed" test -f "$home2/.config/opencode/agents/tester.md"
   assert_cmd "core v2: qa.md deployed" test -f "$home2/.config/opencode/agents/qa.md"
+  # AG06: the V2-sourced config and qa.md carry the same narrow grant, and the
+  # shipped configuration carries no verifier-side floor in either track.
+  assert_cmd "core v2: deployed config carries no qa_verifier profile" \
+    bash -c "! grep -qF 'qa_verifier' \"$home2/.config/opencode/opencode.jsonc\""
+  assert_cmd "core v2: deployed qa.md carries the narrow qa-verifier grant" \
+    grep -qF '"qa-verifier *": "allow"' "$home2/.config/opencode/agents/qa.md"
+  assert_cmd "core v2: deployed qa.md carries the minimal QA-session line" \
+    grep -qF 'this is a QA session' "$home2/.config/opencode/agents/qa.md"
   assert_cmd "core v2: agents dir is the V2 tree (sentinel)" \
     bash -c "grep -rq 'fixture-sentinel: opencode-v2-tree' \"$home2/.config/opencode/agents\""
   assert_cmd "core v2: opencode.jsonc deployed (non-empty)" test -s "$home2/.config/opencode/opencode.jsonc"
@@ -108,6 +131,9 @@ test_core_bugfix() {
     grep -q 'fixture-sentinel: opencode-v2-config' "$home2/.config/opencode/opencode.jsonc"
   assert_cmd "core v2: skills populated" test -n "$(find "$home2/.agents/skills" -type f 2>/dev/null)"
   assert_cmd "core v2: source basename never lands" test ! -e "$home2/.config/opencode/opencode_v2.jsonc"
+  # Mirror proof: neither deployed config carries a private harness name or repo path.
+  assert_cmd "core: no private harness name or repo path in either deployed config" \
+    bash -c "! grep -qiE 'hermes|/home/stalhatz' \"$home/.config/opencode/opencode.jsonc\" \"$home2/.config/opencode/opencode.jsonc\""
   rm -rf "$fx2" "$home2"
 }
 
@@ -439,6 +465,27 @@ test_help() {
 }
 
 # ---------------------------------------------------------------------------
+# Test 10 — AG06 shipping: the pi track keeps the declared gap; the narrow
+# verifier command grant ships only with the orchestrated role and no
+# verifier-side floor ships anywhere.
+# ---------------------------------------------------------------------------
+test_ag06_shipping() {
+  local fx home
+  fx="$(make_fixture)"
+  home="$(mktemp -d)"
+  run_script "$fx" "$home" pi
+  assert_cmd "ag06 pi: exit 0" test "$LAST_RC" -eq 0
+  assert_cmd "ag06 pi: no qa.md in the pi tree" test ! -e "$home/.pi/prompts/qa.md"
+  assert_cmd "ag06 pi: no qa_verifier profile anywhere in the pi home" \
+    bash -c "! grep -rq 'qa_verifier' \"$home/.pi\" 2>/dev/null"
+  assert_cmd "ag06 pi: no qa_verifier profile in a pi config (none deployed)" \
+    bash -c "! grep -rq 'qa_verifier' \"$home/.config/opencode\" 2>/dev/null"
+  assert_cmd "ag06 pi: human-run step-12 line still present verbatim" \
+    grep -qxF '12. The user should then be able to run an interactive E2E test in order to QA' "$home/.pi/prompts/orchestrator.md"
+  rm -rf "$fx" "$home"
+}
+
+# ---------------------------------------------------------------------------
 main() {
   test_core_bugfix
   test_strict_mode
@@ -451,6 +498,7 @@ main() {
   test_replacement_not_coexistence
   test_concurrency
   test_help
+  test_ag06_shipping
 
   echo
   echo "==== SUMMARY: $PASS passed, $FAIL failed ===="
