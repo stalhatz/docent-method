@@ -142,6 +142,27 @@ for q in "$QA_AG" "$QA_V2"; do
     'sanctioned degraded path when provisioning is absent'; do
     grep -qF "$marker" "$q" || fail "the qa role prompt lacks the fallback marker: $marker"
   done
+  # AG06 correction re-pin (round-3 QA evidence): the no-verdict absolute is
+  # enforced — the bridge never solicits a verdict, assessment or overall
+  # judgement from the verifier, in the first request or in a resume
+  # follow-up; the request asks for findings, never for judgement. A
+  # verifier-authored verdict in the relayed report is a provisioning defect
+  # the orchestrator catches, and soliciting one is the bridge causing it.
+  for marker in 'The bridge never solicits a verdict, assessment, or overall judgement from the verifier' \
+    'not in the first request, not in a resume follow-up' \
+    'the request asks for findings, never for judgement' \
+    'soliciting one is the bridge causing it'; do
+    grep -qF "$marker" "$q" || fail "the qa role prompt lacks the solicitation-ban marker: $marker"
+  done
+  # AG06 correction re-pin (round-3 QA evidence): the resume principle is
+  # enforced — an interrupted verifier invocation (a timeout, a killed run)
+  # with an observable session identifier is resumed with the remaining or
+  # revised list, never restarted from zero.
+  for marker in 'If a verifier invocation is interrupted' \
+    'resume that session with the remaining or revised list rather than starting a fresh run' \
+    'recovered by resume, not repeated from zero'; do
+    grep -qF "$marker" "$q" || fail "the qa role prompt lacks the interrupted-resume marker: $marker"
+  done
 done
 [[ "$(cat "$QA_AG")" == "$(cat "$QA_V2")" ]] ||
   fail "qa.md is not byte-identical between opencode_agentic and opencode_v2"

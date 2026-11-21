@@ -170,6 +170,16 @@
 #   transport markers. Each flip is recorded inline at the pin and proved to
 #   bite by a t7 case that reverts the shipped file and requires AG05 red; the
 #   AG05 golden is byte-identical and its described system otherwise stands.
+# - AG06 correction (2026-11-21, round-3 QA evidence): two enforced absolutes
+#   pinned in the AG06 exercise — the bridge never solicits a verdict,
+#   assessment or overall judgement from the verifier (the request asks for
+#   findings, never for judgement; a verifier-authored verdict in the relayed
+#   report is a provisioning defect the orchestrator catches, and soliciting
+#   one is the bridge causing it), and an interrupted verifier invocation with
+#   an observable session identifier is resumed with the remaining or revised
+#   list rather than restarted from zero. Both pins are additive: no existing
+#   pin flipped, no assertion was disturbed, and both goldens are
+#   byte-identical. Each new pin is proved to bite by a t7 negative.
 #
 # Pre-flight inventory (plan Step 0, verified at build time):
 # - Variant trees reproduced identically across: opencode_agentic and pi (the
@@ -229,7 +239,7 @@ VS01|mature|vs01_contract|VS01 commit contract: role contract x2 (bump policy, C
 VS02|mature|vs02_landing|VS02 spec branch landing: role duties x2 (squash landing, highest-wins bump, coherence on full branch diff, conflict surfacing, selective staging, branch-commit mode rename); orchestrator duties x2 (spec/<CODE> opening, landing bump authoring, conflict orders, safety net re-targeted); NS01 accept beat re-scoped to squash in the shared skill; real-git beats 1-12
 AG03|mature|ag03_tester|AG03 tester role: broad shell + zero write/edit + web denied, eleven history-writing refusals after the wildcard; orchestrator runner/harness grants stripped and the quality directive de-named to the tester; child runner grants stripped and its verification beat re-pointed; first variant's shipped tree asserted free of this repository's private harness name; second variant asserted clean of every delta; suite-level cascade (a list of suites, lazy discovery, six-part report naming the suite run, four cannot-answer conditions), the suite-map recording with no invented row, and real projects serving one requested suite, answering a missing suite without a substitute, and recording a one-row map with no second tier
 AG05|mature|ag05_qa_bridge|AG05 QA bridge role: qa.md byte-identical in both orchestrated trees with the D1 permission shape and every body heading; the once-stated orchestrator QA directive with three disjunctive clauses and act-on-report; re-scoped step-12 and verdict-routing lines in the orchestrated trees with the declared-gap tree verbatim; spec-prompt QA delta in all three spec prompts; declared-gap tree clean of every delta; deterministic model over a real spec-derived checklist, a genuine-finding verifier stub, two transports, a memory watcher, a git-diff watcher and an execution trace over all thirteen QA cases
-AG06|mature|ag06_active_qa|AG06 active QA interpretation: qa.md byte-identical in both orchestrated trees with the narrow qa-verifier command grant, the minimal two-part verifier request with its bounded identity and safety rationale, the active-interpreter request-revision duties with silent minimal-effect handling, the within-delegation resume loop and bounded absolutes, and the fluid manual fallback (the unavailable declaration hands back the built checklist as the sanctioned degraded path); the orchestrator hypothesis-check directive with refeed/escalate and the manual-fallback directive routing the person into human-run manual QA with the handed-back checklist, both placed outside byte-compared regions; the bridge's narrow command grant in both prompts with the deny-list floor and output contract pinned in the verifier's own provisioning and no verifier-side floor in either config; declared-gap tree clean of every delta; deterministic model over a resumable verifier command with a genuine finding, misunderstanding correction, silent workaround, faithful relay, fresh-session refeed, git-diff/memory watchers, missing-binary unavailable with checklist handback and manual-run routing, safety pin, tester separation and deployment over twelve QA cases plus five negative proofs"
+AG06|mature|ag06_active_qa|AG06 active QA interpretation: qa.md byte-identical in both orchestrated trees with the narrow qa-verifier command grant, the minimal two-part verifier request with its bounded identity and safety rationale, the active-interpreter request-revision duties with silent minimal-effect handling, the within-delegation resume loop and bounded absolutes, the two enforced absolutes (the bridge never solicits a verdict from the verifier — findings, never judgement — and an interrupted verifier invocation with an observable session identifier is resumed with the remaining or revised list, never restarted from zero), and the fluid manual fallback (the unavailable declaration hands back the built checklist as the sanctioned degraded path); the orchestrator hypothesis-check directive with refeed/escalate and the manual-fallback directive routing the person into human-run manual QA with the handed-back checklist, both placed outside byte-compared regions; the bridge's narrow command grant in both prompts with the deny-list floor and output contract pinned in the verifier's own provisioning and no verifier-side floor in either config; declared-gap tree clean of every delta; deterministic model over a resumable verifier command with a genuine finding, misunderstanding correction, silent workaround, faithful relay, fresh-session refeed, git-diff/memory watchers, missing-binary unavailable with checklist handback and manual-run routing, safety pin, tester separation and deployment over twelve QA cases plus five negative proofs"
 
 # Print the ids of every registered owner, one per line.
 owner_ids() {
@@ -1580,6 +1590,14 @@ REVERT
   ag06_negative "letting the bridge edit a finding flips AG06 red, restoring flips green" ag06_neg_edit_finding
   ag06_negative "carrying a session identifier across a refeed flips AG06 red, restoring flips green" ag06_neg_carry_session
   ag06_negative "restoring a copy/paste reach check flips AG06 red, restoring flips green" ag06_neg_copy_paste_reach
+  # AG06 correction negatives (round-3 QA evidence): the two enforced absolutes
+  # are pinned with teeth — soliciting a verdict from the verifier, or
+  # restarting a fresh run after an interrupted invocation, each flips AG06 red
+  # with a single MISMATCH: mature line, then restoring flips green.
+  ag06_neg_solicit_verdict() { sed -i 's/never solicits a verdict, assessment, or overall judgement from the verifier/solicits a verdict from the verifier/' "$1"; }
+  ag06_neg_fresh_restart() { sed -i 's/resume that session with the remaining or revised list rather than starting a fresh run/start a fresh run instead of resuming that session/' "$1"; }
+  ag06_negative "soliciting a verdict from the verifier flips AG06 red, restoring flips green" ag06_neg_solicit_verdict
+  ag06_negative "restarting a fresh run after an interrupted invocation flips AG06 red, restoring flips green" ag06_neg_fresh_restart
 
   # AG06 re-pin negatives: the AG05 exercise's flipped qa.md pins still bite.
   # Reverting the narrow grant to the scalar bash:deny, or restoring the old
