@@ -36,6 +36,12 @@
 # Contract (locked option 1): exit 0 on match, non-zero on mismatch, a single
 # MISMATCH: mature <divergence> line on mismatch; the harness compares captured
 # stdout against ag03_tester_mature.golden.
+#
+# AG05 re-pin (recorded flip): the step-12 and verdict-routing pins are split —
+# the autonomous QA lines are asserted in the orchestrated tree and the old
+# user-run lines verbatim in pi. The de-naming and declared-gap groups are kept;
+# the success stdout and golden are unchanged. A t7 case reverts the
+# orchestrated verdict-routing line and requires this exercise red.
 set -u
 
 AGE="mature"
@@ -251,10 +257,18 @@ for clause in "a directive over the existing steps, not a new gate" "act on its 
 done
 grep -qE '\b(run|execute)\b[^.]*\byourself\b' <<<"$DIR" &&
   fail "the quality directive still tells the orchestrator to run tests itself"
-grep -qxF "12. The user should then be able to run an interactive E2E test in order to QA" "$O" ||
-  fail "the step-12 quality moment line moved or changed"
-grep -qxF "Verdict routing at the step-12 moment (a directive over the existing steps, not a new gate): functional specs close through user QA judgement at the interactive E2E test; refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement." "$O" ||
-  fail "the step-12 verdict-routing line moved or changed"
+# AG05 FLIP (recorded): step 12 and the verdict-routing line are re-scoped in
+# the orchestrated tree and stay verbatim in the declared-gap tree. The harness
+# t7 reverts the orchestrated verdict-routing line and requires this exercise
+# red, so the flipped pins still bite rather than having been deleted.
+grep -qxF '12. Run the autonomous QA path: delegate QA work to the `qa` bridge, act on its relayed report, and enter the human-in-the-loop path only for exceptions.' "$O" ||
+  fail "the step-12 autonomous QA line moved or changed"
+grep -qxF '12. The user should then be able to run an interactive E2E test in order to QA' "$PI/prompts/orchestrator.md" ||
+  fail "the step-12 user-run line moved or changed in the declared-gap variant"
+grep -qF 'functional specs close through autonomous QA with the orchestrator acting on the relayed report and the human entering only by exception' "$O" ||
+  fail "the verdict-routing functional limb was not re-scoped"
+grep -qxF "Verdict routing at the step-12 moment (a directive over the existing steps, not a new gate): functional specs close through user QA judgement at the interactive E2E test; refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement." "$PI/prompts/orchestrator.md" ||
+  fail "the verdict-routing line moved or changed in the declared-gap variant"
 
 # The recording duties the orchestrator carries are one standing-directives
 # subsection, placed outside every cross-variant byte-comparison region.

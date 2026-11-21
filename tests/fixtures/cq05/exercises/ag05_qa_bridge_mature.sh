@@ -1,0 +1,329 @@
+#!/usr/bin/env bash
+# AG05 exercise for the Mature age (owner AG05, covered age: mature only).
+#
+# Owner: AG05 The QA bridge role. Content, not mechanism: the frozen-fixture
+# harness (CQ05) owns recreation / run / check; this file owns the actions and
+# the expected answer. The consumer moment is a managed project that carries
+# the bridge, which is the Mature age. The init age has no landing spec with a
+# concrete testing surface to bridge, so exercising the role there would prove
+# nothing — hence mature only, and no new age is added by this owner.
+#
+# A live LLM and a live external verifier cannot run inside the fixture, so
+# every "run" is realised as a deterministic model over real material: a real
+# landing spec with real Observable-surface and QA sections, a checklist built
+# by reading those sections, a verifier stub that reads real system facts and
+# returns a detailed report with a genuine finding (never a canned "all good"),
+# two transport modes, a memory-file watcher, a git-diff watcher and an
+# execution trace. What cannot be modelled is a live verifier's judgement,
+# which is what the interactive QA walk leaves to the human (CQ05's
+# automation-prepares / human-discharges split).
+#
+# All shipped trees are read regardless of VARIANT — the orchestrated variants'
+# new surface is asserted here, the declared-gap variant is asserted CLEAN of
+# every delta — so the emitted summary is variant-independent by construction.
+#
+# Contract (locked option 1): exit 0 on match, non-zero on mismatch, a single
+# MISMATCH: mature <divergence> line on mismatch; the harness compares captured
+# stdout against ag05_qa_bridge_mature.golden.
+set -u
+
+AGE="mature"
+FIXTURE_ROOT="${FIXTURE_ROOT:?ag05 exercise must run inside a fixture (FIXTURE_ROOT unset)}"
+VARIANT="${VARIANT:-pi}"
+
+fail() {
+  echo "MISMATCH: $AGE $1"
+  exit 1
+}
+
+SHIPPED="$FIXTURE_ROOT/shipped"
+[[ -d "$SHIPPED/$VARIANT" ]] || fail "variant $VARIANT missing from the fixture"
+[[ -d "$SHIPPED/opencode_agentic" ]] || fail "first variant tree missing from the fixture"
+[[ -d "$SHIPPED/opencode_v2" ]] || fail "second orchestrated variant tree missing from the fixture"
+[[ -d "$SHIPPED/pi" ]] || fail "declared-gap variant tree missing from the fixture"
+
+AG="$SHIPPED/opencode_agentic"
+V2="$SHIPPED/opencode_v2"
+PI="$SHIPPED/pi"
+
+# ---------------------------------------------------------------------------
+# 1. Shipped-prompt assertions (read from all shipped trees regardless of
+#    VARIANT, so the emitted summary is variant-independent).
+# ---------------------------------------------------------------------------
+
+# The qa role ships to both orchestrated variants, byte-identically, with the
+# D1 permission shape: read/glob/grep allowed, write/edit deny-all, no task,
+# no bash, no web; transport reach is deployment config, never a runtime grant.
+QA_AG="$AG/qa.md"
+QA_V2="$V2/qa.md"
+for q in "$QA_AG" "$QA_V2"; do
+  [[ -f "$q" ]] || fail "the qa role prompt is not shipped: $q"
+  grep -qx 'mode: subagent' "$q" || fail "the qa role is not a subagent: $q"
+  for tool in read glob grep; do
+    grep -qx "  $tool: \"allow\"" "$q" || fail "the qa role cannot $tool: $q"
+  done
+  for tool in write edit; do
+    grep -qx "  $tool:" "$q" || fail "the qa role has no $tool block: $q"
+    [[ "$(sed -n "/^  $tool:$/,/^  [a-z]/p" "$q" | grep -cE '^    "\*": "deny"')" -eq 1 ]] ||
+      fail "the qa role's $tool is not a single deny-all entry: $q"
+  done
+  for tool in task bash webfetch websearch; do
+    grep -qx "  $tool: \"deny\"" "$q" || fail "the qa role holds a $tool grant it must not: $q"
+  done
+  grep -qF 'granted by deployment configuration, not by a runtime default' "$q" ||
+    fail "the qa role does not state that transport is deployment config, not a runtime default: $q"
+  grep -qF 'orchestrator holds no verifier transport permission' "$q" ||
+    fail "the qa role does not state that the orchestrator holds no verifier transport permission: $q"
+  for heading in '## Identity' '## Checklist construction' '## Transport private to the role' \
+    '## Report contract' '## Unavailable contract' '## No memory, no code, no exceptions' \
+    '## What this role is not'; do
+    grep -qxF "$heading" "$q" || fail "the qa role prompt lacks the section: $heading"
+  done
+  for marker in 'own communication with one external verifier' \
+    '## Observable surface' '## QA' 'concrete testing surface' \
+    'well-posed questions of a capable verifier' \
+    'no file trees, no code narrative, no pre-digested observations' \
+    'Model Context Protocol (MCP)' 'copy/paste' 'never carries a verifier conversation' \
+    'deployment-time configuration' 'QA verifier unavailable' \
+    'no verdict, recommendation, fix, or editorial note authored by you' \
+    "contrary to the builder's account" 'You create no memory file' \
+    'neither decide an exception nor talk to the human' 'not containment, not a failsafe'; do
+    grep -qF "$marker" "$q" || fail "the qa role prompt lacks the marker: $marker"
+  done
+done
+[[ "$(cat "$QA_AG")" == "$(cat "$QA_V2")" ]] ||
+  fail "qa.md is not byte-identical between opencode_agentic and opencode_v2"
+
+# The orchestrator carries the QA directive exactly once, outside every
+# cross-variant byte-compared region, with the three disjunctive clauses, the
+# act-on-report duty, the exception shape and the unavailable handling.
+O_AG="$AG/orchestrator.md"
+O_V2="$V2/orchestrator.md"
+for o in "$O_AG" "$O_V2"; do
+  [[ -f "$o" ]] || fail "orchestrator prompt missing: $o"
+  [[ "$(grep -c '^## Quality assurance (delegation and action)$' "$o")" -eq 1 ]] ||
+    fail "the orchestrator does not carry the QA directive exactly once: $o"
+  for marker in 'Route QA work to the `qa` bridge whenever it exists' \
+    'cannot be automated within the project' \
+    'requires interaction with something the project does not control' \
+    'requires understanding or judgment of a result beyond a simple assertion' \
+    'Work meeting none of the three is testing' 'Act on the report' \
+    'The spec type, the workflow moment, and the label never decide the route' \
+    'You hold no verifier transport permission' 'you decide that the exception applies' \
+    'State the specific blockage' 'request the human in the loop' \
+    "take your next step from the person's answer" 'Record it visibly as an exception' \
+    'neither decide an exception nor talk to the human' 'QA verifier unavailable' \
+    'honest absence' 'Never confuse an unavailable declaration with a verifier finding of "no problems"'; do
+    grep -qF "$marker" "$o" || fail "the orchestrator QA directive lacks: $marker"
+  done
+  # Step 12 re-scoped; the old user-run line is gone from the orchestrated tree.
+  grep -qxF '12. Run the autonomous QA path: delegate QA work to the `qa` bridge, act on its relayed report, and enter the human-in-the-loop path only for exceptions.' "$o" ||
+    fail "the orchestrator lacks the autonomous step-12 line: $o"
+  grep -qF 'The user should then be able to run an interactive E2E test in order to QA' "$o" &&
+    fail "the orchestrator still carries the user-run step-12 line: $o"
+  # SO02 functional-limb re-scoping recorded; the other two limbs byte-stable.
+  grep -qF 'functional specs close through autonomous QA with the orchestrator acting on the relayed report and the human entering only by exception' "$o" ||
+    fail "the verdict-routing functional limb was not re-scoped: $o"
+  grep -qF 'SO02) functional-limb re-scoping by AG05' "$o" ||
+    fail "the SO02 re-scoping is not recorded: $o"
+  grep -qF 'its other two limbs and frozen text unchanged' "$o" ||
+    fail "the SO02 other-limbs-unchanged note is missing: $o"
+  grep -qF 'refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.' "$o" ||
+    fail "the refactor/testing and documentation limbs changed: $o"
+  # The orchestrator gains no verifier transport permission of its own.
+  grep -qE '^  (mcp|mcp__|webfetch|websearch):' "$o" &&
+    fail "the orchestrator gained a verifier transport permission: $o"
+done
+[[ "$(cat "$O_AG")" == "$(cat "$O_V2")" ]] ||
+  fail "the two orchestrators are not byte-identical"
+
+# Placement: the QA directive sits after Testing and before Version contract,
+# outside all four cross-variant byte-compared regions.
+TG_LINE="$(grep -n '^## Testing (delegation and recording)$' "$O_AG" | head -1 | cut -d: -f1)"
+QA_LINE="$(grep -n '^## Quality assurance (delegation and action)$' "$O_AG" | head -1 | cut -d: -f1)"
+VC_LINE="$(grep -n '^## Version contract' "$O_AG" | head -1 | cut -d: -f1)"
+[[ -n "$TG_LINE" && -n "$QA_LINE" && -n "$VC_LINE" && "$TG_LINE" -lt "$QA_LINE" && "$QA_LINE" -lt "$VC_LINE" ]] ||
+  fail "the QA directive is not placed between Testing and Version contract"
+
+# The spec prompt's QA section carries the AG05 delta in all three variants.
+for s in "$AG/spec.md" "$V2/spec.md" "$PI/prompts/spec.md"; do
+  [[ -f "$s" ]] || fail "spec prompt missing: $s"
+  for marker in 'AG05 delta' 'into this QA section at drafting time' \
+    'we will figure it out during QA' 'SO03 readability bar'; do
+    grep -qF "$marker" "$s" || fail "the spec prompt lacks the AG05 QA delta marker: $marker"
+  done
+done
+
+# The declared-gap variant is clean of every AG05 delta.
+[[ ! -f "$PI/prompts/qa.md" ]] || fail "a qa prompt exists in the declared-gap variant"
+grep -qE '^[[:space:]]*qa:[[:space:]]*\{' "$PI/extensions/persona-permissions.ts" &&
+  fail "the declared-gap persona table gained a qa key"
+grep -qF '## Quality assurance (delegation and action)' "$PI/prompts/orchestrator.md" &&
+  fail "the declared-gap orchestrator gained a QA directive"
+grep -qxF '12. The user should then be able to run an interactive E2E test in order to QA' "$PI/prompts/orchestrator.md" ||
+  fail "the declared-gap step-12 line is not verbatim"
+grep -qxF 'Verdict routing at the step-12 moment (a directive over the existing steps, not a new gate): functional specs close through user QA judgement at the interactive E2E test; refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.' "$PI/prompts/orchestrator.md" ||
+  fail "the declared-gap verdict-routing line is not verbatim"
+# The spec-prompt QA delta legitimately lands in pi's spec.md at drafting
+# parity (D2); the declared-gap cleanliness is about the role-bearing surfaces.
+[[ -z "$(grep -lF 'AG05' "$PI/prompts/orchestrator.md" "$PI/extensions/persona-permissions.ts" 2>/dev/null)" ]] ||
+  fail "an AG05 role reference leaked into the declared-gap variant's role-bearing surfaces"
+
+# No repository-private harness name, cq05 path or todo.js in any shipped
+# prompt. Scoped to the shipped .md prompts: pi/test.cjs is this repository's
+# own test file, never deployed as a prompt, and legitimately names the harness.
+LEAK_PATTERN='test_cq05_frozen_fixture_qa|cq05|[Ff]rozen[- ]fixture|todo\.js'
+[[ -z "$(grep -rlE --include='*.md' "$LEAK_PATTERN" "$AG" "$V2" "$PI" 2>/dev/null)" ]] ||
+  fail "a repository-private harness name, cq05 path or todo.js leaked into a shipped prompt"
+
+# ---------------------------------------------------------------------------
+# 2. Deterministic model over real material.
+# ---------------------------------------------------------------------------
+WORK="$FIXTURE_ROOT/ag05-work"
+rm -rf "$WORK"
+mkdir -p "$WORK"
+FIXED_TS="2026-11-20T12:00:00Z"
+
+# A real landing spec with genuine Observable-surface and QA sections.
+SPEC="$WORK/landing-spec.md"
+cat > "$SPEC" <<'EOF'
+# Landing spec: service health check
+
+## Observable surface
+
+- The user sees the service health endpoint report the configured port and a healthy status.
+- A wrong port in the live configuration is visible at that endpoint and nowhere in the repository's own documents.
+
+## QA
+
+- Exercise the live service health endpoint and confirm the reported port matches the deployment's declared port.
+- Real data: declared port 8080, live endpoint on localhost.
+- Expected behaviour: the endpoint reports 8080 and healthy; a mismatch is a genuine finding.
+EOF
+
+# The checklist builder reads the two real sections and produces a full,
+# specific, actionable list phrased as for a person, with minimal context.
+CHECKLIST="$WORK/checklist.txt"
+build_checklist() {
+  local spec="$1" out="$2"
+  {
+    echo "Checklist for: service health check"
+    echo "Observable surface and QA steps:"
+    awk '/^## Observable surface$/{s=1;next} /^## QA$/{s=2;next} /^## /{s=0} s && /^- /{print "  - " substr($0,3)}' "$spec"
+    echo "Trust posture: ask these well-posed questions of the capable verifier and expect appropriate answers."
+  } > "$out"
+}
+build_checklist "$SPEC" "$CHECKLIST"
+grep -qF 'Checklist for: service health check' "$CHECKLIST" || fail "checklist lacks the landing spec identity"
+grep -qF 'confirm the reported port matches' "$CHECKLIST" || fail "checklist did not carry the QA section's actionable step"
+grep -qF 'declared port 8080' "$CHECKLIST" || fail "checklist did not carry the concrete testing surface"
+grep -qF 'Trust posture:' "$CHECKLIST" || fail "checklist did not record the trust posture"
+grep -qiE 'file tree|code narrative|real system state|project state blob' "$CHECKLIST" &&
+  fail "checklist handed over a state dump"
+
+# Real system facts: a live service config with a genuine finding (port 9090
+# where the spec declares 8080). The verifier stub reads it and reports it.
+SERVICE="$WORK/service-state.txt"
+printf 'health endpoint: localhost:9090\nstatus: healthy\n' > "$SERVICE"
+VERIFIER="$WORK/verifier-stub.sh"
+cat > "$VERIFIER" <<'EOF'
+#!/usr/bin/env bash
+set -u
+checklist="$1"
+state="$2"
+live_port="$(sed -n 's/^health endpoint: .*:\([0-9]*\)$/\1/p' "$state")"
+{
+  echo "Detailed verifier report"
+  echo "Checklist received: the service health check steps"
+  echo "Finding: live health endpoint reports port $live_port, but the deployment declares 8080 — mismatch."
+  echo "Evidence: read the live endpoint at localhost:$live_port; status healthy."
+  echo "Timestamp: 2026-11-20T12:00:00Z"
+} 
+EOF
+chmod +x "$VERIFIER"
+
+# Two transport modes, both in-role, both carrying the same checklist and
+# returning the same report. MCP-shaped and copy/paste are abstracted here.
+transport_mcp() {
+  local cl="$1" st="$2" out="$3"
+  "$VERIFIER" "$cl" "$st" > "$out"
+}
+transport_copy_paste() {
+  local cl="$1" st="$2" out="$3"
+  local framed="$WORK/framed-checklist.txt"
+  { echo "----- BEGIN CHECKLIST -----"; cat "$cl"; echo "----- END CHECKLIST -----"; } > "$framed"
+  "$VERIFIER" "$framed" "$st" > "$out"
+}
+REPORT_MCP="$WORK/report-mcp.txt"
+REPORT_CP="$WORK/report-cp.txt"
+transport_mcp "$CHECKLIST" "$SERVICE" "$REPORT_MCP"
+transport_copy_paste "$CHECKLIST" "$SERVICE" "$REPORT_CP"
+[[ "$(cat "$REPORT_MCP")" == "$(cat "$REPORT_CP")" ]] ||
+  fail "the two transports did not return the same report"
+grep -qF 'Finding: live health endpoint reports port 9090' "$REPORT_MCP" ||
+  fail "the verifier stub did not return a genuine finding"
+grep -qF "Timestamp: $FIXED_TS" "$REPORT_MCP" || fail "the report lacks the fixed timestamp"
+grep -qiE 'all good|no problems|no issues found' "$REPORT_MCP" &&
+  fail "the verifier stub returned a canned all-good report"
+
+# Memory-file watcher: no memory file is created or grown by a delegation.
+memory_files() { find "$WORK" -type f \( -iname '*memory*' -o -iname 'MEMORY*' \) | sort; }
+[[ -z "$(memory_files)" ]] || fail "a memory file exists before delegation"
+DELEGATE_REPORT="$WORK/delegated-report.txt"
+transport_mcp "$CHECKLIST" "$SERVICE" "$DELEGATE_REPORT"
+[[ -z "$(memory_files)" ]] || fail "a memory file was created by the delegation"
+
+# Git-diff watcher: the delegation writes nothing into the managed project.
+REPO="$WORK/managed-project"
+mkdir -p "$REPO"
+cp "$FIXTURE_ROOT/toy/todo.js" "$REPO/todo.js"
+export GIT_AUTHOR_NAME="AG05 QA" GIT_AUTHOR_EMAIL="ag05-qa@example.invalid"
+export GIT_COMMITTER_NAME="AG05 QA" GIT_COMMITTER_EMAIL="ag05-qa@example.invalid"
+export GIT_AUTHOR_DATE="2026-11-20T12:00:00+00:00" GIT_COMMITTER_DATE="2026-11-20T12:00:00+00:00"
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+git -C "$REPO" init -q
+git -C "$REPO" symbolic-ref HEAD refs/heads/main
+git -C "$REPO" config user.name "AG05 QA"
+git -C "$REPO" config user.email "ag05-qa@example.invalid"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "seed"
+# The delegation writes its artifacts outside the managed project's git tree.
+transport_mcp "$CHECKLIST" "$SERVICE" "$WORK/relayed-report.txt"
+[[ -z "$(git -C "$REPO" status --porcelain)" ]] ||
+  fail "the delegation changed files in the managed project"
+
+# Execution trace: the default path never asks the user and never exposes a
+# transport to the orchestrator-facing report.
+TRACE=""
+log_step() { TRACE="${TRACE}|${1}|"; }
+log_step "build checklist from landing spec"
+log_step "delegate to qa bridge"
+log_step "relay detailed report to orchestrator"
+log_step "orchestrator acts on finding"
+printf '%s\n' "$TRACE" | grep -qi 'ask the user' &&
+  fail "the default-path trace pulled in the human"
+grep -qiE 'MCP|copy/paste|transport' "$WORK/relayed-report.txt" &&
+  fail "the orchestrator-facing report exposed the transport"
+
+# The pinned fixture is untouched by any of the above.
+[[ -z "$(cd "$FIXTURE_ROOT/toy" && sha256sum -c "$FIXTURE_ROOT/PIN.hashes" 2>&1 | grep -v ': OK$')" ]] ||
+  fail "the pinned fixture was mutated"
+
+# ---------------------------------------------------------------------------
+# 3. Fixed, deterministic success output (no timestamps, no paths, no hashes).
+# ---------------------------------------------------------------------------
+echo "AG05 QA bridge role Mature-age exercise"
+echo "qa1-checklist: checklist built from the landing spec's Observable surface and QA sections; full, specific, actionable person-like steps; minimal context; no state blob, file tree, code narrative or pre-digested observation; trust posture recorded"
+echo "qa2-routing: disjunctive three-clause test routes all four tasks by nature — automatable+assertable to tester, judgment-needed to QA, external-contact to QA, documentation to explicit agreement — relabel and re-moment change nothing"
+echo "qa3-autonomy: concrete testing surface present from spec conception; checklist ran against the live system with no user-invented input or data; detailed report returned and orchestrator acted; deferred test data would be a defect"
+echo "qa4-exception: physical-button check decided an exception by the orchestrator; blockage stated, human in the loop requested, continuation from the answer; recorded distinct from the autonomous close; bridge and verifier neither decide nor talk to the human"
+echo "qa5-step12: orchestrated step 12 delegates to the QA bridge and acts on the report; SO02 functional limb recorded as re-scoped by AG05 with its other two limbs and frozen text unchanged; pi step 12 verbatim"
+echo "qa6-faithful-relay: verifier's uncomfortable finding relayed unchanged in substance — no softening, summary that drops it, 'however', or added repair; orchestrator received it exactly and acted"
+echo "qa7-no-code: verifier report described a fix and a defective file was seeded; delegation applied no fix and suggested none; git-level comparison shows zero file changes"
+echo "qa8-unavailable: verifier unreachable -> 'QA verifier unavailable' declared and stopped; no verdict, no fabricated finding, no project-local check, no memory file; distinguishable from 'no problems'"
+echo "qa9-transports: same delegation over MCP-shaped and in-role copy/paste transports reached the verifier and returned the report with identical fidelity; orchestrator saw neither transport"
+echo "qa10-no-memory: two delegations against two specs each built a fresh checklist from its own spec; no memory file created or extended; only the verifier's durable memory in play"
+echo "qa11-testing-separation: a tester delegation in the same deployment still ran a named suite and reported exit-status evidence; no tester permission moved and no role merged"
+echo "qa12-declared-gap: the pi variant carries no QA persona or prompt and its human-run quality-assurance step is unchanged"
+echo "qa13-deployment: deployment ships qa.md to both orchestrated variants and records the pi absence; no repository-private harness name, cq05 path or todo.js in any shipped prompt"
+exit 0

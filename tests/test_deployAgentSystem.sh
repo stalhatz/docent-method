@@ -84,6 +84,7 @@ test_core_bugfix() {
   assert_cmd "core: skills populated" test -n "$(find "$home/.agents/skills" -type f 2>/dev/null)"
   assert_cmd "core: agents populated" test -n "$(find "$home/.config/opencode/agents" -type f 2>/dev/null)"
   assert_cmd "core: agents is the orchestrated tree (orchestrator.md present)" test -f "$home/.config/opencode/agents/orchestrator.md"
+  assert_cmd "core: qa.md deployed" test -f "$home/.config/opencode/agents/qa.md"
   # Mirror proof: the default run must never carry this fixture's V2 sentinels.
   assert_cmd "core: default config carries no V2 sentinel" \
     bash -c "! grep -q 'fixture-sentinel' \"$home/.config/opencode/opencode.jsonc\""
@@ -99,6 +100,7 @@ test_core_bugfix() {
   run_script "$fx2" "$home2" v2
   assert_cmd "core v2: exit 0" test "$LAST_RC" -eq 0
   assert_cmd "core v2: tester.md deployed" test -f "$home2/.config/opencode/agents/tester.md"
+  assert_cmd "core v2: qa.md deployed" test -f "$home2/.config/opencode/agents/qa.md"
   assert_cmd "core v2: agents dir is the V2 tree (sentinel)" \
     bash -c "grep -rq 'fixture-sentinel: opencode-v2-tree' \"$home2/.config/opencode/agents\""
   assert_cmd "core v2: opencode.jsonc deployed (non-empty)" test -s "$home2/.config/opencode/opencode.jsonc"
@@ -314,6 +316,7 @@ test_project_target() {
   assert_cmd "proj pi: skills" test -n "$(find "$proj/.agents/skills" -type f 2>/dev/null)"
   assert_cmd "proj pi: .pi dir" test -n "$(find "$proj/.pi" -type f 2>/dev/null)"
   assert_cmd "proj pi: NO opencode.jsonc" test ! -e "$proj/.opencode/opencode.jsonc"
+  assert_cmd "proj pi: NO qa.md (declared gap)" test ! -e "$proj/.pi/prompts/qa.md"
   rm -rf "$fx" "$proj"
 
   # v2 (transitory V2 seed + its own configuration, installed under the OpenCode name)

@@ -453,10 +453,13 @@ function assertOrchestratorNarrowing(c, root) {
     c.ok("orchestrator: the quality directive names no private script", !/tests\/|\.sh\b/.test(directive));
     c.ok("orchestrator: the quality directive names no command for itself", !/\b(run|execute)\b[^.]*\byourself\b/.test(directive));
   }
-  // The step-12 quality moment is frozen and must not have moved.
+  // AG05 re-pin (recorded flip): step 12 is re-scoped to the autonomous QA
+  // path in the orchestrated variants. The old user-run line is gone; the new
+  // autonomous line is asserted verbatim. The declared-gap variant keeps the
+  // old line and is not read by this suite.
   c.ok(
-    "orchestrator: the step-12 line is present verbatim",
-    text.includes("12. The user should then be able to run an interactive E2E test in order to QA")
+    "orchestrator: the autonomous step-12 QA line is present verbatim",
+    text.includes("12. Run the autonomous QA path: delegate QA work to the `qa` bridge, act on its relayed report, and enter the human-in-the-loop path only for exceptions.")
   );
 }
 

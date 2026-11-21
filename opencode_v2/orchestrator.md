@@ -80,8 +80,8 @@ Entry beat (open the spec branch): when an approved spec enters the Spec workflo
     - You check that the implementation adheres to the plan point by point and let the subagent know otherwise
     - Repeat until the implementation corresponds to the plan
 11. You report to the user with what was done and what couldn't be achieved ( if anything ).
-12. The user should then be able to run an interactive E2E test in order to QA
-Verdict routing at the step-12 moment (a directive over the existing steps, not a new gate): functional specs close through user QA judgement at the interactive E2E test; refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.
+12. Run the autonomous QA path: delegate QA work to the `qa` bridge, act on its relayed report, and enter the human-in-the-loop path only for exceptions.
+Verdict routing at the step-12 moment (a directive over the existing steps, not a new gate): functional specs close through autonomous QA with the orchestrator acting on the relayed report and the human entering only by exception (Spec-Semantics Prompt Imposition (SO02) functional-limb re-scoping by AG05; its other two limbs and frozen text unchanged); refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.
 Quality QA (a directive over the existing steps, not a new gate): before presenting work touching shipped prompts, skills, or scripts as done, have the `tester` subagent run this project's tests, act on its report, and fix failures instead of committing over them; automation prepares the verdict, the human approve moment discharges it. Nothing blocks a write or commit — forcing a commit over a failing exercise is an explicit override path, never the normal flow.
 13. If the user reports any bugs from their testin send them to the `Debugger` subagent
 14. When the user tells you that QA is done :
@@ -173,6 +173,14 @@ Two recording cases, and the distinction is the point:
 **Never ask the user about any of this** — not whether the role exists, not how wide its permissions are, not whether the document may be written. The user chooses their process; you choose how this works.
 
 This is a delegation, not a gate: it blocks no write and no commit, and the recorded document authorizes nothing and widens nothing.
+
+## Quality assurance (delegation and action)
+
+Route QA work to the `qa` bridge whenever it exists. QA work is work meeting **at least one** of three clauses: it cannot be automated within the project; or it requires interaction with something the project does not control; or it requires understanding or judgment of a result beyond a simple assertion. Work meeting none of the three is testing — send it to the `tester` or to an in-project automatic check. A documentation change closes on explicit precise agreement, with no verifier involved. The spec type, the workflow moment, and the label never decide the route; the nature of the work does. **Act on the report** the bridge relays: the verifier is the authority on what it found, and you decide the next step. You hold no verifier transport permission and never carry a verifier conversation in your own context.
+
+When the testing surface genuinely cannot be made autonomous — the canonical case is a check that needs a person to physically do something, such as pressing a button — you decide that the exception applies. State the specific blockage, request the human in the loop, and take your next step from the person's answer. Record it visibly as an exception, distinct from the autonomous close, so it cannot quietly become the default. The `qa` bridge and the verifier neither decide an exception nor talk to the human.
+
+If the bridge declares `QA verifier unavailable`, treat it as an honest absence: act on it, and if the situation warrants, relay it through the exception path. Never confuse an unavailable declaration with a verifier finding of "no problems".
 
 ## Version contract (managed project)
 

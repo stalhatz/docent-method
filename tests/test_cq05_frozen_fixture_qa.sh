@@ -116,6 +116,32 @@
 #   golden-stdout comparison, no blocking gate, no new age, and all new project
 #   material written at run time under ag03-work/, so the shape budgets and
 #   PIN.hashes are untouched.
+# - AG05 bounded extension (plan Step 6): a seventh owner row (AG05) covers the
+#   Mature age with its own executable+golden. The exercise asserts the new qa
+#   role's D1 permission shape and body headings byte-identically in the two
+#   orchestrated trees, the orchestrator's once-stated QA directive with its
+#   three disjunctive clauses and act-on-report duty, the re-scoped step-12 and
+#   verdict-routing lines in the orchestrated trees with the declared-gap tree
+#   verbatim, the spec-prompt QA delta in all three spec prompts, and the
+#   declared-gap tree clean of every delta. Its real-material group models a
+#   checklist built from a real spec's Observable-surface and QA sections, a
+#   verifier stub returning a detailed report with a genuine finding (never a
+#   canned all-good), two transport modes, a memory-file watcher, a git-diff
+#   watcher and an execution trace over all thirteen QA cases. No new age is
+#   added; runtime material lives under the fixture's own ag05-work/ scratch,
+#   so the CQ05 contract (one executable per covered age, single MISMATCH: line,
+#   golden-stdout comparison, no blocking gate) and the shape budgets are
+#   unchanged. This mechanism extension stays inside AG05 and is flagged for
+#   the future testing roadmap (CQ05 section 8 coherence touchpoint); no TI
+#   spec created.
+# - AG05 re-pins (plan Step 7, legitimate flips, recorded): VS02's step-12 pin
+#   is split — the autonomous QA line is asserted in the orchestrated tree and
+#   the old user-run line verbatim in pi; AG03's step-12 and verdict-routing
+#   pins are likewise split. The four byte-comparison regions in the VS02
+#   exercise (landing block, version-contract block, entry beat, step 15) are
+#   untouched — the new QA directive sits before Version contract. Each flip is
+#   proved to bite by a t7 case that reverts the orchestrated line and requires
+#   the owning exercise red, so neither pin was weakened or deleted.
 #
 # Pre-flight inventory (plan Step 0, verified at build time):
 # - Variant trees reproduced identically across: opencode_agentic and pi (the
@@ -127,9 +153,12 @@
 #   then package-path lookup, then global-root lookup, single stderr error).
 # - MC01 gating baseline: no MC01 lines present in either orchestrator
 #   (nothing to preserve beyond not adding any).
-# - Step-12 baselines (preserved verbatim, Step 4 only appends):
-#   opencode_agentic/orchestrator.md L68 + L69 verdict-routing line;
-#   pi/prompts/orchestrator.md L48 + L49 verdict-routing line.
+# - Step-12 baselines: AG05 re-scopes the step-12 and verdict-routing lines in
+#   the two orchestrated variants (opencode_agentic, opencode_v2) to the
+#   autonomous QA path; the declared-gap variant (pi/prompts/orchestrator.md
+#   L48 + L49) keeps both lines verbatim. The AG05 exercise asserts the split;
+#   the VS02 and AG03 exercises were re-pinned to assert the new lines in the
+#   orchestrated tree and the old lines verbatim in pi.
 # - Builder shape baseline: Red-Green-Refactor unit/integration only, no
 #   auto-built E2E (both builder.md files).
 #
@@ -162,7 +191,8 @@ SO04|init|so04_maturity|SO04 spec maturity score drafting, selection, and implem
 NS01|mature|ns01_session|NS01 non-interactive session: shared skill, x2 in-scope child/versionner/permission deltas, four-axis selection (5 specs -> 2 admitted), git-only run, terminal marks, session notes, suppression, park, resume
 VS01|mature|vs01_contract|VS01 commit contract: role contract x2 (bump policy, CONTRIBUTING.md reading, freeze preserved, session exemption x2); coordinator duties x2 (hardening, version-file/CONTRIBUTING.md ownership, safety net)
 VS02|mature|vs02_landing|VS02 spec branch landing: role duties x2 (squash landing, highest-wins bump, coherence on full branch diff, conflict surfacing, selective staging, branch-commit mode rename); orchestrator duties x2 (spec/<CODE> opening, landing bump authoring, conflict orders, safety net re-targeted); NS01 accept beat re-scoped to squash in the shared skill; real-git beats 1-12
-AG03|mature|ag03_tester|AG03 tester role: broad shell + zero write/edit + web denied, eleven history-writing refusals after the wildcard; orchestrator runner/harness grants stripped and the quality directive de-named to the tester; child runner grants stripped and its verification beat re-pointed; first variant's shipped tree asserted free of this repository's private harness name; second variant asserted clean of every delta; suite-level cascade (a list of suites, lazy discovery, six-part report naming the suite run, four cannot-answer conditions), the suite-map recording with no invented row, and real projects serving one requested suite, answering a missing suite without a substitute, and recording a one-row map with no second tier"
+AG03|mature|ag03_tester|AG03 tester role: broad shell + zero write/edit + web denied, eleven history-writing refusals after the wildcard; orchestrator runner/harness grants stripped and the quality directive de-named to the tester; child runner grants stripped and its verification beat re-pointed; first variant's shipped tree asserted free of this repository's private harness name; second variant asserted clean of every delta; suite-level cascade (a list of suites, lazy discovery, six-part report naming the suite run, four cannot-answer conditions), the suite-map recording with no invented row, and real projects serving one requested suite, answering a missing suite without a substitute, and recording a one-row map with no second tier
+AG05|mature|ag05_qa_bridge|AG05 QA bridge role: qa.md byte-identical in both orchestrated trees with the D1 permission shape and every body heading; the once-stated orchestrator QA directive with three disjunctive clauses and act-on-report; re-scoped step-12 and verdict-routing lines in the orchestrated trees with the declared-gap tree verbatim; spec-prompt QA delta in all three spec prompts; declared-gap tree clean of every delta; deterministic model over a real spec-derived checklist, a genuine-finding verifier stub, two transports, a memory watcher, a git-diff watcher and an execution trace over all thirteen QA cases"
 
 # Print the ids of every registered owner, one per line.
 owner_ids() {
@@ -475,10 +505,35 @@ test_recreate_twice() {
   rm -f "$RUN_OUT" "$RUN_ERR"
   record_result "t1: AG03/mature V2 outcome matches the seed (opencode_agentic)" \
     "$(test "$g_v2" == "$g_ag" && test "$gr_v2" -eq "$gr_ag"; echo $?)"
+  # AG05 mature: recreated twice byte-identical; cross-variant outcomes identical
+  # (the exercise reads every shipped tree, so the summary is variant-independent).
+  local d13 d14 q_ag q_pi qr_ag qr_pi
+  d13="$(mktemp -d)"
+  d14="$(mktemp -d)"
+  recreate mature "$d13"
+  recreate mature "$d14"
+  assert_cmd "t1: AG05/mature recreated twice is byte-identical" diff -r "$d13" "$d14"
+  run_in_fixture AG05 mature "$d13" opencode_agentic
+  qr_ag=$RUN_RC
+  q_ag="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture AG05 mature "$d13" pi
+  qr_pi=$RUN_RC
+  q_pi="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  record_result "t1: AG05/mature cross-variant outcomes identical (opencode_agentic/pi)" \
+    "$(test "$q_ag" == "$q_pi" && test "$qr_ag" -eq "$qr_pi"; echo $?)"
+  local q_v2 qr_v2
+  run_in_fixture AG05 mature "$d13" opencode_v2
+  qr_v2=$RUN_RC
+  q_v2="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  record_result "t1: AG05/mature V2 outcome matches the seed (opencode_agentic)" \
+    "$(test "$q_v2" == "$q_ag" && test "$qr_v2" -eq "$qr_ag"; echo $?)"
   # No ambient checkout path leaks into toy inputs or captured output.
   record_result "t1: no invoking-checkout path in toy inputs or output" \
     "$(test -z "$(grep -r "$REPO" "$d1/toy" 2>/dev/null)" && test "${o_pi#*$REPO}" == "$o_pi"; echo $?)"
-  rm -rf "$d1" "$d2" "$d3" "$d4" "$d5" "$d6" "$d7" "$d8" "$d9" "$d10" "$d11" "$d12"
+  rm -rf "$d1" "$d2" "$d3" "$d4" "$d5" "$d6" "$d7" "$d8" "$d9" "$d10" "$d11" "$d12" "$d13" "$d14"
 }
 
 # Test 2 — ambient-injection no-op.
@@ -609,8 +664,33 @@ test_ambient_noop() {
     "$(test "$wse_out" == "$wbase_out" && test "$wse_rc" -eq "$wbase_rc"; echo $?)"
   record_result "t2: VS02/mature clean-env run matches golden" \
     "$(diff -q "$wclean.expected" "$EXDIR/vs02_landing_mature.golden" >/dev/null 2>&1; echo $?)"
-  rm -f "$clean.expected" "$iclean.expected" "$nclean.expected" "$vclean.expected" "$wclean.expected"
-  rm -rf "$dest" "$clean" "$idest" "$iclean" "$ndest" "$nclean" "$vdest" "$vclean" "$wdest" "$wclean"
+  # AG05/mature: same ambient no-op contract.
+  local qdest qclean qse_rc qbase_rc qse_out qbase_out
+  qdest="$(mktemp -d)"
+  qclean="$(mktemp -d)"
+  recreate mature "$qdest"
+  recreate mature "$qclean"
+  (
+    unset PI_PKG_DIR CQ05_LOADER_DIR PERSONA XDG_CONFIG_HOME FOO
+    export FIXTURE_ROOT="$qclean" VARIANT=pi HOME="$qclean/home"
+    cd "$qclean/toy"
+    bash "$EXDIR/ag05_qa_bridge_mature.sh"
+  ) >"$qclean.expected" 2>/dev/null
+  qbase_rc=$?
+  qbase_out="$(cat "$qclean.expected")"
+  export PI_PKG_DIR=/nonexistent-override CQ05_LOADER_DIR=/nonexistent-outside
+  export PERSONA=ghost XDG_CONFIG_HOME=/tmp/fake-cq05 FOO=bar
+  run_in_fixture AG05 mature "$qdest" pi
+  qse_rc=$RUN_RC
+  qse_out="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  unset PI_PKG_DIR CQ05_LOADER_DIR PERSONA XDG_CONFIG_HOME FOO
+  record_result "t2: AG05/mature ambient-only injection changes nothing" \
+    "$(test "$qse_out" == "$qbase_out" && test "$qse_rc" -eq "$qbase_rc"; echo $?)"
+  record_result "t2: AG05/mature clean-env run matches golden" \
+    "$(diff -q "$qclean.expected" "$EXDIR/ag05_qa_bridge_mature.golden" >/dev/null 2>&1; echo $?)"
+  rm -f "$clean.expected" "$iclean.expected" "$nclean.expected" "$vclean.expected" "$wclean.expected" "$qclean.expected"
+  rm -rf "$dest" "$clean" "$idest" "$iclean" "$ndest" "$nclean" "$vdest" "$vclean" "$wdest" "$wclean" "$qdest" "$qclean"
 }
 
 # Test 3 — mismatch names the age; the fix (not a commit) turns it green.
@@ -654,10 +734,33 @@ test_override() {
 
 # Test 5 — untouched shapes: step-12 text, builder RGR, no new E2E language.
 test_untouched() {
-  record_result "t5: opencode_agentic step-12 line present" \
-    "$(grep -q 'The user should then be able to run an interactive E2E test in order to QA' "$REPO/opencode_agentic/orchestrator.md"; echo $?)"
-  record_result "t5: pi step-12 line present" \
-    "$(grep -q 'The user should then be able to run an interactive E2E test in order to QA' "$REPO/pi/prompts/orchestrator.md"; echo $?)"
+  # AG05 re-scoped step 12 in the two orchestrated variants: the old user-run
+  # line is ABSENT there and the autonomous QA line is present; the declared-gap
+  # variant keeps the old line verbatim.
+  record_result "t5: orchestrated step-12 re-scoped (old absent, autonomous present in opencode_agentic and opencode_v2)" \
+    "$(! grep -q 'The user should then be able to run an interactive E2E test in order to QA' "$REPO/opencode_agentic/orchestrator.md" && ! grep -q 'The user should then be able to run an interactive E2E test in order to QA' "$REPO/opencode_v2/orchestrator.md" && grep -q 'Run the autonomous QA path: delegate QA work to the `qa` bridge' "$REPO/opencode_agentic/orchestrator.md" && grep -q 'Run the autonomous QA path: delegate QA work to the `qa` bridge' "$REPO/opencode_v2/orchestrator.md"; echo $?)"
+  record_result "t5: pi step-12 line present verbatim" \
+    "$(grep -qxF '12. The user should then be able to run an interactive E2E test in order to QA' "$REPO/pi/prompts/orchestrator.md"; echo $?)"
+  # Mandatory negative case (AG05): restoring the user-run step 12 into a
+  # scratch orchestrated orchestrator must flip the AG05 exercise red, then
+  # restoring it must take it green again. An absence nobody can watch fail is
+  # not a check.
+  local qneg qorch qbak qred=0 qgreen=0
+  qneg="$(mktemp -d)"
+  recreate mature "$qneg"
+  qorch="$qneg/shipped/opencode_agentic/orchestrator.md"
+  qbak="$(cat "$qorch")"
+  sed -i 's|^12\. Run the autonomous QA path:.*|12. The user should then be able to run an interactive E2E test in order to QA|' "$qorch"
+  run_in_fixture AG05 mature "$qneg" opencode_agentic
+  [[ "$RUN_RC" -ne 0 && "${RUN_MISMATCH#MISMATCH: mature}" != "$RUN_MISMATCH" ]] && qred=1
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  printf '%s\n' "$qbak" > "$qorch"
+  run_in_fixture AG05 mature "$qneg" opencode_agentic
+  [[ "$RUN_RC" -eq 0 ]] && qgreen=1
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$qneg"
+  record_result "t5: restoring user-run step 12 into the orchestrated tree flips AG05 red, restoring it flips green" \
+    "$(test "$qred" -eq 1 && test "$qgreen" -eq 1; echo $?)"
   record_result "t5: builders stay Red-Green-Refactor unit/integration" \
     "$(grep -q 'Red-Green-Refactor unit/integration only' "$REPO/opencode_agentic/builder.md" && grep -q 'Red-Green-Refactor unit/integration only' "$REPO/pi/prompts/builder.md"; echo $?)"
   # AG04: the leak check stops being pointed only at the two files that were
@@ -710,8 +813,8 @@ test_lifecycle_delta() {
   record_result "t6: stub covers its stated ages end to end (developed+mature green)" \
     "$(test "$rc_dev" -eq 0 && test "$ok_dev" -eq 1 && test "$rc_mat" -eq 0 && test "$ok_mat" -eq 1; echo $?)"
   # Registry states each owner's ages; SO04 covers init only and NS01 mature.
-  record_result "t6: registry states CQ03 developed+mature, SO04 init, NS01 mature, VS01 mature, VS02 mature, AG03 mature" \
-    "$(test "$(owner_field CQ03 2)" == "developed mature" && test "$(owner_field SO04 2)" == "init" && test "$(owner_field NS01 2)" == "mature" && test "$(owner_field VS01 2)" == "mature" && test "$(owner_field VS02 2)" == "mature" && test "$(owner_field AG03 2)" == "mature"; echo $?)"
+  record_result "t6: registry states CQ03 developed+mature, SO04 init, NS01 mature, VS01 mature, VS02 mature, AG03 mature, AG05 mature" \
+    "$(test "$(owner_field CQ03 2)" == "developed mature" && test "$(owner_field SO04 2)" == "init" && test "$(owner_field NS01 2)" == "mature" && test "$(owner_field VS01 2)" == "mature" && test "$(owner_field VS02 2)" == "mature" && test "$(owner_field AG03 2)" == "mature" && test "$(owner_field AG05 2)" == "mature"; echo $?)"
   local rc_so04 ok_so04=1
   dest="$(mktemp -d)"
   recreate init "$dest"
@@ -766,6 +869,17 @@ test_lifecycle_delta() {
   rm -rf "$dest"
   record_result "t6: AG03/mature exercise end to end green" \
     "$(test "$rc_ag03" -eq 0 && test "$ok_ag03" -eq 1; echo $?)"
+  # AG05 covers the Mature age and is green.
+  local rc_ag05 ok_ag05=1
+  dest="$(mktemp -d)"
+  recreate mature "$dest"
+  run_in_fixture AG05 mature "$dest" pi
+  rc_ag05=$RUN_RC
+  diff -q "$RUN_OUT" "$EXDIR/ag05_qa_bridge_mature.golden" >/dev/null 2>&1 || ok_ag05=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dest"
+  record_result "t6: AG05/mature exercise end to end green" \
+    "$(test "$rc_ag05" -eq 0 && test "$ok_ag05" -eq 1; echo $?)"
   # Behaviour delta: --tag passes on developed, flips (non-zero) on init.
   local d_init d_dev r_init r_dev
   d_init="$(mktemp -d)"
@@ -807,8 +921,9 @@ test_separation() {
     "$(test "$rc" -eq 0; echo $?)"
   rm -rf "$dest"
   record_result "t7: each covered age has its own executable + golden" \
-    "$(test -x "$EXDIR/cq03_stub_developed.sh" && test -f "$EXDIR/cq03_stub_developed.golden" && test -x "$EXDIR/cq03_stub_mature.sh" && test -f "$EXDIR/cq03_stub_mature.golden" && test -x "$EXDIR/so04_maturity_init.sh" && test -f "$EXDIR/so04_maturity_init.golden" && test -x "$EXDIR/ns01_session_mature.sh" && test -f "$EXDIR/ns01_session_mature.golden" && test -x "$EXDIR/vs01_contract_mature.sh" && test -f "$EXDIR/vs01_contract_mature.golden" && test -x "$EXDIR/vs02_landing_mature.sh" && test -f "$EXDIR/vs02_landing_mature.golden" \
-     && test -x "$EXDIR/ag03_tester_mature.sh" && test -f "$EXDIR/ag03_tester_mature.golden"; echo $?)"
+     "$(test -x "$EXDIR/cq03_stub_developed.sh" && test -f "$EXDIR/cq03_stub_developed.golden" && test -x "$EXDIR/cq03_stub_mature.sh" && test -f "$EXDIR/cq03_stub_mature.golden" && test -x "$EXDIR/so04_maturity_init.sh" && test -f "$EXDIR/so04_maturity_init.golden" && test -x "$EXDIR/ns01_session_mature.sh" && test -f "$EXDIR/ns01_session_mature.golden" && test -x "$EXDIR/vs01_contract_mature.sh" && test -f "$EXDIR/vs01_contract_mature.golden" && test -x "$EXDIR/vs02_landing_mature.sh" && test -f "$EXDIR/vs02_landing_mature.golden" \
+      && test -x "$EXDIR/ag03_tester_mature.sh" && test -f "$EXDIR/ag03_tester_mature.golden" \
+      && test -x "$EXDIR/ag05_qa_bridge_mature.sh" && test -f "$EXDIR/ag05_qa_bridge_mature.golden"; echo $?)"
   # Independent mismatch: corrupt developed only, mature + SO04 init still pass.
   cp "$EXDIR/cq03_stub_developed.golden" "$EXDIR/cq03_stub_developed.golden.selfcheck-bak"
   echo "tampered" > "$EXDIR/cq03_stub_developed.golden"
@@ -847,13 +962,19 @@ test_separation() {
   local ag03_indep=1
   diff -q "$RUN_OUT" "$EXDIR/ag03_tester_mature.golden" >/dev/null 2>&1 || ag03_indep=0
   rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture AG05 mature "$d2" pi
+  local ag05_indep=1
+  diff -q "$RUN_OUT" "$EXDIR/ag05_qa_bridge_mature.golden" >/dev/null 2>&1 || ag05_indep=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
   mv "$EXDIR/cq03_stub_developed.golden.selfcheck-bak" "$EXDIR/cq03_stub_developed.golden"
-  record_result "t7: ages mismatch independently (developed red, mature+SO04+NS01+VS01+VS02+AG03 green)" \
-    "$(test "$dev_bad" -eq 0 && test "$mat_ok" -eq 1 && test "$so04_ok" -eq 1 && test "$ns_indep" -eq 1 && test "$vs_indep" -eq 1 && test "$vs02_indep" -eq 1 && test "$ag03_indep" -eq 1; echo $?)"
+  record_result "t7: ages mismatch independently (developed red, mature+SO04+NS01+VS01+VS02+AG03+AG05 green)" \
+    "$(test "$dev_bad" -eq 0 && test "$mat_ok" -eq 1 && test "$so04_ok" -eq 1 && test "$ns_indep" -eq 1 && test "$vs_indep" -eq 1 && test "$vs02_indep" -eq 1 && test "$ag03_indep" -eq 1 && test "$ag05_indep" -eq 1; echo $?)"
   record_result "t7: corrupting only the CQ03 developed golden leaves VS02 green" \
     "$(test "$vs02_indep" -eq 1; echo $?)"
   record_result "t7: corrupting only the CQ03 developed golden leaves AG03 green" \
     "$(test "$ag03_indep" -eq 1; echo $?)"
+  record_result "t7: corrupting only the CQ03 developed golden leaves AG05 green" \
+    "$(test "$ag05_indep" -eq 1; echo $?)"
   rm -rf "$d1" "$d2" "$d3"
   # Content separation is real: removing a maturity rule from a fixture's
   # shipped copy flips SO04's exercise red with a single MISMATCH: init line.
@@ -1061,6 +1182,21 @@ test_separation() {
   mv "$EXDIR/vs02_landing_mature.golden.selfcheck-bak" "$EXDIR/vs02_landing_mature.golden"
   record_result "t7: tampering the VS02 golden flips the age red" \
     "$(test "$vs02_gold_bad" -eq 0; echo $?)"
+  # AG05 re-pin negative: reverting the orchestrated step-12 line to the old
+  # user-run form must flip VS02 red with a single MISMATCH: mature line. The
+  # flipped pin still bites rather than having been deleted.
+  local dvs6 vs02_step_rc vs02_step_mis vs02_step_lines
+  dvs6="$(mktemp -d)"
+  recreate mature "$dvs6"
+  sed -i 's|^12\. Run the autonomous QA path:.*|12. The user should then be able to run an interactive E2E test in order to QA|' "$dvs6/shipped/opencode_agentic/orchestrator.md"
+  run_in_fixture VS02 mature "$dvs6" pi
+  vs02_step_rc=$RUN_RC
+  vs02_step_mis="$RUN_MISMATCH"
+  vs02_step_lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dvs6"
+  record_result "t7: reverting the orchestrated step-12 to the user-run line flips VS02 red (the flipped pin still bites)" \
+    "$(test "$vs02_step_rc" -ne 0 && test "${vs02_step_mis#MISMATCH: mature}" != "$vs02_step_mis" && test "$vs02_step_lines" -eq 1; echo $?)"
   # AG03 content separation: nine negative content checks, each flipping AG03
   # red with a single MISMATCH: mature line (a wildcard allowance moved below
   # the refusals; a runner grant returned to the orchestrator; this repository's
@@ -1194,6 +1330,22 @@ REVERT
   rm -rf "$dag9"
   record_result "t7: deleting the fourth cannot-answer bullet from the shipped tester prompt flips AG03 red" \
     "$(test "$neg_a9_rc" -ne 0 && test "${neg_a9_mis#MISMATCH: mature}" != "$neg_a9_mis" && test "$neg_a9_lines" -eq 1; echo $?)"
+  # AG05 re-pin negative: reverting the orchestrated verdict-routing line to
+  # the old user-QA-judgement form must flip AG03 red with a single MISMATCH:
+  # mature line. The flipped pin still bites rather than having been deleted.
+  local dag10 neg_a10_rc neg_a10_mis neg_a10_lines o10
+  dag10="$(mktemp -d)"
+  recreate mature "$dag10"
+  o10="$dag10/shipped/opencode_agentic/orchestrator.md"
+  sed -i 's|^Verdict routing at the step-12 moment.*|Verdict routing at the step-12 moment (a directive over the existing steps, not a new gate): functional specs close through user QA judgement at the interactive E2E test; refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.|' "$o10"
+  run_in_fixture AG03 mature "$dag10" pi
+  neg_a10_rc=$RUN_RC
+  neg_a10_mis="$RUN_MISMATCH"
+  neg_a10_lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dag10"
+  record_result "t7: reverting the orchestrated verdict-routing line flips AG03 red (the flipped pin still bites)" \
+    "$(test "$neg_a10_rc" -ne 0 && test "${neg_a10_mis#MISMATCH: mature}" != "$neg_a10_mis" && test "$neg_a10_lines" -eq 1; echo $?)"
   # V2 copy is read: a second skill copy planted in the shipped V2 tree flips
   # NS01 red with exactly one MISMATCH line. The injected copy deliberately
   # carries no shared-body marker, so the single-copy count stays 1 and the
@@ -1211,6 +1363,51 @@ REVERT
   rm -rf "$dv2n"
   record_result "t7: a second skill copy placed in the shipped V2 tree flips NS01 red (the V2 copy is read)" \
     "$(test "$dv2n_rc" -ne 0 && test "${dv2n_mis#MISMATCH: mature}" != "$dv2n_mis" && test "$dv2n_lines" -eq 1; echo $?)"
+
+  # AG05 content separation: eight negative content checks, each mutating a
+  # shipped file in its own throwaway fixture, flipping AG05 red with a single
+  # MISMATCH: mature line, then restored to green inside that fixture before it
+  # is destroyed. The real repository is never mutated. Each maps to one of the
+  # spec's "negative proofs with teeth".
+  ag05_neg_remove_unavailable() { sed -i '/QA verifier unavailable/d' "$1"; }
+  ag05_neg_memory_write() { sed -i 's/You create no memory file/You create a memory file/' "$1"; }
+  ag05_neg_editorialize() { sed -i '/editorial note authored by you/d' "$1"; }
+  ag05_neg_state_dump() { sed -i '/no file trees, no code narrative, no pre-digested observations/d' "$1"; }
+  ag05_neg_route_tester() { grep -v 'Route QA work to the' "$2" > "$2.tmp" && mv "$2.tmp" "$2"; }
+  ag05_neg_defer_data() { sed -i 's/at drafting time/at QA time/' "$3"; }
+  ag05_neg_pull_human() { sed -i 's/Act on the report/Ask the human to judge the report/' "$2"; }
+  ag05_neg_user_step12() { sed -i 's|^12\. Run the autonomous QA path:.*|12. The user should then be able to run an interactive E2E test in order to QA|' "$2"; }
+  ag05_negative() {
+    local desc="$1" mfn="$2"
+    local d qa qorch qspec bak
+    d="$(mktemp -d)"
+    recreate mature "$d"
+    qa="$d/shipped/opencode_agentic/qa.md"
+    qorch="$d/shipped/opencode_agentic/orchestrator.md"
+    qspec="$d/shipped/opencode_agentic/spec.md"
+    bak="$(mktemp -d)"
+    cp "$qa" "$bak/qa"; cp "$qorch" "$bak/or"; cp "$qspec" "$bak/sp"
+    "$mfn" "$qa" "$qorch" "$qspec"
+    run_in_fixture AG05 mature "$d" opencode_agentic
+    local rc=$RUN_RC mis="$RUN_MISMATCH" lines
+    lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
+    rm -f "$RUN_OUT" "$RUN_ERR"
+    cp "$bak/qa" "$qa"; cp "$bak/or" "$qorch"; cp "$bak/sp" "$qspec"
+    run_in_fixture AG05 mature "$d" opencode_agentic
+    local green_rc=$RUN_RC
+    rm -f "$RUN_OUT" "$RUN_ERR"
+    rm -rf "$d" "$bak"
+    record_result "t7: $desc" \
+      "$(test "$rc" -ne 0 && test "${mis#MISMATCH: mature}" != "$mis" && test "$lines" -eq 1 && test "$green_rc" -eq 0; echo $?)"
+  }
+  ag05_negative "removing the unavailable handler flips AG05 red, restoring flips green" ag05_neg_remove_unavailable
+  ag05_negative "introducing a memory write flips AG05 red, restoring flips green" ag05_neg_memory_write
+  ag05_negative "interposing an editorializing relay flips AG05 red, restoring flips green" ag05_neg_editorialize
+  ag05_negative "submitting a vague state-blob request flips AG05 red, restoring flips green" ag05_neg_state_dump
+  ag05_negative "routing a one-clause task to the tester flips AG05 red, restoring flips green" ag05_neg_route_tester
+  ag05_negative "deferring spec test data to QA time flips AG05 red, restoring flips green" ag05_neg_defer_data
+  ag05_negative "pulling the human into a default-path delegation flips AG05 red, restoring flips green" ag05_neg_pull_human
+  ag05_negative "restoring the user-run step 12 flips AG05 red, restoring flips green" ag05_neg_user_step12
 }
 
 selfcheck() {

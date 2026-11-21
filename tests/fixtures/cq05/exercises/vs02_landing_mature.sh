@@ -21,6 +21,13 @@
 # Contract (locked option 1): exit 0 on match, non-zero on mismatch, a single
 # MISMATCH: mature <divergence> line on mismatch; the harness compares captured
 # stdout against vs02_landing_mature.golden.
+#
+# AG05 re-pin (recorded flip): the step-12 pin is split — the autonomous QA line
+# is asserted in the orchestrated tree and the old user-run line verbatim in pi.
+# The four byte-comparison regions (landing block, version-contract block, entry
+# beat, step 15) are untouched; the new QA directive sits before Version
+# contract. A t7 case reverts OR_AG to the user-run line and requires this
+# exercise red, so the flipped pin still bites rather than having been deleted.
 set -u
 
 AGE="mature"
@@ -97,8 +104,11 @@ done
   fail "landing blocks differ between opencode_agentic and pi versionners"
 
 # Orchestrator duties x2: entry beat, landing bump authoring, conflict orders,
-# safety net re-targeted; direct beats and step 12 verbatim; typo gone; the
-# added blocks byte-identical across the trees.
+# safety net re-targeted; direct beats verbatim; typo gone; the added blocks
+# byte-identical across the trees. AG05 FLIP: step 12 is re-scoped to the
+# autonomous QA path in the orchestrated tree and stays verbatim in pi, so the
+# step-12 pin is split out of this loop (recorded in the header and the harness
+# decision log; a t7 case reverts OR_AG to the user-run line and requires red).
 for o in "$OR_AG" "$OR_PI"; do
   [[ -f "$o" ]] || fail "orchestrator prompt missing: $o"
   grep -qF 'Entry beat (open the spec branch)' "$o" || fail "spec-branch entry beat absent from $o"
@@ -124,10 +134,15 @@ for o in "$OR_AG" "$OR_PI"; do
     fail "VISION direct-commit step 4 not verbatim in $o"
   grep -qF '10. Tell the `Versionner` subagent to commit changes. This is a **non-optional closing beat** of the Roadmap workflow' "$o" ||
     fail "Roadmap direct-commit step 10 not verbatim in $o"
-  grep -qF 'The user should then be able to run an interactive E2E test in order to QA' "$o" ||
-    fail "step-12 line absent from $o"
   grep -qF 'verionner' "$o" && fail "orchestrator still carries the verionner typo: $o"
 done
+# AG05 FLIP: the autonomous QA step-12 line in the orchestrated tree, the old
+# user-run line verbatim in the declared-gap tree. Not a weakened check: the
+# harness t7 reverts OR_AG to the user-run line and requires this exercise red.
+grep -qxF '12. Run the autonomous QA path: delegate QA work to the `qa` bridge, act on its relayed report, and enter the human-in-the-loop path only for exceptions.' "$OR_AG" ||
+  fail "step-12 autonomous QA line absent from opencode_agentic orchestrator"
+grep -qxF '12. The user should then be able to run an interactive E2E test in order to QA' "$OR_PI" ||
+  fail "step-12 user-run line not verbatim in pi orchestrator"
 [[ "$(version_contract_block "$OR_AG")" == "$(version_contract_block "$OR_PI")" ]] ||
   fail "version-contract blocks differ between opencode_agentic and pi orchestrators"
 [[ "$(entry_beat_line "$OR_AG")" == "$(entry_beat_line "$OR_PI")" ]] ||

@@ -1,5 +1,5 @@
 ---
-modified_date: 2026-10-22
+modified_date: 2026-11-21
 ---
 
 # Spec Semantics
@@ -44,13 +44,12 @@ A **horizontal principle** (per VISION principle 5, horizontal–vertical separa
 - Notional conciseness and E2E testability are jointly sufficient as lower bounds: a spec that satisfies both is small enough to deliberate and large enough to demonstrate, and further splitting buys nothing.
 - Soft, locally-scoped same-level avoids the failure it targets — an epic next to a one-liner — without creating a global leveling bureaucracy.
 - The three-way verdict split matches how approval actually works: user judgement where behaviour is observable, automatic checks where nothing observable changes, explicit agreement where words change.
-- A realism floor on QA inputs is the cheapest route to trustworthy user QA: real-as-possible data exposes what mocks hide, without requiring automatic testing.
-- Directives suffice: agents that shape specs to these boundaries need no gate to enforce them, because the user QA/consent moment catches drift.
+- A realism floor on QA inputs is the cheapest route to trustworthy QA: real-as-possible data exposes what mocks hide, without requiring automatic testing.
 - The distinction is judgeable in practice: an author can tell whether a revision changes what a later implementer would build.
 
 ## Evidence
 
-- Founding decisions of this theme — the user's rulings of 2026-09-04: no size-based splits, with size as a minimization objective under notional conciseness ("what is this spec?" stays concisely answerable) and E2E testability (independently demonstrable surface); same-level soft and scoped to siblings in the same roadmap/category only; the three-way taxonomy with verdicts (functional with observable surface plus real-complexity QA, user-judged; refactor/testing automatic pass/fail; documentation only on explicit precise agreement); the QA realism floor (void-function mocks insufficient for QA, fine for unit/regression; test data as real as possible; enables good QA; reusable at gates without being automatic testing).
+- The founding decisions of this theme are the user's rulings: a spec is never split to fit a size bucket; size is minimized under notional conciseness and E2E testability, so the "what is this spec?" question stays concisely answerable and the surface stays independently demonstrable. Same-level is soft and scoped to siblings in the same roadmap or category. Verdicts follow a three-way taxonomy: functional specs carry an observable surface and real-complexity QA and are user-judged, refactor and testing specs are automatic pass/fail, and documentation changes need explicit precise agreement. The QA realism floor requires test data as real as possible; void-function mocks are fine for unit and regression but insufficient for QA, and QA artifacts may be reused at gates without becoming automatic testing.
 - Concrete QA illustrations from the same rulings, recorded here as evidence only: a real-like document, a real server part, a small local model where relevant — instances of "as real as possible", not requirements in themselves.
 - Effort and estimate ground truth belongs to the spec itself as frontmatter metadata: the existing `size:` field is its degenerate form (cf. the planning-document-layers theme); richer estimate fields are future spec-level work. Nothing in this theme adds a sizing artifact or a planning number to any other layer.
 - Positive counterpart — the "Spec semantics" working-rule bullet added to `VISION.md` on 2026-09-04: the user's living definition of a spec (a notional unit of change, not a size slice; kept as small as possible under notional conciseness and E2E testability; verdict and documentation rules; soft same-level scoping). The Principle above links that bullet instead of restating it; this theme carries only the negative boundary and rationale around it.
