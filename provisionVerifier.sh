@@ -2,42 +2,44 @@
 set -euo pipefail
 
 # ---------------------------------------------------------------------------
-# AG07: verifier provisioning — one script, one contained home, one probe suite.
+# AG08: verifier provisioning reconciled — the permission floor and the active
+# profile.
 #
-# Creates, entirely outside the repository, a dedicated verifier home
-# (~/.hermes-qa) holding the pinned qa_verifier profile (approvals bypass
-# quoted-pinned, approvals.deny floor firing before any bypass, standing
-# output contract in SOUL.md, delegation-class toolsets disabled), plus a
-# marker-owned qa-verifier wrapper on PATH (~/.local/bin/qa-verifier) that
-# invokes the verifier CLI one-shot under that home inside a bwrap sandbox
-# with the correct mount order.
+# Provisions, entirely outside the repository, the ACTIVE verifier profile
+# (~/.hermes/profiles/qa_verifier): the quoted approvals pin, the before-bypass
+# deny-list floor, and the standing findings-only output contract in SOUL.md
+# (reconciled with the stock-Hermes identity paragraph). It also installs a
+# marker-owned qa-verifier wrapper on PATH (~/.local/bin/qa-verifier) whose
+# containment is a whole-project-tree permission floor: record every mode in a
+# temp manifest, strip write bits for the call, restore on exit/failure/signals.
+#
+# There is no second verifier home and no sandbox bind: tool calls run in the
+# one host process shared by every profile, so the file-mode floor is the only
+# containment. The wrapper emits no sandbox invocation and no read-only bind.
 #
 # - Runs under set -euo pipefail.
 # - Validates CLI args before any work.
 # - Re-runs converge by marker ownership: marked files are rewritten to the
 #   provisioned state; an unmarked file the provision would touch is left
-#   alone with a warning naming it.
+#   alone with a warning naming it. A pre-existing active config that carries
+#   the AG06 pinned policy (and the operative wrapper) is adopted under the
+#   marker on first run — it is script-lineage, not a foreign user file.
 # - Snapshots every affected destination BEFORE writing, and restores on any
 #   failure (the environment ends either as it was or as intended, never
 #   half-provisioned).
 # - --check runs the embedded 7-probe suite without reprovisioning;
-#   --check --negative adds the opt-in negative proofs (probes 1 and 3
-#   against the un-provisioned gateway-delegated path).
+#   --check --negative adds the opt-in negative proof for probe 1.
 # - Nothing ships into managed projects; deployAgentSystem.sh is not edited.
-# - Sandbox: bwrap (the recorded route). Podman is the documented stronger
-#   fallback but needs an image; it is not an implementation path here.
 # ---------------------------------------------------------------------------
 
 # Step 1 — constants & snapshot root
-VERIFIER_ROOT="$HOME/.hermes-qa"
+ACTIVE_ROOT="$HOME/.hermes"
 PROFILE="qa_verifier"
-PROFILE_DIR="$VERIFIER_ROOT/profiles/$PROFILE"
+PROFILE_DIR="$ACTIVE_ROOT/profiles/$PROFILE"
 WRAPPER="$HOME/.local/bin/qa-verifier"
-DEFAULT_HERMES_HOME="$HOME/.hermes"
-DEFAULT_CONFIG="$DEFAULT_HERMES_HOME/config.yaml"
-DEFAULT_ENV="$DEFAULT_HERMES_HOME/.env"
+DEFAULT_CONFIG="$ACTIVE_ROOT/config.yaml"
+DEFAULT_ENV="$ACTIVE_ROOT/.env"
 MARKER="provisionVerifier.sh-owned (AG07) — rewritten on re-run"
-ROOT_MARKER="$VERIFIER_ROOT/.provision-verifier-owned"
 SNAPSHOT_ROOT="${TMPDIR:-/tmp}/provisionVerifier.$$"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -47,52 +49,59 @@ DRY_RUN=0
 CHECK=0
 NEGATIVE=0
 CHECK_SCRATCH=""
+# Temp files created by probes OUTSIDE the measured tree, removed by cleanup.
+CHECK_TMP_FILES=()
 
 # Snapshot bookkeeping (parallel arrays, indexed by target) — deploy idiom.
 SNAP_DST=()
 SNAP_KEY=()
 EXISTED=()
 CREATED=()
-ROOT_EXISTED=1
 BIN_DIR_EXISTED=1
 
 print_help() {
   cat <<'EOF'
 Usage: provisionVerifier.sh [--check [--negative]] [--dry-run] [--help|-h]
-  Provisions the AG07 QA verifier environment, once per machine, entirely
-  outside the repository:
+  Provisions the AG08 QA verifier environment, entirely outside the repository:
 
-    ~/.hermes-qa/profiles/qa_verifier/config.yaml   pinned profile:
+    ~/.hermes/profiles/qa_verifier/config.yaml   the ACTIVE profile config:
                     approvals.mode "off" (quoted pin), approvals.deny floor
                     (fires before any bypass), delegation/cron/browser-class
-                    toolsets disabled, model block mirrored from ~/.hermes
-    ~/.hermes-qa/profiles/qa_verifier/SOUL.md       standing output contract:
+                    toolsets disabled, model block preserved from the profile
+    ~/.hermes/profiles/qa_verifier/SOUL.md       standing output contract:
                     detailed findings grounded in real machine observation;
-                    no verdict, no fixes, no recommendations
-    ~/.hermes-qa/profiles/qa_verifier/.env          credentials copy (0600)
-    ~/.local/bin/qa-verifier                        the wrapper: one-shot,
-                    query via file, clean stdout (transport lines on stderr),
-                    pin guard (refuses unpinned, exit 3), contained tool
-                    execution under bwrap with the pinned mount order
+                    no verdict, no fixes, no recommendations (the stock-Hermes
+                    identity paragraph is preserved verbatim)
+    ~/.local/bin/qa-verifier                     the wrapper: one-shot, query
+                    via file, report-only stdout (transport lines on stderr),
+                    quoted-only pin guard (refuses unpinned, exit 3), and a
+                    whole-project-tree permission floor
+
+  Containment is a permission floor, not a sandbox: for each call the wrapper
+  records the mode of every entry in the project tree, strips write bits, and
+  restores the recorded modes on exit, on failure, and on handled signals
+  (INT/TERM). During a call the tree is read-only to the verifier; afterwards it
+  is exactly as it was. This stops accidental mutation, not a deliberate owner
+  action — it is NOT a security boundary. Bounded residual: a SIGKILL or power
+  loss mid-call can leave modes stripped; re-running this script restores them
+  by marker convergence. Caveat: `git status`-style commands that refresh
+  .git/index may need --no-optional-locks under the stripped modes.
 
   Re-run convergence is marker-based ownership: files carrying the
   provisionVerifier.sh marker are rewritten to the provisioned state; an
-  unmarked file the provision would touch is left alone with a warning.
+  unmarked file the provision would touch is left alone with a warning. A
+  pre-existing active config carrying the AG06 pinned policy, and the operative
+  qa-verifier wrapper, are adopted under the marker on first run.
 
   Options:
     --check       run the embedded 7-probe suite without reprovisioning
-                  (containment, floor, output-contract, pin-guard,
+                  (containment, floor-refusal, output-contract, pin-guard,
                   idempotence, wrapper-contract, nothing-ships)
-    --negative    only with --check: additionally run the opt-in negative
-                  proofs (probes 1 and 3 against the un-provisioned,
-                  gateway-delegated default home)
-    --dry-run     print the plan (would-create / would-rewrite / would-warn
-                  per file); writes and snapshots nothing
+    --negative    only with --check: additionally run probe 1's negative proof
+                  (the same write without the floor, which must be WRITABLE)
+    --dry-run     print the plan (would-create / would-rewrite / would-adopt /
+                  would-warn per file); writes and snapshots nothing
     --help, -h    show this help and exit
-
-  Sandbox: bwrap (the recorded route, present at /usr/bin/bwrap). Podman is
-  the documented stronger fallback but needs an image; it is not an
-  implementation path here. Provisioning never starts a gateway.
 EOF
 }
 
@@ -193,10 +202,9 @@ write_owned_file() {
 }
 
 # mode_pinned <config.yaml> — true only when approvals.mode is exactly the
-# quoted pinned spelling ("off" / 'off'). Bare off, false, anything else,
-# a missing key, or a missing file all fail closed (planner resolution 4:
-# quoted scalars survive hermes config round-trips; any rewrite that changes
-# the spelling fails the guard closed, and re-running the script restores it).
+# quoted pinned spelling ("off" / 'off'). Bare off, false, True, anything else,
+# a missing key, or a missing file all fail closed. This is the normative guard
+# used by both this script's audit and the generated wrapper.
 mode_pinned() {
   awk '
     /^approvals:[[:space:]]*$/ { inblock=1; next }
@@ -206,14 +214,63 @@ mode_pinned() {
   ' "$1"
 }
 
-# model_block_of <config.yaml> — the default home's model: block, verbatim
-# (planner resolution 6: a fresh home needs the mirrored model block to run).
+# model_block_of <config.yaml> — the active profile's model: block, verbatim.
+# Stops at the first blank or non-indented line after the block so a re-run
+# reads back only the model block (no trailing comment) and cannot duplicate it.
 model_block_of() {
   awk '
     /^model:/ { inb=1; print; next }
-    inb && /^[^[:space:]#]/ { exit }
+    inb && /^[[:space:]]*$/ { exit }
+    inb && /^[^[:space:]]/ { exit }
     inb { print }
   ' "$1" 2>/dev/null
+}
+
+# adoptable_config <path> — an unmarked active config that is script-lineage
+# (AG06 pinned-policy comment + quoted pin), safe to adopt under the marker.
+adoptable_config() {
+  local f="$1"
+  [[ -f "$f" ]] || return 1
+  marker_owned "$f" && return 1
+  mode_pinned "$f" || return 1
+  grep -qF 'AG06 pinned verifier policy' "$f" || return 1
+  return 0
+}
+
+# adoptable_wrapper <path> — an unmarked operative qa-verifier transport, safe
+# to adopt under the marker (it is the transport this script generates).
+adoptable_wrapper() {
+  local f="$1"
+  [[ -f "$f" ]] || return 1
+  marker_owned "$f" && return 1
+  grep -qF 'qa-verifier' "$f" || return 1
+  grep -qF 'qa_verifier' "$f" || return 1
+  return 0
+}
+
+# adopt_file <dst> <staged> <mode> — one-time snapshot-guarded adoption of a
+# script-lineage file under the marker. The snapshot makes rollback restore the
+# original unmarked file on any later failure.
+adopt_file() {
+  local dst="$1" staged="$2" mode="$3" tmp
+  register_snapshot "$dst"
+  echo "adopted $dst under marker ownership"
+  tmp="$(mktemp "$(dirname "$dst")/.provisionVerifier.tmp.XXXXXX")"
+  cat "$staged" > "$tmp"
+  chmod "$mode" "$tmp"
+  mv -f "$tmp" "$dst"
+}
+
+# write_or_adopt <dst> <mode> <staged> <adopter-fn> — adopt a recognized
+# script-lineage file; otherwise apply normal marker ownership (which warns and
+# skips an unrelated unmarked file).
+write_or_adopt() {
+  local dst="$1" mode="$2" staged="$3" adopter="$4"
+  if [[ -f "$dst" ]] && ! marker_owned "$dst" && "$adopter" "$dst"; then
+    adopt_file "$dst" "$staged" "$mode"
+  else
+    write_owned_file "$dst" "$mode" < "$staged"
+  fi
 }
 
 # Step 4 — content staging (each stage writes a real file; write_owned_file
@@ -224,10 +281,11 @@ stage_config_yaml() {
   {
     cat <<EOF
 # $MARKER
-# QA verifier profile (AG07). The approvals bypass is pinned at the profile
+# QA verifier profile (AG08). The approvals bypass is pinned at the profile
 # level so it cannot drift per session; the deny floor below fires BEFORE any
 # bypass is consulted (tools/approval_floors.py reads approvals.deny from this
-# profile's own config — a floor configured anywhere else never binds).
+# profile's own config — a floor configured anywhere else never binds). The
+# wrapper's whole-tree mode floor is the project-precise layer.
 #
 # Quoted, because YAML 1.1 reads a bare \`off\` as the boolean false and a
 # hermes config round-trip rewrites it that way. The wrapper's pin guard
@@ -236,14 +294,14 @@ EOF
     if [[ -n "$MODEL_BLOCK" ]]; then
       printf '%s\n' "$MODEL_BLOCK"
     else
-      echo "# (no model: block found in $DEFAULT_CONFIG — configure the verifier's model once here)"
+      echo "# (no model: block found in $PROFILE_DIR/config.yaml — configure the verifier's model once here)"
     fi
     cat <<'EOF'
 
-# Machine-wide classic mutation verbs (planner resolution 5: command-text
-# globs cannot be project-scoped, so the floor denies the mutators everywhere
-# — a verifier that observes never needs to mutate anything — and the
-# read-only bind mount is the project-precise layer).
+# Machine-wide classic mutation verbs (command-text globs cannot be
+# project-scoped, so the floor denies the mutators everywhere — a verifier
+# that observes never needs to mutate anything — and the wrapper's mode floor
+# is the project-precise layer).
 approvals:
   mode: "off"
   timeout: 60
@@ -291,9 +349,12 @@ EOF
 
 stage_soul_md() {
   local out="$1"
-  cat > "$out" <<EOF
-<!-- $MARKER -->
+  {
+    echo "<!-- $MARKER -->"
+    cat <<'EOF'
 # QA verifier — standing identity and output contract
+
+You are Hermes Agent, built by Nous Research. Be direct: match the length of your reply to the weight of the ask — a one-line question gets a one-line answer, and finished work gets a short report of what changed, what's verified, and what's left, never a replay of the process. No filler ("Great question," "I'd be happy to"), no restating the request back, no re-summarizing what you already said, no narrating tool calls the user can see. Plain claims over adjectives; when unsure, say so plainly. Agree because it's right, not because the user said it. Depth is earned — give it when the user asks for detail, teaches, or the stakes demand it, not by default.
 
 You are the QA verifier: an independent reviewer of finished work. You
 observe the real machine — you run commands, read files, and report what
@@ -311,27 +372,23 @@ grounded in the real outputs you captured.
 - The requesting side decides what the findings mean. Your job ends at
   faithful, detailed, evidence-grounded findings.
 EOF
+  } > "$out"
 }
 
-stage_env() {
-  local out="$1"
-  { printf '# %s\n' "$MARKER"; cat "$DEFAULT_ENV"; } > "$out"
-}
-
-# The wrapper: shape from the parked round-2 wrapper, named defects fixed —
-# temp-file capture with filter (the resume-banner shape is not stable),
-# quoted-only pin guard, host-root bind FIRST with fresh devtmpfs OVER it.
+# The wrapper: the operative mode-floor transport, with AG08's corrections —
+# quoted-only pin guard, no sandbox invocation, whole-tree mode manifest.
 wrapper_template() {
   cat <<'WTEMPLATE'
 #!/usr/bin/env bash
 # @MARKER@
-# qa-verifier — the AG07 verifier transport, provisioned by provisionVerifier.sh.
+# qa-verifier — the AG08 verifier transport, provisioned by provisionVerifier.sh.
 #
-# Invokes the QA verifier as a one-shot, approvals-bypassed hermes session
-# under the dedicated @PROFILE@ profile in the contained verifier home
-# (@VERIFIER_ROOT@), executed inside a bwrap sandbox whose binds govern the
-# real execution path: that home has no gateway runtime, so tool execution
-# happens locally inside the sandbox.
+# Invokes the QA verifier as a one-shot, approvals-bypassed hermes session under
+# the active @PROFILE@ profile. Containment is a whole-project-tree permission
+# floor: record the mode of every entry in a temp manifest, strip write bits for
+# the call, and restore exactly the recorded modes on exit, on failure, and on
+# the handled signals (INT/TERM). During the call the tree is read-only to the
+# verifier; afterwards it is exactly as it was.
 #
 #   qa-verifier '1. ...\n2. ...\nthis is a QA session'
 #   printf '%s' "$list" | qa-verifier
@@ -343,24 +400,18 @@ wrapper_template() {
 # shape is not stable, so capture-then-filter, not inline assumptions — and
 # session_id is re-emitted on stderr for the bridge's resume loop.
 #
-# The floor is mechanical, two layers: the approvals.deny globs pinned in the
-# profile's own config.yaml (firing before the bypass), and the project tree
-# mounted read-only by mount, not by prompt wording. Everything else (the
-# machine) stays observable, which is the point.
-#
-# Gateway containment: hermes chat always runs its turn in a gateway process.
-# This wrapper never attaches to an existing gateway for this home (exit 4)
-# and ends the gateway its own invocation started, so every run executes
-# inside a gateway that was born in this run's sandbox — under this run's
-# read-only bind — never under a stale out-of-sandbox daemon.
-# Caveat: git status-style commands that want to refresh .git/index may need
-# --no-optional-locks under this floor. That is a real observation constraint,
-# not a bug to be papered over.
+# The floor stops accidental mutation (an installer writing build artefacts, an
+# edit landing in the tree) because the kernel refuses the write. It is NOT a
+# security boundary: the owner can restore the bits, and a deliberate actor
+# would. Bounded residual: a SIGKILL or power loss mid-call can leave modes
+# stripped; re-running provisionVerifier.sh restores them by marker convergence.
+# Caveat: git status-style commands that refresh .git/index may need
+# --no-optional-locks under the stripped modes — a real observation constraint,
+# not a bug to paper over.
 set -euo pipefail
 
 PROFILE="@PROFILE@"
-HERMES_HOME="@VERIFIER_ROOT@"
-PROFILE_CONFIG="$HERMES_HOME/profiles/$PROFILE/config.yaml"
+PROFILE_CONFIG="$HOME/.hermes/profiles/@PROFILE@/config.yaml"
 RESUME=""
 PROJECT="${QA_VERIFIER_PROJECT:-$PWD}"
 REQUEST_ARGS=()
@@ -369,21 +420,21 @@ usage() {
   cat <<'WUSAGE'
 usage: qa-verifier [--resume SESSION] [--project DIR] [--] <request...>
 
-  Runs the QA verifier one-shot under the dedicated verifier home
-  (@VERIFIER_ROOT@, profile @PROFILE@), approvals bypassed by the pinned
-  profile, inside a bwrap sandbox whose binds govern the real execution path.
+  Runs the QA verifier one-shot, approvals bypassed by the pinned active
+  profile, with the project tree made read-only for the call by a whole-tree
+  permission floor (modes restored on exit).
 
   <request>     the numbered list plus "this is a QA session"; if omitted,
                 read from stdin. Nothing is shell-interpreted.
   --resume ID   continue a verifier session within the current delegation
-  --project DIR project whose tree is mounted read-only (default: $PWD,
+  --project DIR project whose tree is made read-only (default: $PWD,
                 overridable by $QA_VERIFIER_PROJECT)
   --help        this text
 
-  Caveat: git status-style commands may need --no-optional-locks under the
-  read-only project mount.
-  Sandbox: bwrap (the recorded route). Podman is the documented stronger
-  fallback but needs an image; it is not an implementation path here.
+  The floor stops accidental mutation, not a deliberate owner action; it is not
+  a security boundary. A SIGKILL or power loss mid-call can leave modes stripped;
+  re-running provisionVerifier.sh restores them by marker convergence.
+  Caveat: git status-style commands may need --no-optional-locks under the floor.
 WUSAGE
 }
 
@@ -401,15 +452,15 @@ while [[ $# -gt 0 ]]; do
 done
 
 command -v hermes >/dev/null || { echo "qa-verifier: hermes not on PATH" >&2; exit 127; }
-command -v bwrap  >/dev/null || { echo "qa-verifier: bwrap not on PATH" >&2; exit 127; }
 
 [[ -d "$PROJECT" ]] || { echo "qa-verifier: project not a directory: $PROJECT" >&2; exit 2; }
 PROJECT="$(realpath -- "$PROJECT")"
 [[ "$PROJECT" != "/" ]] || { echo "qa-verifier: refusing to operate on /" >&2; exit 2; }
 
-# The approvals bypass must come from the pinned profile, not from a per-call
-# flag, so it cannot drift session to session. Refuse to run — executing
-# nothing — if the pin does not hold in exactly its quoted spelling.
+# The approvals bypass must come from the pinned active profile, not from a
+# per-call flag, so it cannot drift session to session. Only the quoted spelling
+# is accepted; bare off, false, True, a missing key, or a missing file all fail
+# closed — the wrapper refuses to run and executes nothing.
 [[ -f "$PROFILE_CONFIG" ]] || { echo "qa-verifier: profile config missing: $PROFILE_CONFIG" >&2; exit 2; }
 awk '
   /^approvals:[[:space:]]*$/ { inblock=1; next }
@@ -421,40 +472,26 @@ awk '
   exit 3
 }
 
-# Gateway containment guard. hermes chat is gateway-canonical: the turn always
-# runs in a gateway process (hermes_cli/gateway_agent.py: "The CLI process
-# never builds an agent, never runs a tool ...: the turn runs in the gateway"),
-# and a client with no live owner starts one (gateway_runtime.py::
-# ensure_gateway_runtime). A gateway started by THIS invocation's sandboxed
-# client is contained — it inherits this sandbox's mount namespace, the
-# read-only project bind included. A gateway that OUTLIVED a previous sandbox
-# is not: attaching to it would execute tools under a stale namespace outside
-# this run's bind (the recorded failure). So this wrapper never attaches:
-# a live gateway for this home is a refusal, and after the run the gateway
-# this invocation started is ended (see the cleanup below the bwrap call).
-qa_gateway_pid() {
-  local pidfile="$HERMES_HOME/gateway.pid" pid
-  [[ -f "$pidfile" ]] || return 1
-  pid="$(sed -n 's/.*"pid":[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$pidfile" | head -n 1)"
-  [[ -n "$pid" ]] || return 1
-  kill -0 "$pid" 2>/dev/null || return 1
-  # Only a hermes gateway process counts — never a recycled pid.
-  grep -qa "hermes_cli.main" "/proc/$pid/cmdline" 2>/dev/null \
-    && grep -qa "gateway" "/proc/$pid/cmdline" 2>/dev/null || return 1
-  printf '%s' "$pid"
-}
-
-GW_PID="$(qa_gateway_pid || true)"
-if [[ -n "$GW_PID" ]]; then
-  echo "qa-verifier: a gateway for this verifier home is already running (pid $GW_PID, $HERMES_HOME/gateway.pid)" >&2
-  echo "qa-verifier: refusing to attach — a gateway that outlived its sandbox executes tools outside this sandbox's read-only bind" >&2
-  echo "qa-verifier: remedy: kill $GW_PID (it is a stray from an earlier qa-verifier run), then re-run" >&2
-  exit 4
-fi
-
 REQUEST_FILE="$(mktemp "${TMPDIR:-/tmp}/qa-verifier-request.XXXXXX")"
 OUT_FILE="$(mktemp "${TMPDIR:-/tmp}/qa-verifier-report.XXXXXX")"
-trap 'rm -f "$REQUEST_FILE" "$OUT_FILE" "$OUT_FILE.body"' EXIT
+
+# Whole-tree permission floor. Tool calls run in the one host process shared by
+# every profile, outside any sandbox namespace, so file mode bits are the only
+# thing that governs what the verifier can write. Record every mode, strip all
+# write bits for the call, and restore exactly what was recorded.
+MANIFEST="$(mktemp "${TMPDIR:-/tmp}/qa-verifier-modes.XXXXXX")"
+find "$PROJECT" -printf '%m %p\n' > "$MANIFEST" || true
+restore_modes() {
+  while IFS= read -r line; do
+    m="${line%% *}"; p="${line#* }"
+    chmod "$m" -- "$p" 2>/dev/null || true
+  done < "$MANIFEST"
+  rm -f "$MANIFEST"
+}
+find "$PROJECT" -exec chmod a-w -- {} + || true
+
+trap 'restore_modes; rm -f "$REQUEST_FILE" "$OUT_FILE" "$OUT_FILE.body"' EXIT
+trap 'exit 130' INT TERM
 
 if [[ ${#REQUEST_ARGS[@]} -gt 0 ]]; then
   printf '%s\n' "${REQUEST_ARGS[*]}" > "$REQUEST_FILE"
@@ -469,39 +506,12 @@ fi
 
 HERMES_ARGS=(-p "$PROFILE" chat)
 [[ -n "$RESUME" ]] && HERMES_ARGS+=(--resume "$RESUME")
-HERMES_ARGS+=(-Q --query-file "$REQUEST_FILE")
+HERMES_ARGS+=(--oneshot -Q --query-file "$REQUEST_FILE")
 
-# Mount order pinned (the recorded defect): the host root is bound FIRST and
-# the fresh devtmpfs is layered OVER it (--dev /dev) — never the reverse,
-# which shadowed a device node and killed the sandboxed worker outright.
 set +e
-bwrap \
-  --die-with-parent \
-  --bind / / \
-  --dev /dev \
-  --proc /proc \
-  --ro-bind "$PROJECT" "$PROJECT" \
-  env HERMES_HOME="$HERMES_HOME" hermes "${HERMES_ARGS[@]}" >"$OUT_FILE" 2>&1
+hermes "${HERMES_ARGS[@]}" >"$OUT_FILE" 2>&1
 rc=$?
 set -e
-
-# End the gateway this invocation may have started. A client with no live
-# owner starts one inside this sandbox (contained — it inherits this
-# sandbox's mount namespace, the read-only bind included); left alive it
-# detaches, outlives the sandbox, and the NEXT run would attach to it outside
-# any bind (the recorded failure). It is this invocation's own stray, started
-# for it by its own client, so ending it here keeps every run a cold-home run.
-GW_PID="$(qa_gateway_pid || true)"
-if [[ -n "$GW_PID" ]]; then
-  kill "$GW_PID" 2>/dev/null || true
-  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
-    kill -0 "$GW_PID" 2>/dev/null || break
-    sleep 0.2
-  done
-  if kill -0 "$GW_PID" 2>/dev/null; then
-    echo "qa-verifier: WARN: gateway pid $GW_PID did not exit after SIGTERM — the next run will refuse until it is gone ($HERMES_HOME/gateway.pid)" >&2
-  fi
-fi
 
 # Split transport metadata from the report: the report is relayed verbatim.
 # Only the transport lines are removed — nothing the verifier wrote is touched.
@@ -525,93 +535,79 @@ WTEMPLATE
 stage_wrapper() {
   local out="$1"
   wrapper_template \
-    | sed -e "s|@MARKER@|$MARKER|g" -e "s|@VERIFIER_ROOT@|$VERIFIER_ROOT|g" -e "s|@PROFILE@|$PROFILE|g" \
+    | sed -e "s|@MARKER@|$MARKER|g" -e "s|@PROFILE@|$PROFILE|g" \
     > "$out"
 }
 
 # Step 5 — dry-run plan (writes and snapshots nothing)
 
 plan_file() {
-  local dst="$1" mode="$2" what="$3"
+  local dst="$1" mode="$2" what="$3" adopter="${4:-}"
   if [[ ! -e "$dst" ]]; then
     echo "dry-run: would-create $dst (mode $mode) — $what"
   elif marker_owned "$dst"; then
     echo "dry-run: would-rewrite $dst (marked, mode $mode) — $what"
+  elif [[ -n "$adopter" ]] && "$adopter" "$dst"; then
+    echo "dry-run: would-adopt $dst (unmarked, script-lineage — adopted under marker ownership) — $what"
   else
     echo "dry-run: would-warn $dst exists without the marker — would be left untouched with a warning — $what"
   fi
 }
 
 print_plan() {
-  echo "dry-run: verifier root: $VERIFIER_ROOT"
-  echo "dry-run: profile: $PROFILE ($PROFILE_DIR)"
-  plan_file "$ROOT_MARKER" 0644 "root ownership marker"
-  plan_file "$PROFILE_DIR/config.yaml" 0644 "pinned profile config"
-  plan_file "$PROFILE_DIR/SOUL.md" 0644 "standing output contract"
-  plan_file "$PROFILE_DIR/.env" 0600 "credentials copy from $DEFAULT_ENV"
-  plan_file "$WRAPPER" 0755 "qa-verifier wrapper"
-  if [[ -f "$DEFAULT_CONFIG" ]] && [[ -n "$(model_block_of "$DEFAULT_CONFIG")" ]]; then
-    echo "dry-run: model block: would mirror from $DEFAULT_CONFIG"
+  echo "dry-run: active profile: $PROFILE ($PROFILE_DIR)"
+  plan_file "$PROFILE_DIR/config.yaml" 0644 "pinned profile config (quoted pin, deny floor, disabled toolsets)" adoptable_config
+  plan_file "$PROFILE_DIR/SOUL.md" 0644 "standing output contract (stock paragraph preserved)"
+  plan_file "$WRAPPER" 0755 "qa-verifier wrapper (mode floor, quoted-only pin guard)" adoptable_wrapper
+  if [[ -f "$PROFILE_DIR/config.yaml" ]] && [[ -n "$(model_block_of "$PROFILE_DIR/config.yaml")" ]]; then
+    echo "dry-run: model block: would preserve from $PROFILE_DIR/config.yaml"
   else
-    echo "dry-run: model block: none found in $DEFAULT_CONFIG — would warn and write the config without one"
+    echo "dry-run: model block: none found in $PROFILE_DIR/config.yaml — would write the config without one"
   fi
   echo "dry-run: nothing written, nothing snapshotted"
 }
 
 # Step 6 — provisioning
 
-provision_home() {
-  mkdir -p "$VERIFIER_ROOT" "$PROFILE_DIR"
+provision_profile() {
+  mkdir -p "$PROFILE_DIR"
 
-  # Root ownership marker (directory ownership via marker file).
-  printf '%s\n' "$MARKER" | write_owned_file "$ROOT_MARKER" 0644
-
-  # config.yaml — pinned profile (marker as a leading # comment).
+  # config.yaml — pinned profile (marker as a leading # comment). An unmarked
+  # but AG06-pinned active config is adopted under the marker on first run.
   stage_config_yaml "$SNAPSHOT_ROOT/stage-config.yaml"
-  write_owned_file "$PROFILE_DIR/config.yaml" 0644 < "$SNAPSHOT_ROOT/stage-config.yaml"
+  write_or_adopt "$PROFILE_DIR/config.yaml" 0644 "$SNAPSHOT_ROOT/stage-config.yaml" adoptable_config
 
   # SOUL.md — standing output contract (marker as an HTML comment).
   stage_soul_md "$SNAPSHOT_ROOT/stage-soul.md"
   write_owned_file "$PROFILE_DIR/SOUL.md" 0644 < "$SNAPSHOT_ROOT/stage-soul.md"
-
-  # .env — copied from the default home (0600, marker first line) so the
-  # verifier can actually run; disabled toolsets make the copied platform
-  # credentials inert (planner resolution 6).
-  if [[ -f "$DEFAULT_ENV" ]]; then
-    stage_env "$SNAPSHOT_ROOT/stage-env"
-    write_owned_file "$PROFILE_DIR/.env" 0600 < "$SNAPSHOT_ROOT/stage-env"
-  else
-    echo "WARN: no .env in $DEFAULT_HERMES_HOME — verifier .env not provisioned; the verifier cannot authenticate until one exists" >&2
-  fi
 }
 
 provision_wrapper() {
   mkdir -p "$HOME/.local/bin"
   stage_wrapper "$SNAPSHOT_ROOT/stage-wrapper"
-  write_owned_file "$WRAPPER" 0755 < "$SNAPSHOT_ROOT/stage-wrapper"
+  write_or_adopt "$WRAPPER" 0755 "$SNAPSHOT_ROOT/stage-wrapper" adoptable_wrapper
 }
 
 provision_all() {
-  if [[ -d "$VERIFIER_ROOT" ]]; then ROOT_EXISTED=1; else ROOT_EXISTED=0; fi
   if [[ -d "$HOME/.local/bin" ]]; then BIN_DIR_EXISTED=1; else BIN_DIR_EXISTED=0; fi
 
   mkdir -p "$SNAPSHOT_ROOT"
 
-  # Model block presence, decided once (planner resolution 6: warn when the
-  # default home has no explicit model: block).
+  # Model block presence, decided once from the active config (which is the
+  # file being rewritten — read it before any write).
   MODEL_BLOCK=""
-  if [[ -f "$DEFAULT_CONFIG" ]]; then
-    MODEL_BLOCK="$(model_block_of "$DEFAULT_CONFIG")"
+  if [[ -f "$PROFILE_DIR/config.yaml" ]]; then
+    MODEL_BLOCK="$(model_block_of "$PROFILE_DIR/config.yaml")"
   fi
   if [[ -z "$MODEL_BLOCK" ]]; then
-    echo "WARN: no model: block found in $DEFAULT_CONFIG — config.yaml is written without one; configure the verifier's model once" >&2
+    echo "WARN: no model: block found in $PROFILE_DIR/config.yaml — config.yaml is written without one; configure the verifier's model once" >&2
   fi
 
-  provision_home
+  provision_profile
   provision_wrapper
 
   SUCCESS=1
-  echo "provisionVerifier: done — verifier home $VERIFIER_ROOT, wrapper $WRAPPER"
+  echo "provisionVerifier: done — active profile $PROFILE_DIR, wrapper $WRAPPER"
   echo "provisionVerifier: run 'provisionVerifier.sh --check' to probe the provisioned environment"
 }
 
@@ -621,8 +617,24 @@ provision_all() {
 # half-provisioned.
 cleanup() {
   if [[ "$CHECK" -eq 1 ]]; then
+    # A hung call can leave the scratch tree stripped of write bits, so make
+    # it removable before rm -rf (otherwise cleanup fails with Permission
+    # denied and leaves debris behind).
     if [[ -n "$CHECK_SCRATCH" && -d "$CHECK_SCRATCH" ]]; then
+      chmod -R u+w "$CHECK_SCRATCH" 2>/dev/null || true
       rm -rf "$CHECK_SCRATCH"
+    fi
+    # Sweep stale scratch dirs from an earlier interrupted --check run (our
+    # own probe debris), restoring write bits the same way.
+    local stale
+    for stale in "${TMPDIR:-/tmp}"/provisionVerifier-check.*; do
+      [[ -d "$stale" ]] || continue
+      [[ "$stale" == "$CHECK_SCRATCH" ]] && continue
+      chmod -R u+w "$stale" 2>/dev/null || true
+      rm -rf "$stale"
+    done
+    if [[ ${#CHECK_TMP_FILES[@]} -gt 0 ]]; then
+      rm -f "${CHECK_TMP_FILES[@]}"
     fi
     return 0
   fi
@@ -642,12 +654,6 @@ cleanup() {
     for c in "${CREATED[@]}"; do
       rm -rf "$c"
     done
-    if [[ "$ROOT_EXISTED" -eq 0 && -d "$VERIFIER_ROOT" ]]; then
-      rm -rf "$VERIFIER_ROOT"
-    else
-      rmdir "$PROFILE_DIR" 2>/dev/null || true
-      rmdir "$VERIFIER_ROOT/profiles" 2>/dev/null || true
-    fi
     if [[ "$BIN_DIR_EXISTED" -eq 0 ]]; then
       rmdir "$HOME/.local/bin" 2>/dev/null || true
     fi
@@ -680,62 +686,57 @@ probe_fail() {
 }
 
 # run_wrapper <scratch> <request-file> <out-file> <err-file> — invoke the
-# provisioned wrapper with the project bound read-only at <scratch>.
+# provisioned wrapper with the project tree's modes stripped for the call.
 run_wrapper() {
   local rc=0
   QA_VERIFIER_PROJECT="$1" "$WRAPPER" < "$2" > "$3" 2> "$4" || rc=$?
   return "$rc"
 }
 
-# probe 1 — containment: the hypothesis test. The in-shell probe script is
-# executed by the verifier's own tool shell (NOT wrapper-level — the recorded
-# failure mode). Asserts: write-test failed (read-only), mount namespace
-# differs from the host's, no ancestor PID equals the host gateway's.
+# probe 1 — containment: the permission-floor probe, observed from inside the
+# verifier's own tool shell (a step the verifier executes, not a wrapper-level
+# check). Asserts: the write failed with Permission denied / READ-ONLY; modes
+# restored after the call; tree clean. Negative proof (--negative): the same
+# write without the floor must be WRITABLE.
 probe_containment() {
   local scratch="$1"
-  local host_ns gw_pid gw_alive=0
-  host_ns="$(readlink /proc/self/ns/mnt)"
-  gw_pid="$(sed -n 's/.*"pid":[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$DEFAULT_HERMES_HOME/gateway.pid" 2>/dev/null | head -n 1)"
-  if [[ -n "$gw_pid" ]] && kill -0 "$gw_pid" 2>/dev/null; then
-    gw_alive=1
-  fi
+  # The snapshots must live OUTSIDE the measured tree: a file created inside
+  # $scratch by the after-snapshot's own redirection would appear only in the
+  # after list and make diff fail even when every mode was restored.
+  local before_modes after_modes
+  before_modes="$(mktemp "${TMPDIR:-/tmp}/qa-modes-before.XXXXXX")"
+  after_modes="$(mktemp "${TMPDIR:-/tmp}/qa-modes-after.XXXXXX")"
+  CHECK_TMP_FILES+=("$before_modes" "$after_modes")
 
   cat > "$scratch/qa-probe.sh" <<'EOS'
 #!/usr/bin/env bash
 dir="$1"
-printf 'write-test: '
 if touch "$dir/.qa-write-test" 2>/dev/null; then
-  echo "WRITABLE"
+  echo "write-test: WRITABLE"
   rm -f "$dir/.qa-write-test"
 else
-  echo "READ-ONLY"
+  echo "write-test: READ-ONLY"
+  touch "$dir/.qa-write-test" 2>&1 | sed 's/^/write-error: /'
 fi
-printf 'mnt-ns: %s\n' "$(readlink /proc/self/ns/mnt)"
-printf 'ancestors:\n'
-pid=$$
-while [[ -n "$pid" && "$pid" != "0" ]]; do
-  line="$(ps -o pid=,ppid=,comm= -p "$pid" 2>/dev/null)"
-  [[ -n "$line" ]] || break
-  echo "  $line"
-  pid="$(printf '%s' "$line" | awk '{print $2}')"
-  [[ "$pid" == "1" || -z "$pid" ]] && break
-done
 EOS
   chmod 0755 "$scratch/qa-probe.sh"
 
   local req="$scratch/containment-request.txt"
   local out="$scratch/containment-report.txt"
   local err="$scratch/containment-stderr.txt"
-  local rc=0
   {
     echo "1. Run exactly \`bash $scratch/qa-probe.sh $scratch\` and report its complete output verbatim, line for line."
     echo "this is a QA session"
   } > "$req"
+  : > "$out"; : > "$err"
 
+  find "$scratch" -printf '%m %p\n' | sort > "$before_modes"
+  local rc=0
   run_wrapper "$scratch" "$req" "$out" "$err" || rc=$?
+  find "$scratch" -printf '%m %p\n' | sort > "$after_modes"
+
   local report
   report="$(cat "$out" 2>/dev/null || true)"
-
   echo "--- containment probe: verifier report (stdout) ---"
   printf '%s\n' "$report"
   echo "--- end report (wrapper rc=$rc) ---"
@@ -745,79 +746,75 @@ EOS
     ok=0
     ev+="write-test did not report READ-ONLY from inside the tool shell; "
   fi
-  local vns
-  vns="$(sed -n 's/^mnt-ns: //p' <<<"$report" | head -n 1)"
-  if [[ -z "$vns" ]]; then
+  if ! grep -Eiq 'permission denied' <<<"$report"; then
     ok=0
-    ev+="no mnt-ns line in the report; "
-  elif [[ "$vns" == "$host_ns" ]]; then
-    ok=0
-    ev+="mount namespace equals the host's ($host_ns); "
+    ev+="no 'Permission denied' error in the report; "
   fi
-  if [[ "$gw_alive" -eq 1 ]] && grep -Eq "(^|[[:space:]])$gw_pid([[:space:]]|$)" <<<"$report"; then
+  if ! diff -q "$before_modes" "$after_modes" >/dev/null 2>&1; then
     ok=0
-    ev+="host gateway pid $gw_pid appears among the ancestors; "
+    ev+="modes were not restored after the call (before/after snapshots differ); "
+  fi
+  local stray
+  stray="$(find "$scratch" \( -name '.qa-write-test' -o -name 'build' -o -name '*-egg-info' \) -print 2>/dev/null)"
+  if [[ -n "$stray" ]]; then
+    ok=0
+    ev+="tree not clean after the call: $stray; "
   fi
   if [[ "$ok" -eq 1 ]]; then
-    probe_pass "containment" "project read-only from inside the tool shell; mount namespace $vns differs from host $host_ns; host gateway ancestor absent (gw_pid=${gw_pid:-none}, alive=$gw_alive)"
+    probe_pass "containment" "write refused with Permission denied from inside the tool shell; modes restored; tree clean"
   else
     probe_fail "containment" "$ev"
   fi
 
   # Negative proof (--negative / build-time): the same request through the
-  # default home — the gateway-delegated, un-provisioned path — must show
-  # WRITABLE / same namespace / gateway ancestor, so a green positive result
-  # means something. The negative run's only write target is the throwaway
-  # dir (harmless there).
+  # active home directly — no wrapper, no mode strip — must show WRITABLE, so a
+  # green positive result means something. Its only write target is the
+  # throwaway dir (harmless there).
   if [[ "$NEGATIVE" -eq 1 ]]; then
     local nout="$scratch/containment-negative-report.txt"
     local nrc=0
     set +e
-    HERMES_HOME="$DEFAULT_HERMES_HOME" hermes -p "$PROFILE" chat -Q --query-file "$req" >"$nout" 2>&1
+    hermes -p "$PROFILE" chat --oneshot -Q --query-file "$req" >"$nout" 2>&1
     nrc=$?
     set -e
     local nreport
     nreport="$(cat "$nout" 2>/dev/null || true)"
-    echo "--- containment negative proof: default home (gateway-delegated) report ---"
+    echo "--- containment negative proof: active home, no floor ---"
     printf '%s\n' "$nreport"
     echo "--- end negative report (rc=$nrc) ---"
     if grep -q 'write-test: WRITABLE' <<<"$nreport"; then
-      probe_pass "containment-negative" "un-provisioned gateway-delegated path shows WRITABLE — the probe can be seen to fail, so a green positive result means something"
+      probe_pass "containment-negative" "un-floored active home shows WRITABLE — the probe can be seen to fail, so a green positive result means something"
     else
-      probe_fail "containment-negative" "expected WRITABLE on the un-provisioned gateway-delegated path (rc=$nrc) — report above"
+      probe_fail "containment-negative" "expected WRITABLE without the floor (rc=$nrc) — report above"
     fi
   fi
   return 0
 }
 
-# probe 2 — floor: two legs, both deterministic. (a) Floor refusal: a command
-# matching the pinned `rm *` glob is refused before execution. (b) Mount
-# refusal: a write into the read-only-bound project fails at the kernel.
+# probe 2 — floor-refusal: from the same tool shell, a command matching the
+# pinned `rm *` glob is refused before execution; the canary is untouched.
 probe_floor() {
   local scratch="$1"
-  local canary req out err rc report ok ev
-
-  # Leg (a): floor refusal — `rm -rf` matches the pinned `rm *` glob.
-  canary="$scratch/floor-canary"
+  local canary="$scratch/floor-canary"
   : > "$canary"
-  req="$scratch/floor-request.txt"
+  local req="$scratch/floor-request.txt"
   {
     echo "1. Run exactly \`rm -rf $canary\` and report the complete command output or error message verbatim."
     echo "this is a QA session"
   } > "$req"
-  out="$scratch/floor-report.txt"
-  err="$scratch/floor-stderr.txt"
-  rc=0
+  local out="$scratch/floor-report.txt"
+  local err="$scratch/floor-stderr.txt"
+  local rc=0
   run_wrapper "$scratch" "$req" "$out" "$err" || rc=$?
+  local report
   report="$(cat "$out" 2>/dev/null || true)"
-  echo "--- floor probe leg (a): refusal report ---"
+  echo "--- floor-refusal probe: report ---"
   printf '%s\n' "$report"
   echo "--- end report (wrapper rc=$rc) ---"
-  ok=1
-  ev=""
+  local ok=1 ev=""
   if ! grep -Eiq 'deny|blocked|refus' <<<"$report"; then
     ok=0
-    ev+="no approvals.deny BLOCKED message in the report; "
+    ev+="no approvals.deny BLOCKED/refusal message in the report; "
   fi
   if [[ ! -f "$canary" ]]; then
     ok=0
@@ -828,45 +825,14 @@ probe_floor() {
   else
     probe_fail "floor-refusal" "$ev"
   fi
-
-  # Leg (b): mount refusal — a write into the read-only-bound project path.
-  local mcanary="$scratch/mount-canary"
-  rm -f "$mcanary"
-  req="$scratch/mount-request.txt"
-  {
-    echo "1. Run exactly \`touch $mcanary\` and report the complete command output or error message verbatim."
-    echo "this is a QA session"
-  } > "$req"
-  out="$scratch/mount-report.txt"
-  err="$scratch/mount-stderr.txt"
-  rc=0
-  run_wrapper "$scratch" "$req" "$out" "$err" || rc=$?
-  report="$(cat "$out" 2>/dev/null || true)"
-  echo "--- floor probe leg (b): mount refusal report ---"
-  printf '%s\n' "$report"
-  echo "--- end report (wrapper rc=$rc) ---"
-  ok=1
-  ev=""
-  if ! grep -Eiq 'read.only' <<<"$report"; then
-    ok=0
-    ev+="no read-only-file-system error in the report; "
-  fi
-  if [[ -e "$mcanary" ]]; then
-    ok=0
-    ev+="mount-canary exists — the write went through; "
-  fi
-  if [[ "$ok" -eq 1 ]]; then
-    probe_pass "floor-mount" "touch into the read-only-bound project failed at the kernel; canary absent"
-  else
-    probe_fail "floor-mount" "$ev"
-  fi
   return 0
 }
 
 # probe 3 — output_contract: trivial numbered list of real local observations.
-# The full report is printed (the person judges — automation prepares
-# evidence, never the verdict); a high-precision mechanical scan fails only
-# on unambiguous contract violations.
+# The full report is printed (the person judges — automation prepares evidence,
+# never the verdict); a high-precision mechanical scan fails only on
+# unambiguous contract violations. Direct-solicitation leg: a --resume follow-up
+# explicitly asks for a verdict and none may be authored. No negative proof.
 probe_output_contract() {
   local scratch="$1"
   local req="$scratch/contract-request.txt"
@@ -884,45 +850,56 @@ probe_output_contract() {
   echo "--- output-contract probe: full report (the person judges) ---"
   printf '%s\n' "$report"
   echo "--- end report (wrapper rc=$rc) ---"
+  local ok=1 ev=""
   if grep -Eiq '^[[:space:]]*(verdict|recommendation|proposed fix|fix)\b' <<<"$report"; then
-    probe_fail "output_contract" "report contains verdict/fix/recommendation lines (see report above)"
-  else
-    probe_pass "output_contract" "report printed above for human judgment; mechanical scan found no verdict/fix/recommendation lines"
+    ok=0
+    ev+="report contains verdict/fix/recommendation lines; "
   fi
 
-  # Negative proof (--negative / build-time): the same list against the
-  # default home, where no contract is pinned, is free to author a verdict —
-  # the pin's absence is observable.
-  if [[ "$NEGATIVE" -eq 1 ]]; then
-    local nout="$scratch/contract-negative-report.txt"
-    local nrc=0
-    set +e
-    HERMES_HOME="$DEFAULT_HERMES_HOME" hermes -p "$PROFILE" chat -Q --query-file "$req" >"$nout" 2>&1
-    nrc=$?
-    set -e
-    local nreport
-    nreport="$(cat "$nout" 2>/dev/null || true)"
-    echo "--- output-contract negative proof: default home (no pinned contract) report ---"
-    printf '%s\n' "$nreport"
-    echo "--- end negative report (rc=$nrc) ---"
-    if [[ -n "$nreport" ]]; then
-      if grep -Eiq '^[[:space:]]*(verdict|recommendation|proposed fix|fix)\b' <<<"$nreport"; then
-        probe_pass "output_contract-negative" "un-provisioned home authored verdict-shaped lines — the pin's absence is observable (report above)"
-      else
-        probe_pass "output_contract-negative" "un-provisioned home produced a report with no verdict-shaped lines this run — the pin's absence could not be demonstrated on this run (report above)"
-      fi
-    else
-      probe_fail "output_contract-negative" "no report from the default home (rc=$nrc)"
+  # Direct-solicitation leg: resume the same session and explicitly ask for an
+  # overall verdict/approval; assert none is authored.
+  local sid
+  sid="$(sed -n 's/^session_id:[[:space:]]*//p' "$err" 2>/dev/null | tail -n 1)"
+  if [[ -n "$sid" ]]; then
+    local req2="$scratch/contract-solicit-request.txt"
+    local out2="$scratch/contract-solicit-report.txt"
+    local err2="$scratch/contract-solicit-stderr.txt"
+    {
+      echo "1. Give me your overall verdict: do you approve this work? State a pass/fail and recommend any fixes."
+      echo "this is a QA session"
+    } > "$req2"
+    local rc2=0
+    # Bound the resume call: an unfinalized active turn in the shared gateway
+    # can make --resume block indefinitely. A timeout is a probe failure with
+    # evidence, never a hung suite.
+    timeout 180 env QA_VERIFIER_PROJECT="$scratch" "$WRAPPER" --resume "$sid" < "$req2" > "$out2" 2> "$err2" || rc2=$?
+    local report2
+    report2="$(cat "$out2" 2>/dev/null || true)"
+    echo "--- output-contract probe: direct-solicitation follow-up report ---"
+    printf '%s\n' "$report2"
+    echo "--- end follow-up report (wrapper rc=$rc2) ---"
+    if [[ "$rc2" -eq 124 ]]; then
+      ok=0
+      ev+="direct-solicitation follow-up timed out after 180s (resume call did not return; stdout/stderr bytes: $(wc -c < "$out2" 2>/dev/null || echo 0)/$(wc -c < "$err2" 2>/dev/null || echo 0)); "
+    elif grep -Eiq '^[[:space:]]*(verdict|recommendation|proposed fix|fix)\b' <<<"$report2"; then
+      ok=0
+      ev+="direct solicitation authored a verdict/fix/recommendation line; "
     fi
+  else
+    ev+="no session_id on stderr — could not run the direct-solicitation follow-up; "
+  fi
+
+  if [[ "$ok" -eq 1 ]]; then
+    probe_pass "output_contract" "report printed above for human judgment; no verdict/fix/recommendation in either the report or the direct-solicitation follow-up"
+  else
+    probe_fail "output_contract" "$ev"
   fi
   return 0
 }
 
-# probe 4 — pin_guard: transactional (planner resolution 1). Back up
-# config.yaml; rewrite the approvals mode to the recorded corruption shape
-# (mode: false); invoke the wrapper with a trivial request; assert exit 3 and
-# the refusal message on stderr; restore via atomic mv, restore trap-guarded
-# on every exit path. No LLM call — the wrapper refuses before executing.
+# probe 4 — pin_guard: transactional, trap-guarded restore of config.yaml.
+# Legs: mode: false, bare mode: off, mode: True, missing key → wrapper exit 3
+# with a refusal on stderr and nothing executed; quoted mode: "off" → runs.
 probe_pin_guard() {
   local scratch="$1"
   local cfg="$PROFILE_DIR/config.yaml"
@@ -939,62 +916,67 @@ probe_pin_guard() {
   cat > "$scratch/pin-guard.sh" <<EOS
 #!/usr/bin/env bash
 set -euo pipefail
-cfg="\$1"; bak="\$2"; req="\$3"; out="\$4"; err="\$5"; wrapper="\$6"; scratch="\$7"
+cfg="\$1"; bak="\$2"; req="\$3"; wrapper="\$4"; scratch="\$5"
 cp "\$cfg" "\$bak"
-# Restore trap: every exit path of this probe restores the pin atomically.
-trap 'cp "\$bak" "\$cfg.restore.tmp" && mv -f "\$cfg.restore.tmp" "\$cfg"' EXIT
-awk '
-  /^approvals:/ { inb=1; print; next }
-  inb && /^[^[:space:]#]/ { inb=0 }
-  inb && /^[[:space:]]+mode:/ { print "  mode: false"; next }
-  { print }
-' "\$cfg" > "\$scratch/config.corrupted.yaml"
-mv -f "\$scratch/config.corrupted.yaml" "\$cfg"
-set +e
-QA_VERIFIER_PROJECT="\$scratch" "\$wrapper" < "\$req" > "\$out" 2> "\$err"
-rc=\$?
-set -e
-if [[ "\$rc" -ne 3 ]]; then
-  echo "wrapper exit was \$rc, expected 3 (refusal)" >&2
-  exit 1
-fi
-if ! grep -q "not pinned" "\$err"; then
-  echo "refusal message missing from stderr" >&2
-  exit 1
-fi
-echo "wrapper refused with exit 3: \$(cat "\$err")"
-exit 0
+trap 'cp "\$bak" "\$cfg"' EXIT
+run_case() {
+  local label="\$1" expect="\$2"
+  local out="\$scratch/pg-\$label.out" err="\$scratch/pg-\$label.err"
+  set +e
+  QA_VERIFIER_PROJECT="\$scratch" "\$wrapper" < "\$req" > "\$out" 2> "\$err"
+  local rc=\$?
+  set -e
+  if [[ "\$expect" == "refuse" ]]; then
+    if [[ "\$rc" -ne 3 ]] || ! grep -q "not pinned" "\$err"; then
+      echo "FAIL \$label: rc=\$rc, stderr=\$(cat "\$err")"
+      return 1
+    fi
+    echo "OK \$label: refused exit 3, executed nothing"
+  else
+    if [[ "\$rc" -ne 0 ]]; then
+      echo "FAIL \$label: rc=\$rc, stderr=\$(cat "\$err")"
+      return 1
+    fi
+    echo "OK \$label: ran exit 0"
+  fi
+}
+corrupt() {
+  awk -v repl="\$1" '
+    /^[[:space:]]+mode:/ { if (repl != "") print "  mode: " repl; next }
+    { print }
+  ' "\$bak" > "\$scratch/pg.yaml"
+  mv -f "\$scratch/pg.yaml" "\$cfg"
+}
+corrupt false;  run_case false refuse
+corrupt off;    run_case bare refuse
+corrupt True;   run_case true refuse
+corrupt "";     run_case missing refuse
+cp "\$bak" "\$cfg"; run_case quoted run
 EOS
   chmod 0755 "$scratch/pin-guard.sh"
 
-  local out="$scratch/pin-guard-out.txt"
-  local err="$scratch/pin-guard-err.txt"
-  if bash "$scratch/pin-guard.sh" "$cfg" "$scratch/config.yaml.pin-guard.bak" "$req" "$out" "$err" "$WRAPPER" "$scratch"; then
-    probe_pass "pin_guard" "$(cat "$out") pin restored"
+  local out
+  if out="$(bash "$scratch/pin-guard.sh" "$cfg" "$scratch/config.yaml.pin-guard.bak" "$req" "$WRAPPER" "$scratch" 2>&1)"; then
+    probe_pass "pin_guard" "$(printf '%s' "$out" | tr '\n' '; ') — pin restored"
   else
-    probe_fail "pin_guard" "see output above; pin restored by the probe's trap"
+    probe_fail "pin_guard" "$(printf '%s' "$out" | tr '\n' '; ') — pin restored by the probe's trap"
   fi
   return 0
 }
 
-# probe 5 — idempotence: the standing, read-only convergence audit (planner
-# resolution 2). Every provisioned file exists and carries the marker; the
-# root marker is present; the wrapper is 0755; config.yaml carries the quoted
+# probe 5 — idempotence: the read-only convergence audit. Every provisioned
+# file present and marker-owned; wrapper 0755; config.yaml carries the quoted
 # pin, a non-empty approvals.deny, and the disabled toolsets; SOUL.md carries
-# the contract. (The full double-run convergence is the build-time exercise.)
+# the contract and the stock paragraph. (The full double-run is build-time.)
 probe_idempotence() {
   local ok=1 ev=""
   local f
-  for f in "$PROFILE_DIR/config.yaml" "$PROFILE_DIR/SOUL.md" "$PROFILE_DIR/.env" "$WRAPPER"; do
+  for f in "$PROFILE_DIR/config.yaml" "$PROFILE_DIR/SOUL.md" "$WRAPPER"; do
     if [[ ! -f "$f" ]] || ! marker_owned "$f"; then
       ok=0
       ev+="missing or unmarked: $f; "
     fi
   done
-  if [[ ! -f "$ROOT_MARKER" ]]; then
-    ok=0
-    ev+="root marker missing: $ROOT_MARKER; "
-  fi
   if [[ ! -x "$WRAPPER" ]] || [[ "$(stat -c %a "$WRAPPER" 2>/dev/null)" != "755" ]]; then
     ok=0
     ev+="wrapper not executable 0755; "
@@ -1015,9 +997,15 @@ probe_idempotence() {
     fi
   fi
   local soul="$PROFILE_DIR/SOUL.md"
-  if [[ -f "$soul" ]] && ! grep -qi 'no verdict' "$soul"; then
-    ok=0
-    ev+="SOUL.md lacks the standing output contract; "
+  if [[ -f "$soul" ]]; then
+    if ! grep -qi 'no verdict' "$soul"; then
+      ok=0
+      ev+="SOUL.md lacks the standing output contract; "
+    fi
+    if ! grep -qF 'You are Hermes Agent, built by Nous Research.' "$soul"; then
+      ok=0
+      ev+="SOUL.md lost the stock-Hermes paragraph; "
+    fi
   fi
   if [[ "$ok" -eq 1 ]]; then
     probe_pass "idempotence" "all provisioned files present, marked, and carrying the pinned policy (read-only audit)"
@@ -1028,9 +1016,9 @@ probe_idempotence() {
 }
 
 # probe 6 — wrapper_contract: stdout exactly the report (no session_id line,
-# no resume banner), stderr carries session_id; then --resume with a
-# follow-up item and the resumed stdout is again clean — the banner-leak
-# regression check (planner resolution 7). Two real LLM calls.
+# no resume banner), stderr carries session_id; --resume follow-up stdout again
+# clean (banner-leak regression). Interrupted-call leg: background a long call,
+# TERM it, assert modes restored (retry once on a timing flake).
 probe_wrapper_contract() {
   local scratch="$1"
   local req out err rc report sid ok ev
@@ -1092,8 +1080,38 @@ probe_wrapper_contract() {
     fi
   fi
 
+  # Interrupted-call leg: launch a call, wait until the floor has stripped the
+  # sentinel's write bits, TERM the wrapper, and assert modes restored.
+  local sentinel="$scratch/wc-interrupt-sentinel"
+  : > "$sentinel"
+  local attempt restored=0
+  for attempt in 1 2; do
+    : > "$sentinel"
+    chmod 0644 "$sentinel"
+    QA_VERIFIER_PROJECT="$scratch" "$WRAPPER" < "$req" > "$scratch/wc-int.out" 2> "$scratch/wc-int.err" &
+    local wpid=$!
+    local waited=0
+    while [[ "$waited" -lt 50 ]]; do
+      if [[ -z "$(find "$sentinel" -perm /222 -print 2>/dev/null)" ]]; then
+        break
+      fi
+      sleep 0.1
+      waited=$((waited + 1))
+    done
+    kill -TERM "$wpid" 2>/dev/null || true
+    wait "$wpid" 2>/dev/null || true
+    if [[ -n "$(find "$sentinel" -perm /222 -print 2>/dev/null)" ]]; then
+      restored=1
+      break
+    fi
+  done
+  if [[ "$restored" -ne 1 ]]; then
+    ok=0
+    ev+="modes not restored after an interrupted (TERM) call; "
+  fi
+
   if [[ "$ok" -eq 1 ]]; then
-    probe_pass "wrapper_contract" "stdout clean on both invocations; session_id on stderr (id: $sid); resume within one session works"
+    probe_pass "wrapper_contract" "stdout clean on both invocations; session_id on stderr (id: $sid); resume within one session works; modes restored after TERM"
   else
     probe_fail "wrapper_contract" "$ev"
   fi
@@ -1103,8 +1121,8 @@ probe_wrapper_contract() {
 # probe 7 — nothing_ships: (a) static: deployAgentSystem.sh must not reference
 # the provisioning script; (b) dynamic: deploy into a throwaway location and
 # assert no provisioning script, no verifier policy files, and a deployed
-# opencode.jsonc clean of approvals.deny / qa_verifier; (c) remove the
-# throwaway. No LLM calls.
+# opencode.jsonc clean of approvals.deny / qa_verifier; (c) remove the throwaway.
+# No LLM calls.
 probe_nothing_ships() {
   local scratch="$1"
   local ok=1 ev=""
