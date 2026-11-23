@@ -7,6 +7,9 @@
 # verifier-side floor (the deny-list floor and the verifier's output contract
 # are pinned in the verifier's own provisioning outside the repository), and
 # the pi gap is unchanged.
+# AG09 extends this harness: the narrow qa-restore cleanup-helper grant ships
+# in the deployed qa.md alongside qa-verifier, while the meta-side qa-restore
+# helper binary itself never ships into a managed project.
 # Sets up sandboxed HOME / project dirs and asserts the required behaviors.
 set -u
 
@@ -98,6 +101,10 @@ test_core_bugfix() {
     bash -c "! grep -qF 'qa_verifier' \"$home/.config/opencode/opencode.jsonc\""
   assert_cmd "core: deployed qa.md carries the narrow qa-verifier grant" \
     grep -qF '"qa-verifier *": "allow"' "$home/.config/opencode/agents/qa.md"
+  assert_cmd "core: deployed qa.md carries the narrow qa-restore grant" \
+    grep -qF '"qa-restore *": "allow"' "$home/.config/opencode/agents/qa.md"
+  assert_cmd "core: no qa-restore helper binary deployed" \
+    bash -c "! find '$home' -type f -name 'qa-restore' 2>/dev/null | grep -q ."
   assert_cmd "core: deployed qa.md carries the minimal QA-session line" \
     grep -qF 'this is a QA session' "$home/.config/opencode/agents/qa.md"
   # Mirror proof: the default run must never carry this fixture's V2 sentinels.
@@ -122,6 +129,10 @@ test_core_bugfix() {
     bash -c "! grep -qF 'qa_verifier' \"$home2/.config/opencode/opencode.jsonc\""
   assert_cmd "core v2: deployed qa.md carries the narrow qa-verifier grant" \
     grep -qF '"qa-verifier *": "allow"' "$home2/.config/opencode/agents/qa.md"
+  assert_cmd "core v2: deployed qa.md carries the narrow qa-restore grant" \
+    grep -qF '"qa-restore *": "allow"' "$home2/.config/opencode/agents/qa.md"
+  assert_cmd "core v2: no qa-restore helper binary deployed" \
+    bash -c "! find '$home2' -type f -name 'qa-restore' 2>/dev/null | grep -q ."
   assert_cmd "core v2: deployed qa.md carries the minimal QA-session line" \
     grep -qF 'this is a QA session' "$home2/.config/opencode/agents/qa.md"
   assert_cmd "core v2: agents dir is the V2 tree (sentinel)" \

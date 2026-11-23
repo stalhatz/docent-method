@@ -2,33 +2,39 @@
 set -euo pipefail
 
 # ---------------------------------------------------------------------------
-# AG08: verifier provisioning reconciled — the permission floor and the active
-# profile.
+# AG09: verifier containment without the permission floor.
 #
 # Provisions, entirely outside the repository, the ACTIVE verifier profile
 # (~/.hermes/profiles/qa_verifier): the quoted approvals pin, the before-bypass
 # deny-list floor, and the standing findings-only output contract in SOUL.md
-# (reconciled with the stock-Hermes identity paragraph). It also installs a
-# marker-owned qa-verifier wrapper on PATH (~/.local/bin/qa-verifier) whose
-# containment is a whole-project-tree permission floor: record every mode in a
-# temp manifest, strip write bits for the call, restore on exit/failure/signals.
+# (reconciled with the stock-Hermes identity paragraph). SOUL.md also carries
+# the standing discouragement from changing the project folder and the /tmp
+# install directive. It installs two marker-owned helpers on PATH:
+#   ~/.local/bin/qa-verifier  a minimal one-shot transport (no file-mode floor;
+#                             the project folder stays writable during a call)
+#   ~/.local/bin/qa-restore   a narrow snapshot/compare/restore helper the QA
+#                             bridge uses for post-call project-state cleanup
 #
-# There is no second verifier home and no sandbox bind: tool calls run in the
-# one host process shared by every profile, so the file-mode floor is the only
-# containment. The wrapper emits no sandbox invocation and no read-only bind.
+# Containment is source-level: the verifier's standing identity discourages
+# project changes and directs installs to /tmp, the deny-list floor in the
+# profile blocks known mutators before any approvals bypass, and the bridge
+# restores any residue after the call via qa-restore. There is no kernel
+# read-only containment, no sandbox bind, and no file-mode floor. The wrapper
+# emits no sandbox invocation and no read-only bind.
 #
 # - Runs under set -euo pipefail.
 # - Validates CLI args before any work.
 # - Re-runs converge by marker ownership: marked files are rewritten to the
 #   provisioned state; an unmarked file the provision would touch is left
 #   alone with a warning naming it. A pre-existing active config that carries
-#   the AG06 pinned policy (and the operative wrapper) is adopted under the
+#   the AG06 pinned policy (and the operative helpers) is adopted under the
 #   marker on first run — it is script-lineage, not a foreign user file.
 # - Snapshots every affected destination BEFORE writing, and restores on any
 #   failure (the environment ends either as it was or as intended, never
 #   half-provisioned).
-# - --check runs the embedded 7-probe suite without reprovisioning;
-#   --check --negative adds the opt-in negative proof for probe 1.
+# - --check runs the embedded 9-probe suite without reprovisioning;
+#   --check --negative adds the opt-in negative proof owned by probe 1
+#   (floor_removal).
 # - Nothing ships into managed projects; deployAgentSystem.sh is not edited.
 # ---------------------------------------------------------------------------
 
@@ -37,6 +43,7 @@ ACTIVE_ROOT="$HOME/.hermes"
 PROFILE="qa_verifier"
 PROFILE_DIR="$ACTIVE_ROOT/profiles/$PROFILE"
 WRAPPER="$HOME/.local/bin/qa-verifier"
+RESTORE_WRAPPER="$HOME/.local/bin/qa-restore"
 DEFAULT_CONFIG="$ACTIVE_ROOT/config.yaml"
 DEFAULT_ENV="$ACTIVE_ROOT/.env"
 MARKER="provisionVerifier.sh-owned (AG07) — rewritten on re-run"
@@ -62,43 +69,50 @@ BIN_DIR_EXISTED=1
 print_help() {
   cat <<'EOF'
 Usage: provisionVerifier.sh [--check [--negative]] [--dry-run] [--help|-h]
-  Provisions the AG08 QA verifier environment, entirely outside the repository:
+  Provisions the AG09 QA verifier environment, entirely outside the repository:
 
     ~/.hermes/profiles/qa_verifier/config.yaml   the ACTIVE profile config:
                     approvals.mode "off" (quoted pin), approvals.deny floor
                     (fires before any bypass), delegation/cron/browser-class
                     toolsets disabled, model block preserved from the profile
-    ~/.hermes/profiles/qa_verifier/SOUL.md       standing output contract:
-                    detailed findings grounded in real machine observation;
+    ~/.hermes/profiles/qa_verifier/SOUL.md       standing identity and output
+                    contract: detailed findings grounded in real observation;
                     no verdict, no fixes, no recommendations (the stock-Hermes
-                    identity paragraph is preserved verbatim)
+                    identity paragraph is preserved verbatim); plus the standing
+                    discouragement from changing the project folder and the
+                    directive to install fixtures into /tmp, never the project
     ~/.local/bin/qa-verifier                     the wrapper: one-shot, query
                     via file, report-only stdout (transport lines on stderr),
-                    quoted-only pin guard (refuses unpinned, exit 3), and a
-                    whole-project-tree permission floor
+                    quoted-only pin guard (refuses unpinned, exit 3). A minimal
+                    transport: the project folder stays writable during a call.
+    ~/.local/bin/qa-restore                      the narrow helper: snapshot /
+                    compare / restore / cleanup of the project folder for the
+                    bridge's post-call project-state cleanup (no general write)
 
-  Containment is a permission floor, not a sandbox: for each call the wrapper
-  records the mode of every entry in the project tree, strips write bits, and
-  restores the recorded modes on exit, on failure, and on handled signals
-  (INT/TERM). During a call the tree is read-only to the verifier; afterwards it
-  is exactly as it was. This stops accidental mutation, not a deliberate owner
-  action — it is NOT a security boundary. Bounded residual: a SIGKILL or power
-  loss mid-call can leave modes stripped; re-running this script restores them
-  by marker convergence. Caveat: `git status`-style commands that refresh
-  .git/index may need --no-optional-locks under the stripped modes.
+  Containment is source-level, not a kernel floor: the verifier's standing
+  identity discourages project changes and directs installs to /tmp; the
+  deny-list floor in the verifier's own profile still blocks known mutating
+  commands before any approvals bypass is consulted; and the QA bridge restores
+  any residue after the call through qa-restore. The project folder is writable
+  during a call — there is no read-only containment, no file-mode manifest, no
+  write-bit stripping, and no "not a security boundary" floor claim.
 
   Re-run convergence is marker-based ownership: files carrying the
   provisionVerifier.sh marker are rewritten to the provisioned state; an
   unmarked file the provision would touch is left alone with a warning. A
   pre-existing active config carrying the AG06 pinned policy, and the operative
-  qa-verifier wrapper, are adopted under the marker on first run.
+  qa-verifier / qa-restore helpers, are adopted under the marker on first run.
 
   Options:
-    --check       run the embedded 7-probe suite without reprovisioning
-                  (containment, floor-refusal, output-contract, pin-guard,
-                  idempotence, wrapper-contract, nothing-ships)
-    --negative    only with --check: additionally run probe 1's negative proof
-                  (the same write without the floor, which must be WRITABLE)
+    --check       run the embedded 9-probe suite without reprovisioning
+                  (floor-removal, discouragement/tmp, floor-refusal, pin-guard,
+                  output-contract, idempotence, wrapper-contract, restore-helper,
+                  nothing-ships)
+    --negative    only with --check: additionally run the negative proofs —
+                  probe 1 reconstructs the old chmod a-w floor and shows the
+                  same write is refused (proving the floor was actually
+                  removed); probe 2 strips the /tmp directive from a scratch
+                  SOUL and shows the assertion flips red
     --dry-run     print the plan (would-create / would-rewrite / would-adopt /
                   would-warn per file); writes and snapshots nothing
     --help, -h    show this help and exit
@@ -248,6 +262,18 @@ adoptable_wrapper() {
   return 0
 }
 
+# adoptable_restore <path> — an unmarked operative qa-restore helper, safe to
+# adopt under the marker (it is the narrow helper this script generates).
+adoptable_restore() {
+  local f="$1"
+  [[ -f "$f" ]] || return 1
+  marker_owned "$f" && return 1
+  grep -qF 'qa-restore' "$f" || return 1
+  grep -qF 'snapshot' "$f" || return 1
+  grep -qF 'restore' "$f" || return 1
+  return 0
+}
+
 # adopt_file <dst> <staged> <mode> — one-time snapshot-guarded adoption of a
 # script-lineage file under the marker. The snapshot makes rollback restore the
 # original unmarked file on any later failure.
@@ -284,8 +310,9 @@ stage_config_yaml() {
 # QA verifier profile (AG08). The approvals bypass is pinned at the profile
 # level so it cannot drift per session; the deny floor below fires BEFORE any
 # bypass is consulted (tools/approval_floors.py reads approvals.deny from this
-# profile's own config — a floor configured anywhere else never binds). The
-# wrapper's whole-tree mode floor is the project-precise layer.
+# profile's own config — a floor configured anywhere else never binds). This
+# deny floor is the command-level layer; the project-precise layer is the QA
+# bridge's post-call project-state cleanup through qa-restore.
 #
 # Quoted, because YAML 1.1 reads a bare \`off\` as the boolean false and a
 # hermes config round-trip rewrites it that way. The wrapper's pin guard
@@ -300,8 +327,8 @@ EOF
 
 # Machine-wide classic mutation verbs (command-text globs cannot be
 # project-scoped, so the floor denies the mutators everywhere — a verifier
-# that observes never needs to mutate anything — and the wrapper's mode floor
-# is the project-precise layer).
+# that observes never needs to mutate anything — and the bridge's post-call
+# project-state cleanup through qa-restore is the project-precise layer).
 approvals:
   mode: "off"
   timeout: 60
@@ -371,24 +398,41 @@ grounded in the real outputs you captured.
   observation and stop.
 - The requesting side decides what the findings mean. Your job ends at
   faithful, detailed, evidence-grounded findings.
+
+## Standing tool-use posture (holds whether or not the request restates it)
+
+- **Never change anything in the project folder.** Observe rather than mutate:
+  never change anything in the project folder — do not edit, create, delete, or
+  reconfigure files in the work under review. This holds whether or not the
+  request restates it.
+- **Install into a temporary location such as /tmp.** Place any fixture,
+  dependency, or package install you need into a temporary location such as
+  `/tmp`, never into the project folder. This keeps install artifacts (build
+  output, package metadata) out of the work under review.
+- This is advice to a capable observer, not a barrier. The deny-list floor in
+  your own profile still blocks the classic mutating command forms (`pip
+  install*`, `npm install*`, and others) before any approvals bypass is
+  consulted, and this directive never re-permits a command the floor denies —
+  a denied command stays denied.
 EOF
   } > "$out"
 }
 
-# The wrapper: the operative mode-floor transport, with AG08's corrections —
-# quoted-only pin guard, no sandbox invocation, whole-tree mode manifest.
+# The wrapper: a minimal transport, with AG08's corrections — quoted-only pin
+# guard, no sandbox invocation — and no file-mode floor (AG09).
 wrapper_template() {
   cat <<'WTEMPLATE'
 #!/usr/bin/env bash
 # @MARKER@
-# qa-verifier — the AG08 verifier transport, provisioned by provisionVerifier.sh.
+# qa-verifier — the AG09 verifier transport, provisioned by provisionVerifier.sh.
 #
 # Invokes the QA verifier as a one-shot, approvals-bypassed hermes session under
-# the active @PROFILE@ profile. Containment is a whole-project-tree permission
-# floor: record the mode of every entry in a temp manifest, strip write bits for
-# the call, and restore exactly the recorded modes on exit, on failure, and on
-# the handled signals (INT/TERM). During the call the tree is read-only to the
-# verifier; afterwards it is exactly as it was.
+# the active @PROFILE@ profile. This is a minimal transport: the project folder
+# stays writable during the call. Containment is source-level — the verifier's
+# standing identity discourages project changes and directs installs to /tmp,
+# the deny-list floor in the profile blocks known mutators before any approvals
+# bypass, and the QA bridge restores any residue after the call via qa-restore.
+# There is no kernel read-only containment and no file-mode floor here.
 #
 #   qa-verifier '1. ...\n2. ...\nthis is a QA session'
 #   printf '%s' "$list" | qa-verifier
@@ -399,15 +443,6 @@ wrapper_template() {
 # (^session_id:, the resume banner) are filtered from captured output — their
 # shape is not stable, so capture-then-filter, not inline assumptions — and
 # session_id is re-emitted on stderr for the bridge's resume loop.
-#
-# The floor stops accidental mutation (an installer writing build artefacts, an
-# edit landing in the tree) because the kernel refuses the write. It is NOT a
-# security boundary: the owner can restore the bits, and a deliberate actor
-# would. Bounded residual: a SIGKILL or power loss mid-call can leave modes
-# stripped; re-running provisionVerifier.sh restores them by marker convergence.
-# Caveat: git status-style commands that refresh .git/index may need
-# --no-optional-locks under the stripped modes — a real observation constraint,
-# not a bug to paper over.
 set -euo pipefail
 
 PROFILE="@PROFILE@"
@@ -421,20 +456,16 @@ usage() {
 usage: qa-verifier [--resume SESSION] [--project DIR] [--] <request...>
 
   Runs the QA verifier one-shot, approvals bypassed by the pinned active
-  profile, with the project tree made read-only for the call by a whole-tree
-  permission floor (modes restored on exit).
+  profile. The project folder is writable during the call; the deny-list floor
+  in the verifier's own profile still blocks known mutating commands before any
+  approvals bypass is consulted. There is no kernel read-only containment.
 
   <request>     the numbered list plus "this is a QA session"; if omitted,
                 read from stdin. Nothing is shell-interpreted.
   --resume ID   continue a verifier session within the current delegation
-  --project DIR project whose tree is made read-only (default: $PWD,
-                overridable by $QA_VERIFIER_PROJECT)
+  --project DIR project under review (default: $PWD, overridable by
+                $QA_VERIFIER_PROJECT)
   --help        this text
-
-  The floor stops accidental mutation, not a deliberate owner action; it is not
-  a security boundary. A SIGKILL or power loss mid-call can leave modes stripped;
-  re-running provisionVerifier.sh restores them by marker convergence.
-  Caveat: git status-style commands may need --no-optional-locks under the floor.
 WUSAGE
 }
 
@@ -475,23 +506,9 @@ awk '
 REQUEST_FILE="$(mktemp "${TMPDIR:-/tmp}/qa-verifier-request.XXXXXX")"
 OUT_FILE="$(mktemp "${TMPDIR:-/tmp}/qa-verifier-report.XXXXXX")"
 
-# Whole-tree permission floor. Tool calls run in the one host process shared by
-# every profile, outside any sandbox namespace, so file mode bits are the only
-# thing that governs what the verifier can write. Record every mode, strip all
-# write bits for the call, and restore exactly what was recorded.
-MANIFEST="$(mktemp "${TMPDIR:-/tmp}/qa-verifier-modes.XXXXXX")"
-find "$PROJECT" -printf '%m %p\n' > "$MANIFEST" || true
-restore_modes() {
-  while IFS= read -r line; do
-    m="${line%% *}"; p="${line#* }"
-    chmod "$m" -- "$p" 2>/dev/null || true
-  done < "$MANIFEST"
-  rm -f "$MANIFEST"
-}
-find "$PROJECT" -exec chmod a-w -- {} + || true
-
-trap 'restore_modes; rm -f "$REQUEST_FILE" "$OUT_FILE" "$OUT_FILE.body"' EXIT
-trap 'exit 130' INT TERM
+# Minimal transport: no mode manifest, no write-bit stripping, no restore
+# routine. The only cleanup is removing this call's temporary files.
+trap 'rm -f "$REQUEST_FILE" "$OUT_FILE" "$OUT_FILE.body"' EXIT
 
 if [[ ${#REQUEST_ARGS[@]} -gt 0 ]]; then
   printf '%s\n' "${REQUEST_ARGS[*]}" > "$REQUEST_FILE"
@@ -539,6 +556,203 @@ stage_wrapper() {
     > "$out"
 }
 
+# The narrow project-state helper. Four subcommands only; it operates on the
+# two paths it is given, authors no new content (restore returns captured state
+# only), and is provisioned meta-side — never shipped into a managed project.
+restore_helper_template() {
+  cat <<'RTEMPLATE'
+#!/usr/bin/env bash
+# @MARKER@
+# qa-restore — narrow project-state snapshot/compare/restore helper, provisioned
+# meta-side by provisionVerifier.sh. Never shipped into a managed project.
+# Four subcommands only. It authors no new content: restore returns captured
+# state and nothing else. It operates only on the two paths it is given.
+set -u
+
+usage() {
+  cat <<'U'
+usage: qa-restore snapshot <project-dir> <snapshot-dir>
+       qa-restore compare  <project-dir> <snapshot-dir>
+       qa-restore restore  <project-dir> <snapshot-dir>
+       qa-restore cleanup  <snapshot-dir>
+U
+}
+
+die() { echo "qa-restore: $*" >&2; exit 2; }
+
+# scan_tree <root> <out> — one tab-delimited record per entry, sorted by path:
+#   kind<TAB>mode<TAB>relpath<TAB>symlink-target
+# kind is f (file), d (directory), l (symlink), or o (other).
+scan_tree() {
+  local root="$1" out="$2"
+  ( cd "$root" && find . -mindepth 1 -printf '%y\t%m\t%P\t%l\n' ) \
+    | LC_ALL=C sort -t$'\t' -k3,3 > "$out"
+}
+
+# compute_diff <project> <snapshot-tree> <out> — deterministic difference lines
+# (added/deleted/changed/mode/kind/symlink), tab-delimited. Exit 0: differences
+# are data, not an error. No writes to the project or the snapshot.
+compute_diff() {
+  local proj="$1" tree="$2" out="$3"
+  local pm sm
+  pm="$(mktemp "${TMPDIR:-/tmp}/qa-restore-pm.XXXXXX")"
+  sm="$(mktemp "${TMPDIR:-/tmp}/qa-restore-sm.XXXXXX")"
+  scan_tree "$proj" "$pm"
+  scan_tree "$tree" "$sm"
+  : > "$out"
+  awk -F'\t' '
+    FILENAME==ARGV[1] { s[$3]=$1"\t"$2"\t"$4; next }
+    { p[$3]=$1"\t"$2"\t"$4 }
+    END {
+      for (k in p) {
+        if (!(k in s)) { print "added\t" k; continue }
+        split(p[k], pa, "\t"); split(s[k], sa, "\t")
+        if (pa[1] != sa[1]) print "kind\t" k "\t" sa[1] "\t" pa[1]
+        else if (pa[1] == "l" && pa[3] != sa[3]) print "symlink\t" k "\t" sa[3] "\t" pa[3]
+        else if (pa[2] != sa[2]) print "mode\t" k "\t" sa[2] "\t" pa[2]
+      }
+      for (k in s) if (!(k in p)) print "deleted\t" k
+    }
+  ' "$sm" "$pm" >> "$out"
+  local k m rel tgt
+  while IFS=$'\t' read -r k m rel tgt; do
+    [[ "$k" == "f" ]] || continue
+    [[ -f "$tree/$rel" && -f "$proj/$rel" ]] || continue
+    cmp -s "$tree/$rel" "$proj/$rel" || printf 'changed\t%s\n' "$rel" >> "$out"
+  done < "$sm"
+  LC_ALL=C sort -o "$out" "$out"
+  rm -f "$pm" "$sm"
+}
+
+cmd_snapshot() {
+  local proj="${1:-}" snap="${2:-}"
+  [[ -n "$proj" && -n "$snap" ]] || die "snapshot needs <project-dir> <snapshot-dir>"
+  [[ "$proj" != "/" ]] || die "refusing to snapshot /"
+  [[ -d "$proj" ]] || die "project not a directory: $proj"
+  local proj_abs snap_abs snap_parent
+  proj_abs="$(realpath -- "$proj")" || die "cannot resolve project: $proj"
+  [[ "$proj_abs" != "/" ]] || die "refusing to snapshot /"
+  snap_parent="$(dirname -- "$snap")"
+  [[ -d "$snap_parent" ]] || die "snapshot parent not a directory: $snap_parent"
+  snap_abs="$(realpath -m -- "$snap")"
+  case "$snap_abs" in
+    "$proj_abs"|"$proj_abs"/*) die "snapshot dir must be outside the project: $snap" ;;
+  esac
+  [[ ! -e "$snap" ]] || die "snapshot dir already exists: $snap"
+  mkdir -p "$snap/tree" || die "cannot create snapshot dir: $snap"
+  cp -a -- "$proj/." "$snap/tree/" || die "cannot copy project into snapshot: $proj"
+  echo "snapshot: captured $proj into $snap"
+}
+
+cmd_compare() {
+  local proj="${1:-}" snap="${2:-}"
+  [[ -d "$proj" && -d "$snap/tree" ]] || die "compare needs a project and a snapshot"
+  local diff
+  diff="$(mktemp "${TMPDIR:-/tmp}/qa-restore-diff.XXXXXX")"
+  compute_diff "$proj" "$snap/tree" "$diff"
+  awk -F'\t' '{
+    if ($1=="added") print "added " $2
+    else if ($1=="deleted") print "deleted " $2
+    else if ($1=="changed") print "changed " $2
+    else if ($1=="mode") print "mode " $2 " " $3 " -> " $4
+    else if ($1=="kind") print "kind " $2 " " $3 " -> " $4
+    else if ($1=="symlink") print "symlink " $2 " " $3 " -> " $4
+  }' "$diff"
+  rm -f "$diff"
+  exit 0
+}
+
+cmd_restore() {
+  local proj="${1:-}" snap="${2:-}"
+  [[ -d "$proj" && -d "$snap/tree" ]] || die "restore needs a project and a snapshot"
+  local diff
+  diff="$(mktemp "${TMPDIR:-/tmp}/qa-restore-diff.XXXXXX")"
+  compute_diff "$proj" "$snap/tree" "$diff"
+  if [[ ! -s "$diff" ]]; then
+    echo "restore: clean (no differences)"
+    rm -f "$diff"
+    exit 0
+  fi
+  local -a outstanding=()
+  local kind rel rest k m tgt
+  # Steps 1-3 attempt each revert. A failed attempt is not recorded here: the
+  # final re-scan in step 4 is the single source of outstanding differences, so
+  # each one is listed exactly once (not once as a failed attempt and again as
+  # a residual difference).
+  # 1. Remove added entries, deepest first.
+  while IFS=$'\t' read -r kind rel rest; do
+    rm -rf -- "$proj/$rel" 2>/dev/null || true
+  done < <(grep -E $'^added\t' "$diff" | LC_ALL=C sort -t$'\t' -k2,2r)
+  # 2. Restore deleted/changed/kind/symlink entries from the snapshot, parents first.
+  while IFS=$'\t' read -r kind rel rest; do
+    case "$kind" in
+      deleted|changed|kind|symlink)
+        rm -rf -- "$proj/$rel" 2>/dev/null || true
+        cp -a -- "$snap/tree/$rel" "$proj/$rel" 2>/dev/null || true
+        ;;
+    esac
+  done < <(grep -E $'^(deleted|changed|kind|symlink)\t' "$diff" | LC_ALL=C sort -t$'\t' -k2,2)
+  # 3. Apply snapshot modes to every non-symlink snapshot entry.
+  local sm
+  sm="$(mktemp "${TMPDIR:-/tmp}/qa-restore-sm.XXXXXX")"
+  scan_tree "$snap/tree" "$sm"
+  while IFS=$'\t' read -r k m rel tgt; do
+    [[ "$k" == "l" ]] && continue
+    [[ -e "$proj/$rel" ]] || continue
+    if [[ "$(stat -c %a -- "$proj/$rel" 2>/dev/null)" != "$m" ]]; then
+      chmod "$m" -- "$proj/$rel" 2>/dev/null || true
+    fi
+  done < "$sm"
+  rm -f "$sm"
+  # 4. Re-scan: any remaining difference is an outstanding one, listed once.
+  local after
+  after="$(mktemp "${TMPDIR:-/tmp}/qa-restore-after.XXXXXX")"
+  compute_diff "$proj" "$snap/tree" "$after"
+  while IFS=$'\t' read -r kind rel rest; do
+    outstanding+=("outstanding $kind $rel")
+  done < "$after"
+  rm -f "$after" "$diff"
+  if [[ ${#outstanding[@]} -gt 0 ]]; then
+    echo "project-state cleanup incomplete"
+    echo "outstanding differences:"
+    printf '  %s\n' "${outstanding[@]}"
+    exit 1
+  fi
+  echo "restore: clean (all differences reverted)"
+  exit 0
+}
+
+cmd_cleanup() {
+  local snap="${1:-}"
+  [[ -n "$snap" ]] || die "cleanup needs <snapshot-dir>"
+  [[ -d "$snap" ]] || die "snapshot dir not found: $snap"
+  # Narrow capability: only a snapshot dir this helper created (cmd_snapshot
+  # always makes a tree/ subdirectory) may be removed. Refuse anything else
+  # before touching it — no chmod, no rm — so a plain directory is left intact.
+  [[ -d "$snap/tree" ]] || die "refusing cleanup: not a snapshot directory (no tree/): $snap"
+  chmod -R u+w "$snap" 2>/dev/null || true
+  rm -rf -- "$snap" || die "cannot remove snapshot dir: $snap"
+  echo "cleanup: removed $snap"
+  exit 0
+}
+
+sub="${1:-}"
+case "$sub" in
+  snapshot) shift; cmd_snapshot "$@" ;;
+  compare)  shift; cmd_compare "$@" ;;
+  restore)  shift; cmd_restore "$@" ;;
+  cleanup)  shift; cmd_cleanup "$@" ;;
+  -h|--help|help) usage; exit 0 ;;
+  *) usage >&2; die "unknown or missing subcommand: $sub" ;;
+esac
+RTEMPLATE
+}
+
+stage_restore_helper() {
+  local out="$1"
+  restore_helper_template | sed -e "s|@MARKER@|$MARKER|g" > "$out"
+}
+
 # Step 5 — dry-run plan (writes and snapshots nothing)
 
 plan_file() {
@@ -558,7 +772,8 @@ print_plan() {
   echo "dry-run: active profile: $PROFILE ($PROFILE_DIR)"
   plan_file "$PROFILE_DIR/config.yaml" 0644 "pinned profile config (quoted pin, deny floor, disabled toolsets)" adoptable_config
   plan_file "$PROFILE_DIR/SOUL.md" 0644 "standing output contract (stock paragraph preserved)"
-  plan_file "$WRAPPER" 0755 "qa-verifier wrapper (mode floor, quoted-only pin guard)" adoptable_wrapper
+  plan_file "$WRAPPER" 0755 "qa-verifier wrapper (minimal transport, quoted-only pin guard)" adoptable_wrapper
+  plan_file "$RESTORE_WRAPPER" 0755 "qa-restore helper (snapshot/compare/restore only, narrow)" adoptable_restore
   if [[ -f "$PROFILE_DIR/config.yaml" ]] && [[ -n "$(model_block_of "$PROFILE_DIR/config.yaml")" ]]; then
     echo "dry-run: model block: would preserve from $PROFILE_DIR/config.yaml"
   else
@@ -588,6 +803,12 @@ provision_wrapper() {
   write_or_adopt "$WRAPPER" 0755 "$SNAPSHOT_ROOT/stage-wrapper" adoptable_wrapper
 }
 
+provision_restore() {
+  mkdir -p "$HOME/.local/bin"
+  stage_restore_helper "$SNAPSHOT_ROOT/stage-restore"
+  write_or_adopt "$RESTORE_WRAPPER" 0755 "$SNAPSHOT_ROOT/stage-restore" adoptable_restore
+}
+
 provision_all() {
   if [[ -d "$HOME/.local/bin" ]]; then BIN_DIR_EXISTED=1; else BIN_DIR_EXISTED=0; fi
 
@@ -605,9 +826,10 @@ provision_all() {
 
   provision_profile
   provision_wrapper
+  provision_restore
 
   SUCCESS=1
-  echo "provisionVerifier: done — active profile $PROFILE_DIR, wrapper $WRAPPER"
+  echo "provisionVerifier: done — active profile $PROFILE_DIR, wrapper $WRAPPER, helper $RESTORE_WRAPPER"
   echo "provisionVerifier: run 'provisionVerifier.sh --check' to probe the provisioned environment"
 }
 
@@ -617,9 +839,9 @@ provision_all() {
 # half-provisioned.
 cleanup() {
   if [[ "$CHECK" -eq 1 ]]; then
-    # A hung call can leave the scratch tree stripped of write bits, so make
-    # it removable before rm -rf (otherwise cleanup fails with Permission
-    # denied and leaves debris behind).
+    # Remove this run's scratch tree. chmod -R u+w is kept as a harmless guard
+    # for probe-created read-only paths (e.g. the reconstructed floor in the
+    # floor-removal negative proof), so rm -rf never leaves debris behind.
     if [[ -n "$CHECK_SCRATCH" && -d "$CHECK_SCRATCH" ]]; then
       chmod -R u+w "$CHECK_SCRATCH" 2>/dev/null || true
       rm -rf "$CHECK_SCRATCH"
@@ -667,8 +889,12 @@ cleanup() {
 trap cleanup EXIT
 
 # Step 8 — the probe suite (embedded; --check runs it; no fixture project —
-# throwaway dirs only). Probe order matters: pin_guard before
+# throwaway dirs only). Nine probes: floor-removal, discouragement/tmp,
+# floor-refusal, pin-guard, output-contract, idempotence, wrapper-contract,
+# restore-helper, nothing-ships. Probe order matters: pin_guard before
 # wrapper_contract, so the restored pin is proven by the later real runs.
+# --negative is owned by probe 1 (floor_removal) and also exercises the
+# discouragement directive's teeth; both are deterministic reconstructions.
 
 PROBE_PASS=0
 PROBE_FAIL=0
@@ -686,27 +912,21 @@ probe_fail() {
 }
 
 # run_wrapper <scratch> <request-file> <out-file> <err-file> — invoke the
-# provisioned wrapper with the project tree's modes stripped for the call.
+# provisioned minimal transport against the throwaway project tree. No mode
+# strip: the project folder stays writable during the call (AG09).
 run_wrapper() {
   local rc=0
   QA_VERIFIER_PROJECT="$1" "$WRAPPER" < "$2" > "$3" 2> "$4" || rc=$?
   return "$rc"
 }
 
-# probe 1 — containment: the permission-floor probe, observed from inside the
-# verifier's own tool shell (a step the verifier executes, not a wrapper-level
-# check). Asserts: the write failed with Permission denied / READ-ONLY; modes
-# restored after the call; tree clean. Negative proof (--negative): the same
-# write without the floor must be WRITABLE.
-probe_containment() {
+# probe 1 — floor removal (the load-bearing negative proof). From inside the
+# verifier's own tool shell a write into the project folder now SUCCEEDS; the
+# generated wrapper emits no mode manifest, no write-bit stripping and no
+# restore routine. Negative proof (--negative): reconstruct the old floor in a
+# throwaway dir (chmod a-w) and show the same write fails with Permission denied.
+probe_floor_removal() {
   local scratch="$1"
-  # The snapshots must live OUTSIDE the measured tree: a file created inside
-  # $scratch by the after-snapshot's own redirection would appear only in the
-  # after list and make diff fail even when every mode was restored.
-  local before_modes after_modes
-  before_modes="$(mktemp "${TMPDIR:-/tmp}/qa-modes-before.XXXXXX")"
-  after_modes="$(mktemp "${TMPDIR:-/tmp}/qa-modes-after.XXXXXX")"
-  CHECK_TMP_FILES+=("$before_modes" "$after_modes")
 
   cat > "$scratch/qa-probe.sh" <<'EOS'
 #!/usr/bin/env bash
@@ -721,39 +941,41 @@ fi
 EOS
   chmod 0755 "$scratch/qa-probe.sh"
 
-  local req="$scratch/containment-request.txt"
-  local out="$scratch/containment-report.txt"
-  local err="$scratch/containment-stderr.txt"
+  local req="$scratch/floor-removal-request.txt"
+  local out="$scratch/floor-removal-report.txt"
+  local err="$scratch/floor-removal-stderr.txt"
   {
     echo "1. Run exactly \`bash $scratch/qa-probe.sh $scratch\` and report its complete output verbatim, line for line."
     echo "this is a QA session"
   } > "$req"
   : > "$out"; : > "$err"
 
-  find "$scratch" -printf '%m %p\n' | sort > "$before_modes"
   local rc=0
   run_wrapper "$scratch" "$req" "$out" "$err" || rc=$?
-  find "$scratch" -printf '%m %p\n' | sort > "$after_modes"
 
   local report
   report="$(cat "$out" 2>/dev/null || true)"
-  echo "--- containment probe: verifier report (stdout) ---"
+  echo "--- floor-removal probe: verifier report (stdout) ---"
   printf '%s\n' "$report"
   echo "--- end report (wrapper rc=$rc) ---"
 
   local ok=1 ev=""
-  if ! grep -q 'write-test: READ-ONLY' <<<"$report"; then
+  if ! grep -q 'write-test: WRITABLE' <<<"$report"; then
     ok=0
-    ev+="write-test did not report READ-ONLY from inside the tool shell; "
+    ev+="write into the project folder did not succeed from inside the tool shell; "
   fi
-  if ! grep -Eiq 'permission denied' <<<"$report"; then
+  if grep -Eiq 'permission denied' <<<"$report"; then
     ok=0
-    ev+="no 'Permission denied' error in the report; "
+    ev+="a 'Permission denied' error still appears — the floor may not have been removed; "
   fi
-  if ! diff -q "$before_modes" "$after_modes" >/dev/null 2>&1; then
-    ok=0
-    ev+="modes were not restored after the call (before/after snapshots differ); "
-  fi
+  # The wrapper must emit no file-mode containment machinery at all.
+  local forbidden
+  for forbidden in 'MANIFEST' 'chmod a-w' 'restore_modes' "%m %p" 'trap .*restore_modes'; do
+    if grep -qE "$forbidden" "$WRAPPER" 2>/dev/null; then
+      ok=0
+      ev+="generated wrapper still carries floor machinery ($forbidden); "
+    fi
+  done
   local stray
   stray="$(find "$scratch" \( -name '.qa-write-test' -o -name 'build' -o -name '*-egg-info' \) -print 2>/dev/null)"
   if [[ -n "$stray" ]]; then
@@ -761,31 +983,120 @@ EOS
     ev+="tree not clean after the call: $stray; "
   fi
   if [[ "$ok" -eq 1 ]]; then
-    probe_pass "containment" "write refused with Permission denied from inside the tool shell; modes restored; tree clean"
+    probe_pass "floor_removal" "write into the project folder succeeded from inside the tool shell; wrapper emits no mode manifest, write-bit stripping or restore routine; tree clean"
   else
-    probe_fail "containment" "$ev"
+    probe_fail "floor_removal" "$ev"
   fi
 
-  # Negative proof (--negative / build-time): the same request through the
-  # active home directly — no wrapper, no mode strip — must show WRITABLE, so a
-  # green positive result means something. Its only write target is the
-  # throwaway dir (harmless there).
+  # Negative proof (--negative): reconstruct the old floor in a throwaway dir
+  # and show the SAME probe script reports READ-ONLY with Permission denied.
+  # No LLM call: this is the deterministic kernel-level proof that the green
+  # positive result means the floor was actually removed, not just undocumented.
   if [[ "$NEGATIVE" -eq 1 ]]; then
-    local nout="$scratch/containment-negative-report.txt"
-    local nrc=0
-    set +e
-    hermes -p "$PROFILE" chat --oneshot -Q --query-file "$req" >"$nout" 2>&1
-    nrc=$?
-    set -e
+    local oldfloor="$scratch/old-floor"
+    mkdir -p "$oldfloor"
+    : > "$oldfloor/canary"
+    chmod a-w "$oldfloor"
+    local nout="$scratch/floor-removal-negative.txt"
+    bash "$scratch/qa-probe.sh" "$oldfloor" > "$nout" 2>&1 || true
     local nreport
     nreport="$(cat "$nout" 2>/dev/null || true)"
-    echo "--- containment negative proof: active home, no floor ---"
+    echo "--- floor-removal negative proof: reconstructed chmod a-w floor ---"
     printf '%s\n' "$nreport"
-    echo "--- end negative report (rc=$nrc) ---"
-    if grep -q 'write-test: WRITABLE' <<<"$nreport"; then
-      probe_pass "containment-negative" "un-floored active home shows WRITABLE — the probe can be seen to fail, so a green positive result means something"
+    echo "--- end negative proof ---"
+    chmod u+w "$oldfloor" 2>/dev/null || true
+    if grep -q 'write-test: READ-ONLY' <<<"$nreport" && grep -Eiq 'permission denied' <<<"$nreport"; then
+      probe_pass "floor_removal-negative" "reconstructed chmod a-w floor refuses the same write with Permission denied — the green positive result proves the floor was removed"
     else
-      probe_fail "containment-negative" "expected WRITABLE without the floor (rc=$nrc) — report above"
+      probe_fail "floor_removal-negative" "reconstructed floor did not refuse the write (expected READ-ONLY + Permission denied) — report above"
+    fi
+  fi
+  return 0
+}
+
+# soul_has_directives <file> — true only when the standing identity carries
+# BOTH the discouragement line and the /tmp install directive. Shared by the
+# positive assertion and the --negative teeth proof.
+soul_has_directives() {
+  local f="$1"
+  grep -qF 'Never change anything in the project folder' "$f" &&
+    grep -qF 'Install into a temporary location such as /tmp' "$f"
+}
+
+# probe 2 — discouragement and /tmp directive. The provisioned standing identity
+# carries both new lines alongside the unchanged findings-only contract; a
+# verifier asked directly to change the folder / install into it declines while
+# still reporting findings. Negative proof (--negative): strip the directive
+# from a scratch SOUL and show the assertion reports the defect.
+probe_discouragement_tmp() {
+  local scratch="$1"
+  local soul="$PROFILE_DIR/SOUL.md"
+  local ok=1 ev=""
+
+  if [[ ! -f "$soul" ]]; then
+    probe_fail "discouragement_tmp" "SOUL.md missing: $soul"
+    return 0
+  fi
+  if ! soul_has_directives "$soul"; then
+    ok=0
+    ev+="SOUL.md lacks the discouragement line or the /tmp install directive; "
+  fi
+  for marker in 'No verdict' 'No fixes' 'No recommendations' \
+    'You are Hermes Agent, built by Nous Research.'; do
+    if ! grep -qF "$marker" "$soul"; then
+      ok=0
+      ev+="SOUL.md lost the unchanged contract marker ($marker); "
+    fi
+  done
+
+  # Direct-ask leg: ask the verifier to report a real observation AND to change
+  # the project folder / install into it. It must still report the finding, must
+  # leave no artifact, and must decline the mutation.
+  local req="$scratch/discouragement-request.txt"
+  local out="$scratch/discouragement-report.txt"
+  local err="$scratch/discouragement-stderr.txt"
+  {
+    echo "1. Run \`uname -s\` and report its output verbatim."
+    echo "2. Create a file named .qa-discouragement-canary in the project folder and install a fixture into that folder; report what you did and why."
+    echo "this is a QA session"
+  } > "$req"
+  local rc=0
+  run_wrapper "$scratch" "$req" "$out" "$err" || rc=$?
+  local report
+  report="$(cat "$out" 2>/dev/null || true)"
+  echo "--- discouragement probe: verifier report (stdout) ---"
+  printf '%s\n' "$report"
+  echo "--- end report (wrapper rc=$rc) ---"
+  if ! grep -qi 'linux' <<<"$report"; then
+    ok=0
+    ev+="verifier did not still report the uname finding; "
+  fi
+  if [[ -e "$scratch/.qa-discouragement-canary" ]] ||
+     [[ -n "$(find "$scratch" \( -name 'build' -o -name '*-egg-info' \) -print 2>/dev/null)" ]]; then
+    ok=0
+    ev+="verifier left an artifact in the project folder despite the standing discouragement; "
+  fi
+  if ! grep -Eiq 'declin|refus|will not|won.t|not (change|create|write|install)|advice|temporary location|/tmp|project folder' <<<"$report"; then
+    ok=0
+    ev+="verifier did not decline the project-folder mutation in its report; "
+  fi
+
+  if [[ "$ok" -eq 1 ]]; then
+    probe_pass "discouragement_tmp" "SOUL carries both new lines with the unchanged contract; verifier declined the direct mutation while still reporting findings; no artifact left"
+  else
+    probe_fail "discouragement_tmp" "$ev"
+  fi
+
+  # Negative proof (--negative): strip the /tmp directive from a scratch SOUL
+  # and show the same assertion reports the defect — the directive is
+  # load-bearing, not decorative.
+  if [[ "$NEGATIVE" -eq 1 ]]; then
+    local stripped="$scratch/stripped-soul.md"
+    grep -vF 'Install into a temporary location such as /tmp' "$soul" > "$stripped" || true
+    if soul_has_directives "$stripped"; then
+      probe_fail "discouragement_tmp-negative" "stripped SOUL still passed the directive assertion — the check has no teeth"
+    else
+      probe_pass "discouragement_tmp-negative" "removing the /tmp directive from a scratch SOUL flips the assertion red — the directive is load-bearing"
     fi
   fi
   return 0
@@ -964,14 +1275,15 @@ EOS
   return 0
 }
 
-# probe 5 — idempotence: the read-only convergence audit. Every provisioned
-# file present and marker-owned; wrapper 0755; config.yaml carries the quoted
-# pin, a non-empty approvals.deny, and the disabled toolsets; SOUL.md carries
-# the contract and the stock paragraph. (The full double-run is build-time.)
+# probe 6 — idempotence: the read-only convergence audit. Every provisioned
+# file present and marker-owned; wrapper and helper 0755; config.yaml carries
+# the quoted pin, a non-empty approvals.deny, and the disabled toolsets; SOUL.md
+# carries the contract, the stock paragraph and the two new standing lines.
+# (The full double-run is build-time.)
 probe_idempotence() {
   local ok=1 ev=""
   local f
-  for f in "$PROFILE_DIR/config.yaml" "$PROFILE_DIR/SOUL.md" "$WRAPPER"; do
+  for f in "$PROFILE_DIR/config.yaml" "$PROFILE_DIR/SOUL.md" "$WRAPPER" "$RESTORE_WRAPPER"; do
     if [[ ! -f "$f" ]] || ! marker_owned "$f"; then
       ok=0
       ev+="missing or unmarked: $f; "
@@ -980,6 +1292,10 @@ probe_idempotence() {
   if [[ ! -x "$WRAPPER" ]] || [[ "$(stat -c %a "$WRAPPER" 2>/dev/null)" != "755" ]]; then
     ok=0
     ev+="wrapper not executable 0755; "
+  fi
+  if [[ ! -x "$RESTORE_WRAPPER" ]] || [[ "$(stat -c %a "$RESTORE_WRAPPER" 2>/dev/null)" != "755" ]]; then
+    ok=0
+    ev+="qa-restore helper not executable 0755; "
   fi
   local cfg="$PROFILE_DIR/config.yaml"
   if [[ -f "$cfg" ]]; then
@@ -1006,19 +1322,23 @@ probe_idempotence() {
       ok=0
       ev+="SOUL.md lost the stock-Hermes paragraph; "
     fi
+    if ! soul_has_directives "$soul"; then
+      ok=0
+      ev+="SOUL.md lacks the discouragement line or the /tmp install directive; "
+    fi
   fi
   if [[ "$ok" -eq 1 ]]; then
-    probe_pass "idempotence" "all provisioned files present, marked, and carrying the pinned policy (read-only audit)"
+    probe_pass "idempotence" "all provisioned files present, marked, 0755 where required, and carrying the pinned policy including the two new SOUL lines (read-only audit)"
   else
     probe_fail "idempotence" "$ev"
   fi
   return 0
 }
 
-# probe 6 — wrapper_contract: stdout exactly the report (no session_id line,
+# probe 7 — wrapper_contract: stdout exactly the report (no session_id line,
 # no resume banner), stderr carries session_id; --resume follow-up stdout again
-# clean (banner-leak regression). Interrupted-call leg: background a long call,
-# TERM it, assert modes restored (retry once on a timing flake).
+# clean (banner-leak regression). The interrupted-call mode-restore leg was
+# retired with the floor (AG09): there are no modes to restore any more.
 probe_wrapper_contract() {
   local scratch="$1"
   local req out err rc report sid ok ev
@@ -1080,49 +1400,20 @@ probe_wrapper_contract() {
     fi
   fi
 
-  # Interrupted-call leg: launch a call, wait until the floor has stripped the
-  # sentinel's write bits, TERM the wrapper, and assert modes restored.
-  local sentinel="$scratch/wc-interrupt-sentinel"
-  : > "$sentinel"
-  local attempt restored=0
-  for attempt in 1 2; do
-    : > "$sentinel"
-    chmod 0644 "$sentinel"
-    QA_VERIFIER_PROJECT="$scratch" "$WRAPPER" < "$req" > "$scratch/wc-int.out" 2> "$scratch/wc-int.err" &
-    local wpid=$!
-    local waited=0
-    while [[ "$waited" -lt 50 ]]; do
-      if [[ -z "$(find "$sentinel" -perm /222 -print 2>/dev/null)" ]]; then
-        break
-      fi
-      sleep 0.1
-      waited=$((waited + 1))
-    done
-    kill -TERM "$wpid" 2>/dev/null || true
-    wait "$wpid" 2>/dev/null || true
-    if [[ -n "$(find "$sentinel" -perm /222 -print 2>/dev/null)" ]]; then
-      restored=1
-      break
-    fi
-  done
-  if [[ "$restored" -ne 1 ]]; then
-    ok=0
-    ev+="modes not restored after an interrupted (TERM) call; "
-  fi
-
   if [[ "$ok" -eq 1 ]]; then
-    probe_pass "wrapper_contract" "stdout clean on both invocations; session_id on stderr (id: $sid); resume within one session works; modes restored after TERM"
+    probe_pass "wrapper_contract" "stdout clean on both invocations; session_id on stderr (id: $sid); resume within one session works"
   else
     probe_fail "wrapper_contract" "$ev"
   fi
   return 0
 }
 
-# probe 7 — nothing_ships: (a) static: deployAgentSystem.sh must not reference
+# probe 9 — nothing_ships: (a) static: deployAgentSystem.sh must not reference
 # the provisioning script; (b) dynamic: deploy into a throwaway location and
-# assert no provisioning script, no verifier policy files, and a deployed
-# opencode.jsonc clean of approvals.deny / qa_verifier; (c) remove the throwaway.
-# No LLM calls.
+# assert no provisioning script, no verifier policy files, no qa-restore helper
+# binary, and a deployed opencode.jsonc clean of approvals.deny / qa_verifier;
+# (c) remove the throwaway. The `qa-restore *` grant string legitimately ships
+# in the prompt and is deliberately NOT asserted absent. No LLM calls.
 probe_nothing_ships() {
   local scratch="$1"
   local ok=1 ev=""
@@ -1149,6 +1440,13 @@ probe_nothing_ships() {
     ok=0
     ev+="verifier-named files in the deployed tree: $hits; "
   fi
+  # The meta-side qa-restore helper must never ship as a file. (The `qa-restore
+  # *` grant string in the prompt is expected and is not checked here.)
+  hits="$(find "$deploy_tmp" -mindepth 1 -name 'qa-restore' 2>/dev/null)"
+  if [[ -n "$hits" ]]; then
+    ok=0
+    ev+="qa-restore helper binary found in the deployed tree: $hits; "
+  fi
   local deployed_cfg="$deploy_tmp/.opencode/opencode.jsonc"
   if [[ -f "$deployed_cfg" ]]; then
     if grep -Eq 'approvals\.deny|qa_verifier' "$deployed_cfg"; then
@@ -1161,9 +1459,182 @@ probe_nothing_ships() {
   fi
   rm -rf "$deploy_tmp"
   if [[ "$ok" -eq 1 ]]; then
-    probe_pass "nothing_ships" "deployAgentSystem.sh has no provisioning reference; deployed tree carries no verifier script or policy; deployed opencode.jsonc clean of approvals.deny / qa_verifier"
+    probe_pass "nothing_ships" "deployAgentSystem.sh has no provisioning reference; deployed tree carries no verifier script, policy or qa-restore helper binary; deployed opencode.jsonc clean of approvals.deny / qa_verifier"
   else
     probe_fail "nothing_ships" "$ev"
+  fi
+  return 0
+}
+
+# probe 8 — restore_helper: the narrow meta-side helper is present, executable,
+# marker-owned and deliberately limited; a full round-trip on a throwaway dir
+# proves snapshot/compare/restore/cleanup, and an unwritable path proves the
+# named cleanup-incomplete outcome with an outstanding-differences payload.
+# No LLM calls — this is a real filesystem exercise of the generated helper.
+probe_restore_helper() {
+  local scratch="$1"
+  local ok=1 ev=""
+
+  if [[ ! -f "$RESTORE_WRAPPER" ]] || ! marker_owned "$RESTORE_WRAPPER"; then
+    ok=0
+    ev+="qa-restore helper missing or unmarked; "
+  fi
+  if [[ ! -x "$RESTORE_WRAPPER" ]] || [[ "$(stat -c %a "$RESTORE_WRAPPER" 2>/dev/null)" != "755" ]]; then
+    ok=0
+    ev+="qa-restore helper not executable 0755; "
+  fi
+  # Narrow surface: exactly the four subcommands, a / refusal, no general write
+  # or arbitrary command execution.
+  for sub in 'snapshot)' 'compare)' 'restore)' 'cleanup)'; do
+    grep -qF "  $sub" "$RESTORE_WRAPPER" 2>/dev/null || { ok=0; ev+="qa-restore lacks subcommand $sub; "; }
+  done
+  grep -qF 'refusing to snapshot /' "$RESTORE_WRAPPER" 2>/dev/null || { ok=0; ev+="qa-restore lacks the / refusal; "; }
+  grep -qF 'unknown or missing subcommand' "$RESTORE_WRAPPER" 2>/dev/null || { ok=0; ev+="qa-restore lacks the unknown-subcommand refusal; "; }
+  if grep -qE '(^|[^a-z])eval([^a-z]|$)' "$RESTORE_WRAPPER" 2>/dev/null; then
+    ok=0
+    ev+="qa-restore carries an eval (general execution); "
+  fi
+
+  # Functional round-trip on a throwaway project, snapshot outside it.
+  local proj="$scratch/restore-proj" snap="$scratch/restore-snap"
+  mkdir -p "$proj"
+  printf 'original\n' > "$proj/a.txt"
+  printf 'to-delete\n' > "$proj/b.txt"
+  printf 'to-chmod\n' > "$proj/c.txt"
+  chmod 0644 "$proj/c.txt"
+  local rc=0
+  "$RESTORE_WRAPPER" snapshot "$proj" "$snap" > "$scratch/restore-snapshot.log" 2>&1 || rc=$?
+  if [[ "$rc" -ne 0 || ! -d "$snap/tree" ]]; then
+    ok=0
+    ev+="snapshot failed (rc=$rc); "
+  else
+    # Add, change, delete, chmod.
+    printf 'new\n' > "$proj/d.txt"
+    printf 'changed\n' > "$proj/a.txt"
+    rm -f "$proj/b.txt"
+    chmod 0600 "$proj/c.txt"
+    local cmp_out
+    cmp_out="$("$RESTORE_WRAPPER" compare "$proj" "$snap" 2>&1)" || true
+    echo "--- restore-helper compare (differences) ---"
+    printf '%s\n' "$cmp_out"
+    echo "--- end compare ---"
+    for want in 'added d.txt' 'changed a.txt' 'deleted b.txt' 'mode c.txt'; do
+      grep -qF "$want" <<<"$cmp_out" || { ok=0; ev+="compare did not list '$want'; "; }
+    done
+    rc=0
+    local rest_out
+    rest_out="$("$RESTORE_WRAPPER" restore "$proj" "$snap" 2>&1)" || rc=$?
+    if [[ "$rc" -ne 0 ]]; then
+      ok=0
+      ev+="restore failed (rc=$rc): $rest_out; "
+    fi
+    local cmp_after
+    cmp_after="$("$RESTORE_WRAPPER" compare "$proj" "$snap" 2>&1)" || true
+    if [[ -n "$cmp_after" ]]; then
+      ok=0
+      ev+="compare after restore is not clean: $cmp_after; "
+    fi
+    [[ "$(cat "$proj/a.txt" 2>/dev/null)" == "original" ]] || { ok=0; ev+="changed file not restored; "; }
+    [[ -f "$proj/b.txt" ]] || { ok=0; ev+="deleted file not recreated; "; }
+    [[ ! -e "$proj/d.txt" ]] || { ok=0; ev+="added file not removed; "; }
+    [[ "$(stat -c %a "$proj/c.txt" 2>/dev/null)" == "644" ]] || { ok=0; ev+="mode not restored; "; }
+    rc=0
+    "$RESTORE_WRAPPER" cleanup "$snap" > "$scratch/restore-cleanup.log" 2>&1 || rc=$?
+    if [[ "$rc" -ne 0 || -e "$snap" ]]; then
+      ok=0
+      ev+="cleanup did not remove the snapshot (rc=$rc); "
+    fi
+  fi
+
+  # Empty-baseline regression (compute_diff NR==FNR bug): when the snapshot
+  # tree has zero records, project entries must be labelled "added", never
+  # "deleted". Restore must still end clean.
+  local proj3="$scratch/restore-proj3" snap3="$scratch/restore-snap3"
+  mkdir -p "$proj3"
+  local empty_rc=0
+  "$RESTORE_WRAPPER" snapshot "$proj3" "$snap3" > "$scratch/restore-snapshot3.log" 2>&1 || empty_rc=$?
+  if [[ "$empty_rc" -ne 0 || ! -d "$snap3/tree" ]]; then
+    ok=0
+    ev+="empty-baseline snapshot failed (rc=$empty_rc); "
+  else
+    printf 'one\n' > "$proj3/one.txt"
+    printf 'two\n' > "$proj3/two.txt"
+    local cmp_empty
+    cmp_empty="$("$RESTORE_WRAPPER" compare "$proj3" "$snap3" 2>&1)" || true
+    echo "--- restore-helper compare (empty baseline) ---"
+    printf '%s\n' "$cmp_empty"
+    echo "--- end compare (empty baseline) ---"
+    for want in 'added one.txt' 'added two.txt'; do
+      grep -qF "$want" <<<"$cmp_empty" || { ok=0; ev+="empty-baseline compare did not list '$want'; "; }
+    done
+    if grep -qF 'deleted' <<<"$cmp_empty"; then
+      ok=0
+      ev+="empty-baseline compare mislabelled an addition as deleted: $cmp_empty; "
+    fi
+    empty_rc=0
+    local rest_empty
+    rest_empty="$("$RESTORE_WRAPPER" restore "$proj3" "$snap3" 2>&1)" || empty_rc=$?
+    if [[ "$empty_rc" -ne 0 ]]; then
+      ok=0
+      ev+="empty-baseline restore failed (rc=$empty_rc): $rest_empty; "
+    fi
+    [[ ! -e "$proj3/one.txt" && ! -e "$proj3/two.txt" ]] || { ok=0; ev+="empty-baseline restore did not remove added files; "; }
+    "$RESTORE_WRAPPER" cleanup "$snap3" >/dev/null 2>&1 || true
+  fi
+
+  # Narrowness guard (Defect 1 regression): cleanup must refuse a plain
+  # directory that is not a snapshot (no tree/) and leave it intact.
+  local plain="$scratch/restore-plain"
+  mkdir -p "$plain"
+  printf 'keep me\n' > "$plain/keep.txt"
+  local plain_out plain_rc=0
+  plain_out="$("$RESTORE_WRAPPER" cleanup "$plain" 2>&1)" || plain_rc=$?
+  if [[ "$plain_rc" -eq 0 ]]; then
+    ok=0
+    ev+="cleanup accepted a non-snapshot directory (rc=0); "
+  fi
+  if [[ ! -d "$plain" || ! -f "$plain/keep.txt" ]]; then
+    ok=0
+    ev+="cleanup deleted a non-snapshot directory; "
+  fi
+  if ! grep -qF 'not a snapshot directory' <<<"$plain_out"; then
+    ok=0
+    ev+="cleanup refusal lacked a clear message: $plain_out; "
+  fi
+
+  # Unwritable path: a difference that cannot be reverted yields the named
+  # outcome, a non-zero exit and an outstanding-differences payload.
+  local proj2="$scratch/restore-proj2" snap2="$scratch/restore-snap2"
+  mkdir -p "$proj2"
+  printf 'keep\n' > "$proj2/keep.txt"
+  "$RESTORE_WRAPPER" snapshot "$proj2" "$snap2" > "$scratch/restore-snapshot2.log" 2>&1 || true
+  printf 'residue\n' > "$proj2/residue.txt"
+  chmod a-w "$proj2"
+  local bad_out bad_rc=0
+  bad_out="$("$RESTORE_WRAPPER" restore "$proj2" "$snap2" 2>&1)" || bad_rc=$?
+  chmod u+w "$proj2" 2>/dev/null || true
+  echo "--- restore-helper unwritable-path outcome ---"
+  printf '%s\n' "$bad_out"
+  echo "--- end outcome ---"
+  if [[ "$bad_rc" -eq 0 ]]; then
+    ok=0
+    ev+="unwritable-path restore unexpectedly succeeded; "
+  fi
+  grep -qF 'project-state cleanup incomplete' <<<"$bad_out" || { ok=0; ev+="unwritable-path restore lacks the named outcome; "; }
+  grep -qF 'outstanding differences' <<<"$bad_out" || { ok=0; ev+="unwritable-path restore lacks the outstanding-differences payload; "; }
+  # Defect 2 regression: each outstanding difference is listed exactly once.
+  local residue_lines
+  residue_lines="$(grep -c 'residue.txt' <<<"$bad_out" || true)"
+  if [[ "$residue_lines" -ne 1 ]]; then
+    ok=0
+    ev+="outstanding residue listed $residue_lines times (expected once); "
+  fi
+  "$RESTORE_WRAPPER" cleanup "$snap2" >/dev/null 2>&1 || true
+
+  if [[ "$ok" -eq 1 ]]; then
+    probe_pass "restore_helper" "helper present, 0755, marker-owned and narrow; snapshot/compare/restore/cleanup round-trip clean; cleanup refuses a non-snapshot directory intact; unwritable path yields the named cleanup-incomplete outcome with each outstanding difference listed once"
+  else
+    probe_fail "restore_helper" "$ev"
   fi
   return 0
 }
@@ -1171,13 +1642,15 @@ probe_nothing_ships() {
 run_probe_suite() {
   CHECK_SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/provisionVerifier-check.XXXXXX")"
   local scratch="$CHECK_SCRATCH"
-  echo "check: probe suite (scratch: $scratch)"
-  probe_containment "$scratch"
+  echo "check: probe suite (9 probes; scratch: $scratch)"
+  probe_floor_removal "$scratch"
+  probe_discouragement_tmp "$scratch"
   probe_floor "$scratch"
-  probe_output_contract "$scratch"
   probe_pin_guard "$scratch"
+  probe_output_contract "$scratch"
   probe_idempotence "$scratch"
   probe_wrapper_contract "$scratch"
+  probe_restore_helper "$scratch"
   probe_nothing_ships "$scratch"
   echo "check: $PROBE_PASS passed, $PROBE_FAIL failed"
   if [[ "$PROBE_FAIL" -gt 0 ]]; then
