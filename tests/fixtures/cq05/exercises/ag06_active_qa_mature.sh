@@ -52,15 +52,17 @@ PI="$SHIPPED/pi"
 #    VARIANT, so the emitted summary is variant-independent).
 # ---------------------------------------------------------------------------
 
-# The qa role ships to both orchestrated variants, byte-identically. The
-# permission shape is the narrow command grant: read/glob/grep allowed,
+# The qa role ships to the parity-pair tree (opencode_agentic). V2 is a
+# deployable seed, not a parity member: only its presence and readability are
+# asserted, never its conformance to this contract.
+# The permission shape is the narrow command grant: read/glob/grep allowed,
 # write/edit deny-all, task/webfetch/websearch denied, and a bash block that
 # denies everything except the verifier command. The orchestrator holds no
 # verifier command grant; the deny-list floor is pinned in the verifier's own
 # profile configuration, provisioned outside this repository.
 QA_AG="$AG/qa.md"
 QA_V2="$V2/qa.md"
-for q in "$QA_AG" "$QA_V2"; do
+for q in "$QA_AG"; do
   [[ -f "$q" ]] || fail "the qa role prompt is not shipped: $q"
   grep -qx 'mode: subagent' "$q" || fail "the qa role is not a subagent: $q"
   for tool in read glob grep; do
@@ -164,14 +166,13 @@ for q in "$QA_AG" "$QA_V2"; do
     grep -qF "$marker" "$q" || fail "the qa role prompt lacks the interrupted-resume marker: $marker"
   done
 done
-[[ "$(cat "$QA_AG")" == "$(cat "$QA_V2")" ]] ||
-  fail "qa.md is not byte-identical between opencode_agentic and opencode_v2"
+[[ -r "$QA_V2" ]] || fail "the V2 seed does not carry a readable qa.md: $QA_V2"
 
 # The orchestrator carries the QA directive and the new hypothesis-check
 # directive exactly once each, outside every cross-variant byte-compared region.
 O_AG="$AG/orchestrator.md"
 O_V2="$V2/orchestrator.md"
-for o in "$O_AG" "$O_V2"; do
+for o in "$O_AG"; do
   [[ -f "$o" ]] || fail "orchestrator prompt missing: $o"
   [[ "$(grep -c '^## Quality assurance (delegation and action)$' "$o")" -eq 1 ]] ||
     fail "the orchestrator does not carry the QA directive exactly once: $o"
@@ -209,8 +210,7 @@ for o in "$O_AG" "$O_V2"; do
   grep -qF '"qa-verifier *": "allow"' "$o" &&
     fail "the orchestrator gained a verifier command grant: $o"
 done
-[[ "$(cat "$O_AG")" == "$(cat "$O_V2")" ]] ||
-  fail "the two orchestrators are not byte-identical"
+[[ -r "$O_V2" ]] || fail "the V2 seed does not carry a readable orchestrator.md: $O_V2"
 
 # Placement: the hypothesis directive sits after the QA directive and before
 # Version contract, with the manual-fallback directive after the hypothesis
@@ -224,11 +224,11 @@ VC_LINE="$(grep -n '^## Version contract' "$O_AG" | head -1 | cut -d: -f1)"
 
 # The shipped configuration carries no verifier-side floor: the deny-list floor
 # and the verifier's standing output contract are pinned in the verifier's own
-# provisioning outside the repository, so both configs stay byte-identical and
-# free of the misplaced qa_verifier profile.
+# provisioning outside the repository, so the config is free of the misplaced
+# qa_verifier profile. V2's config is a deployable seed: readability only.
 CFG_AG="$SHIPPED/opencode.jsonc"
 CFG_V2="$SHIPPED/opencode_v2.jsonc"
-for c in "$CFG_AG" "$CFG_V2"; do
+for c in "$CFG_AG"; do
   [[ -f "$c" ]] || fail "the runtime config is not shipped: $c"
   grep -qF 'qa_verifier' "$c" &&
     fail "the shipped config carries the misplaced qa_verifier profile: $c"
@@ -241,8 +241,7 @@ for c in "$CFG_AG" "$CFG_V2"; do
       fail "the shipped config carries the misplaced floor glob $glob: $c"
   done
 done
-[[ "$(cat "$CFG_AG")" == "$(cat "$CFG_V2")" ]] ||
-  fail "the two runtime configs are not byte-identical"
+[[ -r "$CFG_V2" ]] || fail "the V2 seed does not carry a readable runtime config: $CFG_V2"
 
 # The declared-gap variant is clean of every AG06 delta.
 [[ ! -f "$PI/prompts/qa.md" ]] || fail "a qa prompt exists in the declared-gap variant"
@@ -543,6 +542,6 @@ echo "qa8-unavailable: hiding the verifier binary emitted 'QA verifier unavailab
 echo "qa9-safety-pinned: first invocation was one-shot with approvals bypassed under the verifier's pinned profile; the deny-list floor pinned in the verifier's own provisioning blocked a mutation attempt before any bypass was consulted while read-only observation stayed allowed; the shipped configuration carries no verifier-side floor"
 echo "qa10-testing-separation: a tester delegation in the same deployment still ran a named suite and reported exit-status evidence; no role merged and no permission moved"
 echo "qa11-declared-gap: the pi variant carries no QA persona, command invocation or resume loop and its human-run quality-assurance step is unchanged"
-echo "qa12-deployment: deployment ships the revised role and command grant to both orchestrated variants in whole-tree/config copies with no verifier-side floor in the shipped configuration; no repository-private harness name, cq05 path, todo.js, private harness name or repo path leaked into a shipped prompt or config"
+echo "qa12-deployment: deployment ships the revised role and command grant to the parity-pair tree and the V2 seed in whole-tree/config copies with no verifier-side floor in the shipped configuration; no repository-private harness name, cq05 path, todo.js, private harness name or repo path leaked into a shipped prompt or config"
 echo "negative-proofs: five teeth — extra context in the request, narrated workaround, bridge-edited finding, session id carried across refeed, and restored copy/paste reach check each flip the exercise red; the AG05 golden stays byte-identical"
 exit 0

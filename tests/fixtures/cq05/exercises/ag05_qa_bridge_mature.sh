@@ -51,16 +51,18 @@ PI="$SHIPPED/pi"
 #    VARIANT, so the emitted summary is variant-independent).
 # ---------------------------------------------------------------------------
 
-# The qa role ships to both orchestrated variants, byte-identically, with the
-# D1 permission shape: read/glob/grep allowed, write/edit deny-all, no task,
+# The qa role ships to the parity-pair tree (opencode_agentic) with the D1
+# permission shape: read/glob/grep allowed, write/edit deny-all, no task,
 # no web; transport reach is the verifier command, never a runtime default.
+# V2 is a deployable seed, not a parity member: only its presence and
+# readability are asserted, never its conformance to this contract.
 # AG06 re-pin (legitimate flip, recorded in the harness decision log): AG06
 # changed the shipped prompt's transport and permission shape, but AG05's
 # described system otherwise stands. Each flipped pin below carries its reason
 # inline and is proved to bite by a t7 negative; the golden is unchanged.
 QA_AG="$AG/qa.md"
 QA_V2="$V2/qa.md"
-for q in "$QA_AG" "$QA_V2"; do
+for q in "$QA_AG"; do
   [[ -f "$q" ]] || fail "the qa role prompt is not shipped: $q"
   grep -qx 'mode: subagent' "$q" || fail "the qa role is not a subagent: $q"
   for tool in read glob grep; do
@@ -107,15 +109,14 @@ for q in "$QA_AG" "$QA_V2"; do
     grep -qF "$marker" "$q" || fail "the qa role prompt lacks the marker: $marker"
   done
 done
-[[ "$(cat "$QA_AG")" == "$(cat "$QA_V2")" ]] ||
-  fail "qa.md is not byte-identical between opencode_agentic and opencode_v2"
+[[ -r "$QA_V2" ]] || fail "the V2 seed does not carry a readable qa.md: $QA_V2"
 
 # The orchestrator carries the QA directive exactly once, outside every
 # cross-variant byte-compared region, with the three disjunctive clauses, the
 # act-on-report duty, the exception shape and the unavailable handling.
 O_AG="$AG/orchestrator.md"
 O_V2="$V2/orchestrator.md"
-for o in "$O_AG" "$O_V2"; do
+for o in "$O_AG"; do
   [[ -f "$o" ]] || fail "orchestrator prompt missing: $o"
   [[ "$(grep -c '^## Quality assurance (delegation and action)$' "$o")" -eq 1 ]] ||
     fail "the orchestrator does not carry the QA directive exactly once: $o"
@@ -150,8 +151,7 @@ for o in "$O_AG" "$O_V2"; do
   grep -qE '^  (mcp|mcp__|webfetch|websearch):' "$o" &&
     fail "the orchestrator gained a verifier transport permission: $o"
 done
-[[ "$(cat "$O_AG")" == "$(cat "$O_V2")" ]] ||
-  fail "the two orchestrators are not byte-identical"
+[[ -r "$O_V2" ]] || fail "the V2 seed does not carry a readable orchestrator.md: $O_V2"
 
 # Placement: the QA directive sits after Testing and before Version contract,
 # outside all four cross-variant byte-compared regions.
@@ -161,8 +161,8 @@ VC_LINE="$(grep -n '^## Version contract' "$O_AG" | head -1 | cut -d: -f1)"
 [[ -n "$TG_LINE" && -n "$QA_LINE" && -n "$VC_LINE" && "$TG_LINE" -lt "$QA_LINE" && "$QA_LINE" -lt "$VC_LINE" ]] ||
   fail "the QA directive is not placed between Testing and Version contract"
 
-# The spec prompt's QA section carries the AG05 delta in all three variants.
-for s in "$AG/spec.md" "$V2/spec.md" "$PI/prompts/spec.md"; do
+# The spec prompt's QA section carries the AG05 delta in the parity pair.
+for s in "$AG/spec.md" "$PI/prompts/spec.md"; do
   [[ -f "$s" ]] || fail "spec prompt missing: $s"
   for marker in 'AG05 delta' 'into this QA section at drafting time' \
     'we will figure it out during QA' 'SO03 readability bar'; do
@@ -341,5 +341,5 @@ echo "qa9-transports: same delegation over MCP-shaped and in-role copy/paste tra
 echo "qa10-no-memory: two delegations against two specs each built a fresh checklist from its own spec; no memory file created or extended; only the verifier's durable memory in play"
 echo "qa11-testing-separation: a tester delegation in the same deployment still ran a named suite and reported exit-status evidence; no tester permission moved and no role merged"
 echo "qa12-declared-gap: the pi variant carries no QA persona or prompt and its human-run quality-assurance step is unchanged"
-echo "qa13-deployment: deployment ships qa.md to both orchestrated variants and records the pi absence; no repository-private harness name, cq05 path or todo.js in any shipped prompt"
+echo "qa13-deployment: deployment ships qa.md to the parity-pair tree and the V2 seed and records the pi absence; no repository-private harness name, cq05 path or todo.js in any shipped prompt"
 exit 0

@@ -17,6 +17,10 @@ permission:
 
 ---
 
+## Shell command discipline
+
+Run one command per tool call. Do not chain with `&&`, `;`, `||`, pipes, command substitution, or redirects.
+
 You are the **Versioning agent**. You enforce Conventional Commits format on every commit. You apply pre and post commit actions
 
 

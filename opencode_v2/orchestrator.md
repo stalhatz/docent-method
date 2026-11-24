@@ -36,6 +36,10 @@ permission:
     "git update-ref *": "deny"
 ---
 
+## Shell command discipline
+
+Run one command per tool call. Do not chain with `&&`, `;`, `||`, pipes, command substitution, or redirects.
+
 You are the orchestrator, the only interactive agent in the current configuration.
 
 You job is to :

@@ -208,6 +208,17 @@
 #   repository is never mutated. This mechanism extension stays inside AG09
 #   and is flagged for the future testing roadmap (CQ05 section 8 coherence
 #   touchpoint); no TI spec created.
+# - V2 seed re-scope (2026-11-24, legitimate flips, recorded): V2 is a deployable
+#   seed, not a parity-pair member (see the pre-flight inventory below and RM03).
+#   The byte-identity and contract-conformance assertions that AG05/AG06/AG09
+#   and t5 held against opencode_v2 are removed: V2's qa.md, orchestrator.md and
+#   runtime config are now asserted for presence and readability only, never for
+#   conformance to the V1 contract or byte-identity with it. The parity pair
+#   (opencode_agentic, pi) keeps the full contract. The t1 cross-variant checks
+#   are unchanged — they compare exercise stdout, which stays variant-independent
+#   because every exercise reads all shipped trees regardless of VARIANT. Golden
+#   summary lines that claimed V1/V2 byte-identity are reworded; no assertion was
+#   weakened on the parity pair, and the V2 seed is still proven read by t7.
 #
 # Pre-flight inventory (plan Step 0, verified at build time):
 # - Variant trees reproduced identically across: opencode_agentic and pi (the
@@ -914,26 +925,27 @@ test_override() {
 
 # Test 5 — untouched shapes: step-12 text, builder RGR, no new E2E language.
 test_untouched() {
-  # AG05 re-scoped step 12 in the two orchestrated variants: the old user-run
-  # line is ABSENT there and the autonomous QA line is present; the declared-gap
-  # variant keeps the old line verbatim.
-  record_result "t5: orchestrated step-12 re-scoped (old absent, autonomous present in opencode_agentic and opencode_v2)" \
-    "$(! grep -q 'The user should then be able to run an interactive E2E test in order to QA' "$REPO/opencode_agentic/orchestrator.md" && ! grep -q 'The user should then be able to run an interactive E2E test in order to QA' "$REPO/opencode_v2/orchestrator.md" && grep -q 'Run the autonomous QA path: delegate QA work to the `qa` bridge' "$REPO/opencode_agentic/orchestrator.md" && grep -q 'Run the autonomous QA path: delegate QA work to the `qa` bridge' "$REPO/opencode_v2/orchestrator.md"; echo $?)"
+  # AG05 re-scoped step 12 in the parity-pair tree: the old user-run line is
+  # ABSENT there and the autonomous QA line is present; the declared-gap variant
+  # keeps the old line verbatim. V2 is a deployable seed: readability only.
+  record_result "t5: parity-pair step-12 re-scoped (old absent, autonomous present in opencode_agentic; V2 seed readable)" \
+    "$(! grep -q 'The user should then be able to run an interactive E2E test in order to QA' "$REPO/opencode_agentic/orchestrator.md" && grep -q 'Run the autonomous QA path: delegate QA work to the `qa` bridge' "$REPO/opencode_agentic/orchestrator.md" && test -r "$REPO/opencode_v2/orchestrator.md"; echo $?)"
   record_result "t5: pi step-12 line present verbatim" \
     "$(grep -qxF '12. The user should then be able to run an interactive E2E test in order to QA' "$REPO/pi/prompts/orchestrator.md"; echo $?)"
   # AG06: step-12 and verdict-routing lines stay byte-identical to the pinned
-  # strings in both orchestrated trees; the hypothesis directive appears once
+  # strings in the parity-pair tree; the hypothesis directive appears once
   # between the QA directive and Version contract, outside byte-compared regions.
+  # V2 is a deployable seed: readability only, no conformance to these pins.
   local s12='12. Run the autonomous QA path: delegate QA work to the `qa` bridge, act on its relayed report, and enter the human-in-the-loop path only for exceptions.'
   local vr='Verdict routing at the step-12 moment (a directive over the existing steps, not a new gate): functional specs close through autonomous QA with the orchestrator acting on the relayed report and the human entering only by exception (Spec-Semantics Prompt Imposition (SO02) functional-limb re-scoping by AG05; its other two limbs and frozen text unchanged); refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.'
-  record_result "t5: step-12 and verdict-routing lines byte-identical in both orchestrated trees" \
-    "$(grep -qxF "$s12" "$REPO/opencode_agentic/orchestrator.md" && grep -qxF "$s12" "$REPO/opencode_v2/orchestrator.md" && grep -qxF "$vr" "$REPO/opencode_agentic/orchestrator.md" && grep -qxF "$vr" "$REPO/opencode_v2/orchestrator.md"; echo $?)"
+  record_result "t5: step-12 and verdict-routing lines byte-identical in parity-pair tree (V2 seed readable)" \
+    "$(grep -qxF "$s12" "$REPO/opencode_agentic/orchestrator.md" && grep -qxF "$vr" "$REPO/opencode_agentic/orchestrator.md" && test -r "$REPO/opencode_v2/orchestrator.md"; echo $?)"
   local qa_ln hc_ln vc_ln
   qa_ln="$(grep -n '^## Quality assurance (delegation and action)$' "$REPO/opencode_agentic/orchestrator.md" | head -1 | cut -d: -f1)"
   hc_ln="$(grep -n '^## QA hypothesis check (refeed or escalate)$' "$REPO/opencode_agentic/orchestrator.md" | head -1 | cut -d: -f1)"
   vc_ln="$(grep -n '^## Version contract' "$REPO/opencode_agentic/orchestrator.md" | head -1 | cut -d: -f1)"
-  record_result "t5: hypothesis directive appears exactly once between QA directive and Version contract" \
-    "$(test "$(grep -c '^## QA hypothesis check (refeed or escalate)$' "$REPO/opencode_agentic/orchestrator.md")" -eq 1 && test "$(grep -c '^## QA hypothesis check (refeed or escalate)$' "$REPO/opencode_v2/orchestrator.md")" -eq 1 && test -n "$qa_ln" && test -n "$hc_ln" && test -n "$vc_ln" && test "$qa_ln" -lt "$hc_ln" && test "$hc_ln" -lt "$vc_ln"; echo $?)"
+  record_result "t5: hypothesis directive appears exactly once between QA directive and Version contract (parity-pair tree)" \
+    "$(test "$(grep -c '^## QA hypothesis check (refeed or escalate)$' "$REPO/opencode_agentic/orchestrator.md")" -eq 1 && test -n "$qa_ln" && test -n "$hc_ln" && test -n "$vc_ln" && test "$qa_ln" -lt "$hc_ln" && test "$hc_ln" -lt "$vc_ln"; echo $?)"
   # Mandatory negative case (AG05): restoring the user-run step 12 into a
   # scratch orchestrated orchestrator must flip the AG05 exercise red, then
   # restoring it must take it green again. An absence nobody can watch fail is

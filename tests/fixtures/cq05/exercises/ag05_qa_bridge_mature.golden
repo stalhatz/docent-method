@@ -11,4 +11,4 @@ qa9-transports: same delegation over MCP-shaped and in-role copy/paste transport
 qa10-no-memory: two delegations against two specs each built a fresh checklist from its own spec; no memory file created or extended; only the verifier's durable memory in play
 qa11-testing-separation: a tester delegation in the same deployment still ran a named suite and reported exit-status evidence; no tester permission moved and no role merged
 qa12-declared-gap: the pi variant carries no QA persona or prompt and its human-run quality-assurance step is unchanged
-qa13-deployment: deployment ships qa.md to both orchestrated variants and records the pi absence; no repository-private harness name, cq05 path or todo.js in any shipped prompt
+qa13-deployment: deployment ships qa.md to the parity-pair tree and the V2 seed and records the pi absence; no repository-private harness name, cq05 path or todo.js in any shipped prompt

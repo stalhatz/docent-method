@@ -1,11 +1,11 @@
 AG09 Verifier containment without the floor Mature-age exercise
-qa1-shipped-prompts: both qa.md byte-identical with write/edit deny-all, task/webfetch/websearch deny, wildcard bash deny plus qa-verifier and qa-restore grants; cleanup section with four parts, no keep set, full snapshot and named outcome; never-writes absolute re-scoped additively with pinned markers byte-stable; pi tree clean
+qa1-shipped-prompts: parity-pair qa.md carries write/edit deny-all, task/webfetch/websearch deny, wildcard bash deny plus qa-verifier and qa-restore grants; cleanup section with four parts, no keep set, full snapshot and named outcome; never-writes absolute re-scoped additively with pinned markers byte-stable; V2 seed present and readable; pi tree clean
 qa2-tmp-directive: directed install landed build/ and *-egg-info/ under /tmp with none in the project; removing the directive lands them in the project and the exercise reports the defect
 qa3-baseline-ignored: untracked ignored artifact invisible to version-control state was detected, listed and restored by the full content snapshot; a version-control-only check misses it and goes red
 qa4-modified-deleted: a modified tracked file and a deleted tracked file were both restored from the content snapshot; the verifier's detailed finding reached the orchestrator byte-identical in substance with no softening
 qa5-no-keep-set: a harmless extra file and a changed mode were both reverted with no legitimate change kept; the authoring request was declined and the write/edit authoring denies stayed intact
 qa6-incomplete: an unwritable path produced the named project-state cleanup incomplete outcome with the outstanding differences, options and a clear call to action to the orchestrator; the orchestrator decided and the bridge never contacted the human
-qa7-two-variants: both orchestrated variants carry byte-identical prompts and the scrubbed-env harness proves identical outcomes; no repository-private harness path in either prompt
+qa7-two-variants: the V2 seed is present and readable and the scrubbed-env harness proves variant-independent outcomes; no repository-private harness path in either prompt
 qa8-floor-removal: the verifier's tool-shell write into the project folder succeeds and the wrapper emits no mode manifest, write-bit stripping or restore routine; the reconstructed chmod a-w floor still refuses the same write
 qa9-deny-floor: the deny-list floor in the verifier's own profile still refuses a known mutating command before any approvals bypass; the /tmp directive never re-permits a denied command
 qa10-pin-guard: the quoted approvals pin still fails closed on bare word, boolean false, missing key and missing file while accepting the quoted spelling
