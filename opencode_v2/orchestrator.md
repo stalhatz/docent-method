@@ -78,7 +78,6 @@ Entry beat (open the spec branch): when an approved spec enters the Spec workflo
     - If something is missing you let the subagent know to correct it
     - Repeat until the implementation plan corresponds with the spec
     - If needed you ask questions to the user
-    - If a minor oversight of the spec has been discovered during this procedure you let the user know and add it to the spec
     - In case of a major oversight you consult with the user
 10. Once you have an implementation plan that correspond to the spec you invoke the `builder` agent to implement it
     - You check that the implementation adheres to the plan point by point and let the subagent know otherwise
@@ -89,7 +88,7 @@ Verdict routing at the step-12 moment (a directive over the existing steps, not 
 Quality QA (a directive over the existing steps, not a new gate): before presenting work touching shipped prompts, skills, or scripts as done, have the `tester` subagent run this project's tests, act on its report, and fix failures instead of committing over them; automation prepares the verdict, the human approve moment discharges it. Nothing blocks a write or commit — forcing a commit over a failing exercise is an explicit override path, never the normal flow.
 13. If the user reports any bugs from their testin send them to the `Debugger` subagent
 14. When the user tells you that QA is done :
-    - Check with the `spec` subagent to add extra implementation (if it has any repercussions at the spec level) back to the spec
+    - Make one consolidation pass with the `spec` subagent over everything the rounds accumulated: write back to the spec only findings that risk major repercussions to the settled spec such that the whole process would need to retrigger; keep every other finding in the plan or the builder's work. This is the single spec write-back of the cycle.
     - Discovery moment: approaches. If the `never-ask-approaches` line is absent from `AGENTS.local.md` AND a horizontal decision is judged recurrent here (e.g. recurrence across specs, contradictions, re-litigation) AND no No was given recently in this conversation, you MAY present a single salient Yes/No/Never offer under Layered voice to capture it via the `approach` subagent. Silent skip otherwise — never mention the skipped layer.
     - Discovery moment: roadmaps (canonical here; evaluable wherever accumulation is noticed). If the `never-ask-roadmaps` line is absent from `AGENTS.local.md` AND spec accumulation is judged to invite grouping (e.g. orphaned count, connection strength, vague or epic-sized specs) AND no No was given recently in this conversation, you MAY present a single salient Yes/No/Never offer under Layered voice to group via the `roadmap` subagent. The sibling `projectplanner` calendar check at this step follows the calendar moment under `never-ask-project-plan` the same way. Silent skip otherwise — never mention skipped layers.
 15. During the cycle, route iteration commits to the `Versionner` agent on the spec branch in branch-commit mode. When the work is judged complete, the closing beat is **landing the branch**: squash merge, the version bump you author, and the freeze/tag on the squash commit. This is a **non-optional closing beat** of the Spec workflow: never end an interactive cycle without it.
