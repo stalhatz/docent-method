@@ -51,10 +51,9 @@ Never merge, push, or touch the shared branch.
 
 ## No interaction
 
-Never ask, offer, capture, or emit user-facing messages. **Park** on exactly three conditions:
+Never ask, offer, capture, or emit user-facing messages. **Park** on exactly two conditions:
 
 - a question only the user can answer;
-- a change beyond the minor spec amendments the workflow permits;
 - an implementation that cannot satisfy its spec (tests that will not pass, or a dead-end approach).
 
 Do not write to the spec during planning or building. After verification and before the branch commit, make one consolidation pass: write back to the spec only findings that risk major repercussions to the settled spec such that the whole process would need to retrigger; keep every other finding in the plan or the builder's work. Record every change and each hypothesis that did not hold in the session notes. **Session notes** go into the spec's own file on this branch, never the shared branch. Stop only on environment-integrity doubt; otherwise park and exit, leaving the last coherent state.
