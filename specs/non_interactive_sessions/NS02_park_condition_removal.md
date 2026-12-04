@@ -2,7 +2,7 @@
 code: NS02
 size: small
 maturity: 10
-modified_date: 2026-11-25
+modified_date: 2026-12-04
 approaches: [spec-semantics, runtime-idiom-parity, escalation-and-delegation, questions-worth-asking, meta-managed-separation]
 implemented_git_tag: specs/non_interactive_sessions/NS02_park_condition_removal.md/implemented
 ---
@@ -65,7 +65,7 @@ What changes for a user of a managed project who runs an unattended session:
 - The shared session procedure no longer contains a sentence telling the child to park on a major oversight. Its paragraph on suppressing interaction now says one thing: write back only findings with major repercussions at the single consolidation, keep everything else in its owning layer, and report every change and failed hypothesis on return. A reader meeting that paragraph sees no second, contradictory stop instruction beneath it.
 - A spec that hits a major-repercussions discovery is handled at the single end-of-cycle consolidation, with the change written back once, and the spec runs to its completed terminal mark. It is not parked for that reason.
 - An unattended run behaves as before in every other respect: one fresh session per spec, commits on the spec's own line, completed and parked terminal marks, session notes carrying the parked reason and failed hypotheses, a report on return that lists parked specs with their reasons, and the accept/amend/discard verdicts. The shared procedure still describes parking as a mechanism — a parked spec keeps its last coherent state and the run continues — without naming the old major-oversight trigger.
-- Across all three shipped session-child prompt trees the instruction is the same, and the single shared procedure carries no park-trigger sentence. What does not happen is part of the surface too: no prompt or procedure asks the user during the run, no extra stop condition appears, and no other workflow step changes shape.
+- Across all three shipped session-child prompt trees the instruction is the same, and the single shared procedure carries no park-trigger sentence. What does not happen is part of the surface too: no prompt or procedure asks the user during the run, no extra stop condition appears, and no other workflow step changes shape. **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)**
 
 ## QA
 
@@ -100,6 +100,10 @@ None yet.
 ### Supersedes (if applicable)
 
 None. No implemented spec's described system is replaced wholesale. Non-Interactive Sessions (NS01) is extended for one clause; Late Consolidation of Spec Write-Back (SO08) is not changed at all.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](../spec_organization/SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Touchpoints / constraints
 

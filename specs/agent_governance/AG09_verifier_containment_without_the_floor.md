@@ -2,7 +2,7 @@
 code: AG09
 size: medium
 maturity: 10
-modified_date: 2026-11-23
+modified_date: 2026-12-04
 approaches: [spec-semantics, atomic-state-changes, meta-managed-separation, questions-worth-asking, runtime-idiom-parity, escalation-and-delegation]
 implemented_git_tag: specs/agent_governance/AG09_verifier_containment_without_the_floor.md/implemented
 ---
@@ -102,7 +102,7 @@ An observer on a user's machine sees the following.
 - If the folder cannot be restored, the bridge emits a named cleanup-incomplete outcome with the outstanding differences and a clear call to action, and the orchestrator decides the next step. This is the sole escalation route; the bridge never contacts the human.
 - Provisioning still converges by marker ownership, keeps its check mode, dry run, and rollback, and still emits no read-only bind or sandbox invocation.
 - Managed projects receive only the two changed bridge prompts; no verifier policy, floor, script, or standing-identity file appears in a deployed tree, and no verifier-side floor appears in shipped configuration.
-- What does not happen is part of the surface: no kernel-enforced read-only project tree, no mode manifest or write-bit stripping in the wrapper, no install artifact left in the project by a directed install, no verifier-authored code change left in the project, and no concurrent-user-edit disambiguation (those edits are out of scope).
+- What does not happen is part of the surface: no kernel-enforced read-only project tree, no mode manifest or write-bit stripping in the wrapper, no install artifact left in the project by a directed install, no verifier-authored code change left in the project, and no concurrent-user-edit disambiguation (those edits are out of scope). **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)**
 
 ## QA
 
@@ -151,6 +151,10 @@ None directly. A future catalog of verifier backends (a recorded future directio
 ### Supersedes (if applicable)
 
 None. No implemented spec's described system is replaced wholesale; AG08, AG05, and AG06 remain in force outside the changes named above.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](../spec_organization/SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Touchpoints / constraints
 

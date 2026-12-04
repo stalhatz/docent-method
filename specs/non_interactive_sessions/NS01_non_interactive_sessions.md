@@ -2,7 +2,7 @@
 code: NS01
 size: big
 maturity: 9
-modified_date: 2026-09-14
+modified_date: 2026-12-04
 approaches: [meta-managed-separation, opt-in-skills, planning-document-layers, spec-semantics, runtime-idiom-parity]
 implemented_git_tag: specs/non_interactive_sessions/NS01_non_interactive_sessions.md/implemented
 ---
@@ -69,7 +69,7 @@ The capability is functional behaviour, judged by the user at return. What the u
 - **Before the run (interactive).** The user asks for a session; the agent never raises one, and there is no session offer and no session opt-out flag. The orchestrator then proposes a set with per-spec rationale against the four axes — including the maturity reading against the mandate's threshold — with unfit candidates excluded and their reasons stated, pushback in either direction, and an explicit mandate — set, order, and the shared line of development — before anything runs. Once approved, one pre-created line of work per spec appears, all cut from the shared branch.
 - **During the run (user absent).** The shared line of development receives no implementation work and no merges; one branch per spec carries that spec's commits and a terminal mark, and the spec's own file on that branch carries its session notes; each spec's work happens in a fresh runtime session under the dedicated session-child identity, whose transcript holds nothing from a sibling; nothing prompts, offers, asks, or sends a completion message, and no opt-out flag is written. A completed run leaves the evidence listable: branches present and terminal, base branch untouched, no session manifest anywhere.
 - **On return (interactive).** A session report of completed and parked specs with suggested exercises, the run's margin amendments, the hypotheses that did not hold, and the candidates the run noticed; then, per spec in order, a report-and-judge flow ending in accept (commit with freeze, non-fast-forward merge, session notes deleted automatically with no question asked), amend (repair, judge again), or discard (line removed, nothing merged); discovery offers at each wrap-up as in normal work; parked specs surfaced with their reasons; and a closing summary including candidates noticed mid-run. An interrupted run resumes from the branches in a fresh interactive session with no selection round and no re-approval.
-- **On disk.** The pre-created branch list that is the mandate and its order, one line of work per spec until merged or discarded, per-spec commits and terminal marks, and session notes inside each spec's file on its branch — never on the shared branch, and gone from the merged result unless the user explicitly asked to keep them. The absences are part of the surface too: no session manifest, no session offer or opt-out flag, no offers, no questions, and no merges during the run.
+- **On disk.** The pre-created branch list that is the mandate and its order, one line of work per spec until merged or discarded, per-spec commits and terminal marks, and session notes inside each spec's file on its branch — never on the shared branch, and gone from the merged result unless the user explicitly asked to keep them. The absences are part of the surface too: no session manifest, no session offer or opt-out flag, no offers, no questions, and no merges during the run. **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)**
 
 ## QA
 
@@ -121,6 +121,10 @@ None. The capability reuses the existing spec workflow's planning, building, rep
 ### Supersedes (if applicable)
 
 None.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](../spec_organization/SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Constrains / constrained by (if applicable)
 

@@ -2,7 +2,7 @@
 code: AG03
 size: small
 maturity: 9
-modified_date: 2026-10-20
+modified_date: 2026-12-04
 approaches: [spec-semantics, runtime-idiom-parity, questions-worth-asking, meta-managed-separation, versioning, opt-in-skills]
 implemented_git_tag: specs/agent_governance/AG03_tester_role.md/implemented
 ---
@@ -189,7 +189,7 @@ An observer running the shipped roles sees each of the following.
 - **This repository's own orchestrator now finds that harness the ordinary way.** Nothing in its instructions documents the tests, so the tester discovers the suite by running, reports which suite it ran and how, and the orchestrator records it in the suite map.
 - **In the second runtime variant, none of the above happens.** There is no tester role, and the orchestrator and child keep their testing permissions, so the declared gap is visible as an absence. The private naming this spec strips from the first variant's shipped prompts is repaired *in that variant* by a separate spec of its own — The pi variant stops naming private quality machinery (AG04) — and repairing it there disturbs nothing declared above: **no test runner is withdrawn from any pi persona**, so the gap stands exactly as declared rather than being narrowed a crack by the back door. The two variants' directives end up differing in exactly one respect, the delegation beat, which is that runtime's gap showing through rather than a leak in either direction.
 
-What does not happen is part of the surface, and one item in it needs stating plainly rather than by omission: the tester never writes a test or a line of code, never asks the user anything, and never treats a green exit as a verdict by itself; the orchestrator can no longer run a project's tests however it phrases the request. **None of this makes the system resistant to a hostile agent.** The tester can run anything any test runner can run; what is refused is a set of command names, which is a statement about focus and workflow, not about containment. And in the variant with no tester, testing continues exactly as it does today.
+What does not happen is part of the surface, and one item in it needs stating plainly rather than by omission: the tester never writes a test or a line of code, never asks the user anything, and never treats a green exit as a verdict by itself; the orchestrator can no longer run a project's tests however it phrases the request. **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)** **None of this makes the system resistant to a hostile agent.** The tester can run anything any test runner can run; what is refused is a set of command names, which is a statement about focus and workflow, not about containment. And in the variant with no tester, testing continues exactly as it does today.
 
 ## QA
 
@@ -253,6 +253,10 @@ None directly. It makes one thing reachable that was informal: this project's su
 
 ### Supersedes (if applicable)
 None. This spec adds a role and removes permissions from two others; it replaces no other spec. Where it re-points a duty another spec's text describes, it says so and leaves that frozen text alone.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](../spec_organization/SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Touchpoints / constraints
 - [CQ03_extension_hardening](../code_quality/CQ03_extension_hardening.md) — carries, as its open question 5, the runtime question this spec's declared gap rests on: can a spawned session in the second variant reach a specialist role at all? Under this architecture that question is load-bearing — an unfavourable answer means that variant has no tester and no route to one. CQ03 is also where that runtime's unknowns park generally, since the user is not actively dogfooding it. No matcher work is cross-fed here any more: with the tester unrestricted there is no narrow grant whose reach needs auditing.

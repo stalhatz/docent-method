@@ -2,7 +2,7 @@
 code: SO06
 size: medium
 maturity: 10
-modified_date: 2026-10-22
+modified_date: 2026-12-04
 approaches: [spec-semantics, runtime-idiom-parity, meta-managed-separation, questions-worth-asking]
 implemented_git_tag: specs/spec_organization/SO06_implemented_spec_freeze.md/implemented
 ---
@@ -114,7 +114,7 @@ What a reader sees change:
 - A developer who reports that the implementation does not match the spec's described system is routed to a correction commit, not an amendment spec. The implementation tag moves silently to the correction commit, the commit message records that the tag moved and why, and the spec text, described system, modification date, and maturity score stay unless the text itself changes.
 - A false statement about what was implemented, with no amendment or superseding spec correcting it, is kept for the record with a parenthetical correction beside it naming the actual behaviour. The original claim is not silently rewritten. If a later correction commit actually implements the claimed behaviour, the tag moves to that commit and the parenthetical remains as the record of the earlier claim and the gap. Other factual errors are corrected directly.
 - The vision, the spec-semantics theme, the coherence roadmap, Coherence Duties and Bounding (DC02), Relation Graph (DC01)'s metadata note, and the vocabulary record all describe the same distinction, so a reader gets one answer wherever they look.
-- What does not happen: no text edit silently changes the described system; no text edit moves the implementation tag or unfreezes the maturity score; a correction commit moves the tag only to more correctly implement the same described system and never changes the described system; no new artifact, frontmatter field, or gate is introduced; no older implemented spec is rewritten by this change; and the retired third variant is not reintroduced.
+- What does not happen: no text edit silently changes the described system; no text edit moves the implementation tag or unfreezes the maturity score; a correction commit moves the tag only to more correctly implement the same described system and never changes the described system; no new artifact, frontmatter field, or gate is introduced; no older implemented spec is rewritten by this change; and the retired third variant is not reintroduced. **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)**
 
 ## QA
 
@@ -162,6 +162,10 @@ None. The ruling is a user decision; the freeze mechanics and maturity rules thi
 ### Supersedes (if applicable)
 
 None. This spec replaces no implemented spec's described system. It re-scopes the content-versus-metadata reading of the 2026-09-04 frozen-document decision, which is recorded in the roadmap and the duties spec, not in a spec; the older implemented specs that repeat that reading are left as history for SO07.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](./SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Touchpoints / constraints
 

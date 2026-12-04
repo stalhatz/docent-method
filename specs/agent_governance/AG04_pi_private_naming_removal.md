@@ -2,7 +2,7 @@
 code: AG04
 size: small
 maturity: 8
-modified_date: 2026-10-20
+modified_date: 2026-12-04
 approaches: [spec-semantics, runtime-idiom-parity, meta-managed-separation, questions-worth-asking]
 implemented_git_tag: specs/agent_governance/AG04_pi_private_naming_removal.md/implemented
 ---
@@ -54,7 +54,7 @@ An observer with the pi variant installed sees each of the following.
 - **The shipped permission suite asserts the refusal rather than the grant**, in all six invocation forms an agent might emit — bare, with a flag, `./`-prefixed, absolute, and through each of two shells — and every other assertion in the suite is unchanged and green.
 - **The readme's persona row no longer advertises a harness**, and still describes every command the persona really has.
 - **The two variants' copies of this directive now differ in exactly one respect**: the first variant's delegates the run to a tester, this one has no tester to delegate to. That difference is AG03's declared gap, visible where it belongs, and it is not a leak in either direction.
-- What does not happen is part of the surface: no tester role appears in this variant, no test runner is withdrawn from any persona, the unattended child is untouched, and this repository's private quality machinery is neither removed nor weakened — it still gates this repository's shipped-prompt changes, exactly as before.
+- What does not happen is part of the surface: no tester role appears in this variant, no test runner is withdrawn from any persona, the unattended child is untouched, and this repository's private quality machinery is neither removed nor weakened — it still gates this repository's shipped-prompt changes, exactly as before. **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)**
 
 ## QA
 
@@ -93,6 +93,10 @@ None. It is a sibling of AG03 by ruling, not a continuation of it.
 ### Supersedes (if applicable)
 
 None. It replaces no spec. Where AG03's text asserts a conclusion this spec falsifies, that text is flagged for amendment in AG03 rather than edited from here.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](../spec_organization/SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Touchpoints / constraints
 

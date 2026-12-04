@@ -2,7 +2,7 @@
 code: SO07
 size: medium
 maturity: 10
-modified_date: 2026-10-24
+modified_date: 2026-12-04
 approaches: [spec-semantics, opt-in-skills, skills-location, questions-worth-asking]
 implemented_git_tag: specs/spec_organization/SO07_spec_drift_pruning.md/implemented
 ---
@@ -165,7 +165,7 @@ flowchart TD
 - A proposed change that would add, remove, or alter a promise does not appear as an edit. It appears as an amendment-spec proposal in the report with a proposed code and a citation of the original; the original is untouched, no new spec file is written, and the user decides whether to take the amendment forward.
 - An implemented spec that carries a claim about what was implemented is left untouched; the report surfaces it as a code-conformance question, not as a prune. An implemented spec that only needed wording, structure, terminology, or link repair is rewritten; its implementation tag and frozen maturity do not move, and its modification date updates.
 - A stub is checked lightly: its code, filename, frontmatter, roadmap link, motivation sentence, and maturity are inspected, and no full-spec sections are invented for it.
-- What does not happen is part of the surface too: no unreported sweep (the report precedes the batch), no per-edit solicitation, no invented scope or QA, no spec merge or split, no rescoring of an implemented spec, no code reading, no conformance verdict, no tag movement, no vocabulary-row creation, and no prompt or roadmap edit.
+- What does not happen is part of the surface too: no unreported sweep (the report precedes the batch), no per-edit solicitation, no invented scope or QA, no spec merge or split, no rescoring of an implemented spec, no code reading, no conformance verdict, no tag movement, no vocabulary-row creation, and no prompt or roadmap edit. **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)**
 
 ## QA
 
@@ -216,6 +216,10 @@ None remain open.
 ### Supersedes (if applicable)
 
 - None.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](./SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Touchpoints / constraints
 

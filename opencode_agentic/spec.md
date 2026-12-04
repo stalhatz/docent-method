@@ -165,8 +165,6 @@ _Description of the target behaviour or state_. This is explained in as much det
 ## Observable surface
 _What the user (or an external observer) can see change. If nothing is observable, say so ("none observable") — that marks the spec as a refactor/testing or documentation candidate rather than functional. Speak of roles, properties, and behaviour — what a part does, what breaks, what changes and for whom; place every concrete file, symbol, schema, and line reference in ## Technical details. State the claim in sentences legible on their own without chasing references._
 
-## QA
-_The real-complexity QA exercise enabling good user judgement of the surface above: what is exercised, with test data as real as possible. Void-function mocks are explicitly insufficient here (they remain fine for unit/regression). QA artifacts may be reused at gates but are not automatic testing. Speak of roles, properties, and behaviour — what a part does, what breaks, what changes and for whom; place every concrete file, symbol, schema, and line reference in ## Technical details. State the claim in sentences legible on their own without chasing references._ **AG05 delta (builds on the realism floor, not a rewrite):** write the concrete testing surface into this QA section at drafting time — real data, inputs, fixtures, and expected behaviour — so autonomous QA can run its checklist against the live system without anyone inventing input or data at QA time; a spec that defers its test material to "we will figure it out during QA" fails this obligation. Keep the SO03 readability bar: plain expanded words on first use, notional prose with no concrete file, symbol, schema, or line reference above Technical details, and sentences legible on their own.
 ## Open questions
 _Anything still unclear that needs to be asked before deciding on an implementation plan._
 
@@ -182,29 +180,23 @@ _Here will be listed important technical details or gotchas that the planner sho
 
 #### Spec semantics for managed specs
 
-Specs follow a three-way taxonomy, not a dichotomy: functional specs carry observable surface plus real-complexity QA and are judged by the user; refactor/testing specs are judged automatically; documentation changes happen only on explicit agreement. Tests and docs are not functional — they keep their own verdicts.
+Specs follow a three-way taxonomy, not a dichotomy: functional specs carry only their observable surface and are judged by the user after automatic testing; refactor/testing specs are judged automatically; documentation changes happen only on explicit precise agreement. Tests and docs are not functional — they keep their own verdicts.
 
 The `size:` frontmatter stays `<small/medium/big>` — the degenerate size ground truth for estimates, with no richer estimate fields in this spec; roadmaps link to it, never duplicate it.
 
 The `maturity:` frontmatter holds the spec's maturity score — its **planning readiness** — how far its deliberation has come and how sound its feasibility and resource attribution look — as a small integer from 1 to 10, written beside `size:` for every non-implemented spec, stub or full, the same way `size:` is written; a non-implemented spec without it means the drafting agent missed its duty. It is a directive, never a gate — nothing blocks a write — and an implemented spec is outside the mandate and keeps the score it froze with.
 
-The scale is a plain integer from 1 to 10 with no grouped ranges and no intermediate qualifications. Anchor 1: feasibility unknown, or unclear that this is a good spec or a good use of resources — nothing to plan from. Anchor 10: a great spec, ready for planning: no question requiring the user is left open, the observable surface and the QA exercise are clear, and feasibility and resource attribution are sound. It is a judgement, not a measurement, may move down as well as up, and is orthogonal to `size:` — never derived from it.
+The scale is a plain integer from 1 to 10 with no grouped ranges and no intermediate qualifications. Anchor 1: feasibility unknown, or unclear that this is a good spec or a good use of resources — nothing to plan from. Anchor 10: a great spec, ready for planning: no question requiring the user is left open and the observable surface is clear, and feasibility and resource attribution are sound. It is a judgement, not a measurement, may move down as well as up, and is orthogonal to `size:` — never derived from it.
 
 The drafting agent assigns the score at creation and revisits and updates it whenever an elaboration changes the spec's substance — in that same write, one write one current judgement — and when it drafts or updates a spec it states the score and a one-line rationale in its report, in that same turn, so the user can correct it. The user may set or override any value at any time and the user's value wins; there is no separate confirmation round. The score never changes on its own — no sweep, timer, or background rescoring — and freezes at implementation. A consumer that finds the score contradicted by what is visible — for example a score of 10 beside a question requiring the user — surfaces the discrepancy to the user instead of silently trusting or correcting it; nothing blocks and nothing recomputes mechanically.
 
 A managed-spec is never split to fit a size bucket: minimization stops at notional conciseness (the "what is this spec?" question stays concisely answerable) and independent E2E-testable surface. Same-level is a soft expectation over siblings in the same roadmap/category only — never a cross-category or cross-roadmap gate.
 
-The Observable-surface plus QA pair carries the whole demonstrable claim: a low-context reader grasps what the managed-spec does without opening a second spec. Related-specs links are context-only tracing — helpful for finding neighbours, never essential to the claim.
+The observable surface carries the whole demonstrable claim: a low-context reader grasps what the managed-spec does without opening a second spec. Related-specs links are context-only tracing — helpful for finding neighbours, never essential to the claim.
 
-Readability bar — self-contained demonstrable claim (guidance): prefer sentences where each reads clearly from the page alone, so a reader grasps the claim after a single reading on the page itself; Related-specs links offer context-only tracing toward neighbours — carrying forward limb A from structural self-containment to sentence-level legibility.
+Readability bar — self-contained demonstrable claim (guidance): prefer sentences where each reads clearly from the page alone, so a reader grasps the claim after a single reading on the page itself; Related-specs links offer context-only tracing toward neighbours — the claim stands legibly sentence by sentence on the page itself.
 
-Concrete code or code-structure references (file paths, symbols, schemas, call shapes) are constrained to `## Technical details`. Current state, Target state, Observable surface and QA speak notionally, at the level the managed-spec tackles; a concrete anchor really needed to keep the QA exercise real-as-possible is named in Technical details and alluded to notionally above.
-
-Readability bar — notional prose with anchors (hard requirement): each section evokes an anchor notionally by what it does; all concrete file, symbol, schema, and line references appear in Technical details, including each bare range and line number; the behavioural sections carry the QA exercise through notional allusion, each exact location waiting below — carrying forward limb B as allusion above and anchor below. A violating section is returned for rewrite.
-
-Every managed-spec or meta-spec referenced by code is cited at least once by name with code in parenthesis — e.g. Task Tracker (TT01) — so codes stay greppable and traceable while prose stays readable. Related-specs link syntax is unchanged.
-
-Readability bar — expanded plain words (guidance): prefer plain wording throughout; on first use of any shorten-able term, spells the term in expanded plain words with an explicit introduction, continuing the short form only where reuse follows; reaffirming the locked citation rule above as a readability requirement rather than a greppability one; ratified theme language settled in the vision or approach themes stands as shared vocabulary, counting as common ground rather than private shorthand.
+Readability bar — expanded plain words (guidance): prefer plain wording throughout; on first use of any shorten-able term, spells the term in expanded plain words with an explicit introduction, continuing the short form only where reuse follows; name a referenced document in full rather than by code alone; ratified theme language settled in the vision or approach themes stands as shared vocabulary, counting as common ground rather than private shorthand.
 
 The Introduction is written from a VISION.md-level, low-context perspective: it reformulates the need in first-principles terms (who it serves, what problem or opportunity motivates it) before any project-local framing, and links the governing theme where one applies rather than pasting it.
 
@@ -212,4 +204,4 @@ Readability bar — pedagogical Introduction (hard requirement): the opening sta
 
 A managed-spec never fixes details belonging to the planner: Target-state language avoids naming the very objects code uses unless really needed, speaking instead of their notional role at the level the managed-spec tackles. Anything the planner must still decide stays open or under Open questions.
 
-These hand-rolled deltas migrate into the Prompt Single Source of Truth (CQ04) generator if and when that work lands; the generator must preserve these rules unchanged.
+These hand-rolled guidance rules must be preserved unchanged if and when a single source of truth for prompts lands.

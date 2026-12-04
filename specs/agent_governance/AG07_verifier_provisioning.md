@@ -2,7 +2,7 @@
 code: AG07
 size: medium
 maturity: 8
-modified_date: 2026-11-22
+modified_date: 2026-12-04
 approaches: [spec-semantics, questions-worth-asking, meta-managed-separation, atomic-state-changes]
 implemented_git_tag: specs/agent_governance/AG07_verifier_provisioning.md/implemented
 ---
@@ -76,7 +76,7 @@ An observer on a user's machine sees the following.
 - Re-running the script **converges by ownership**: provisioned files carry the script's marker and are rewritten to the provisioned state, however they were edited since; an unmarked file the provision would touch is left alone and named in a warning; the profile is neither duplicated nor broken.
 - `--check` **runs the probe suite without reprovisioning**: the script probes the existing provision without mutating state, so the health of the provisioned environment can be confirmed at any time.
 - Managed projects see **nothing**: no verifier policy, no floor, no provisioning script in their deployed tree.
-- What does not happen is part of the surface: no shipped configuration gains a verifier-side floor, no managed-project prompt changes, and no new grant is manufactured — the bridge's existing `qa-verifier` grant is the only managed-side word for the verifier command.
+- What does not happen is part of the surface: no shipped configuration gains a verifier-side floor, no managed-project prompt changes, and no new grant is manufactured — the bridge's existing `qa-verifier` grant is the only managed-side word for the verifier command. **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)**
 
 ## QA
 
@@ -109,6 +109,10 @@ None. No implemented spec's described system is amended here.
 
 ### Supersedes (if applicable)
 None.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](../spec_organization/SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Touchpoints / constraints
 - [AG05_qa_verifier_bridge_role](AG05_qa_verifier_bridge_role.md) — The QA bridge role (AG05), implemented and frozen. The bridge is the consumer of the provisioned verifier; its `qa-verifier` grant is the managed-side counterpart this spec's wrapper must match. Unchanged by this spec.

@@ -2,7 +2,7 @@
 code: VS02
 size: medium
 maturity: 9
-modified_date: 2026-09-23
+modified_date: 2026-12-04
 approaches: [spec-semantics, meta-managed-separation, runtime-idiom-parity, opt-in-skills, planning-document-layers]
 implemented_git_tag: specs/versioning/VS02_spec_branch_landing.md/implemented
 ---
@@ -125,7 +125,7 @@ All claims below are what a managed-project user sees, in any managed project, w
 - If another spec landed on the shared branch first, the conflict is surfaced before landing rather than resolved silently; landing proceeds only after the user's side picks one of the two ordinary orders.
 - An exceptional direct commit on the shared branch still moves the version on that commit itself, and still freezes if it completes a spec — out-of-spec direct commits behave exactly as before.
 - On acceptance of a non-interactive session's spec, the accepted branch lands by squash like any other spec branch; branch-only content never appears on the shared branch.
-- What does not happen is part of the surface too: no branch commit bumps or freezes; the version file is never touched from a branch; no implementation tag is ever created on branch history; the versioning role never forces a merge; no mechanical block refuses a commit; and remote push/pull operations are never performed by this contract.
+- What does not happen is part of the surface too: no branch commit bumps or freezes; the version file is never touched from a branch; no implementation tag is ever created on branch history; the versioning role never forces a merge; no mechanical block refuses a commit; and remote push/pull operations are never performed by this contract. **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)**
 
 ## QA
 
@@ -190,6 +190,10 @@ Resolved during elaboration (locked, not reopened):
 ### Supersedes (if applicable)
 
 - None. This spec supersedes neither Versionner commit contract (VS01) nor Non-interactive sessions (NS01); it cites above exactly which frozen clauses it re-scopes.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](../spec_organization/SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Constrains / constrained by (if applicable)
 

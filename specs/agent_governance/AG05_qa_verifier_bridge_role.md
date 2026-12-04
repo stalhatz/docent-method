@@ -2,7 +2,7 @@
 code: AG05
 size: medium
 maturity: 7
-modified_date: 2026-11-19
+modified_date: 2026-12-04
 approaches: [spec-semantics, runtime-idiom-parity, meta-managed-separation, questions-worth-asking, opt-in-skills]
 implemented_git_tag: specs/agent_governance/AG05_qa_verifier_bridge_role.md/implemented
 ---
@@ -136,7 +136,7 @@ An observer running the shipped roles in a managed project sees the following.
 - **The tester is untouched.** Test-suite running, exit-status cross-checking, and suite reporting behave exactly as before; no tester permission, prompt, or duty moves, and no role is merged with the QA bridge.
 - **Step 12 no longer asks the user to run the end-to-end test by default.** In managed projects that carry the bridge, the orchestrator delegates QA to the QA bridge and acts on the report; the human-facing step is the exception path only. The declared-gap variant keeps its human-run step unchanged.
 - **The second variant shows the declared gap.** No QA role or persona appears there; its orchestrator's human-run quality-assurance moment continues as it does today, with no delegation beat and no verifier bridge.
-- **What does not happen is part of the surface:** no code edits, no fixes, no fix suggestions, no editorializing, no verifier instructions about the desired finding, no state dump handed over, no memory building, no support for other system-wide agents, no verifier conversation in the orchestrator's context, and no human pulled into the default path.
+- **What does not happen is part of the surface:** no code edits, no fixes, no fix suggestions, no editorializing, no verifier instructions about the desired finding, no state dump handed over, no memory building, no support for other system-wide agents, no verifier conversation in the orchestrator's context, and no human pulled into the default path. **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)**
 
 ## QA
 
@@ -182,6 +182,10 @@ None directly. The two out-of-scope directions — a memory-building companion a
 
 ### Supersedes (if applicable)
 None.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](../spec_organization/SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Touchpoints / constraints
 - [AG03_tester_role](agent_governance/AG03_tester_role.md) — The tester role (AG03). **Explicitly a different capability by ruling:** tester runs named suites and reads exit status; QA bridges a spec-derived checklist to the real system through an external verifier. No merge, no extension, no shared subagent. Referenced only for the boundary and for the role-addition / declared-gap precedent it established.

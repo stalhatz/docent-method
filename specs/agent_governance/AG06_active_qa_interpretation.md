@@ -2,7 +2,7 @@
 code: AG06
 size: medium
 maturity: 7
-modified_date: 2026-11-21
+modified_date: 2026-12-04
 approaches: [spec-semantics, runtime-idiom-parity, meta-managed-separation, questions-worth-asking, opt-in-skills]
 implemented_git_tag: specs/agent_governance/AG06_active_qa_interpretation.md/implemented
 ---
@@ -102,7 +102,7 @@ An observer running the shipped roles in a managed project sees the following.
 - **No code changes anywhere**: no edit, fix, test, or memory file results from any delegation, inner loop, or refeed.
 - The **tester is untouched**, routing still follows the disjunctive QA/testing definition by the nature of the work, and the step-12 autonomous close and SO02 functional-limb re-scoping stand as AG05 wrote them.
 - The **second variant shows the declared gap**: no bridge there, human-run QA unchanged, no command invocation and no resume loop.
-- What does not happen is part of the surface: no verifier goal-setting, no context dump, no report editing, no narrated minimal-effect workaround, no bridge-to-human contact, no orchestrator-held transport, no verifier mutation of the project, no session identifier carried across a refeed, and no human pulled into the default verifier-mediated path (the manual fallback is the sanctioned degraded route, not the default).
+- What does not happen is part of the surface: no verifier goal-setting, no context dump, no report editing, no narrated minimal-effect workaround, no bridge-to-human contact, no orchestrator-held transport, no verifier mutation of the project, no session identifier carried across a refeed, and no human pulled into the default verifier-mediated path (the manual fallback is the sanctioned degraded route, not the default). **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)**
 
 ## QA
 
@@ -144,6 +144,10 @@ The exercise runs against a **real managed-project deployment** produced by the 
 
 ### Supersedes (if applicable)
 None. No implemented spec's described system is replaced wholesale; AG05's remaining described system stands.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](../spec_organization/SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Touchpoints / constraints
 - [SO02_spec_semantics_prompt_imposition](../spec_organization/SO02_spec_semantics_prompt_imposition.md) — Spec-Semantics Prompt Imposition (SO02), implemented and frozen. Its functional limb was already re-scoped by AG05 to the autonomous QA path; this amendment refines how that path executes and does not re-scope SO02 again or edit its text.

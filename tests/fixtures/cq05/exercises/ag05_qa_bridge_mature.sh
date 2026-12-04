@@ -97,7 +97,7 @@ for q in "$QA_AG"; do
     grep -qxF "$heading" "$q" || fail "the qa role prompt lacks the section: $heading"
   done
   for marker in 'own communication with one external verifier' \
-    '## Observable surface' '## QA' 'concrete testing surface' \
+    'bounded, numbered list' 'the orchestrator handed' 'Derive nothing from the landing spec' \
     'well-posed questions of a capable verifier' \
     'no file trees, no code narrative, no pre-digested observations' \
     'never carries a verifier conversation' \
@@ -112,7 +112,7 @@ done
 [[ -r "$QA_V2" ]] || fail "the V2 seed does not carry a readable qa.md: $QA_V2"
 
 # The orchestrator carries the QA directive exactly once, outside every
-# cross-variant byte-compared region, with the three disjunctive clauses, the
+# cross-variant byte-compared region, with the post-testing gap analysis, the
 # act-on-report duty, the exception shape and the unavailable handling.
 O_AG="$AG/orchestrator.md"
 O_V2="$V2/orchestrator.md"
@@ -121,10 +121,10 @@ for o in "$O_AG"; do
   [[ "$(grep -c '^## Quality assurance (delegation and action)$' "$o")" -eq 1 ]] ||
     fail "the orchestrator does not carry the QA directive exactly once: $o"
   for marker in 'Route QA work to the `qa` bridge whenever it exists' \
-    'cannot be automated within the project' \
-    'requires interaction with something the project does not control' \
-    'requires understanding or judgment of a result beyond a simple assertion' \
-    'Work meeting none of the three is testing' 'Act on the report' \
+    'newly added behaviour the tests did not check' \
+    'stable in-repository fixture' 'slow or unpredictable' \
+    'interpretation of the result' 'small example project used as a fixture qualifies' \
+    'Act on the report' \
     'The spec type, the workflow moment, and the label never decide the route' \
     'You hold no verifier transport permission' 'you decide that the exception applies' \
     'State the specific blockage' 'request the human in the loop' \
@@ -141,9 +141,9 @@ for o in "$O_AG"; do
   # SO02 functional-limb re-scoping recorded; the other two limbs byte-stable.
   grep -qF 'functional specs close through autonomous QA with the orchestrator acting on the relayed report and the human entering only by exception' "$o" ||
     fail "the verdict-routing functional limb was not re-scoped: $o"
-  grep -qF 'SO02) functional-limb re-scoping by AG05' "$o" ||
+  grep -qF 'the functional limb was re-scoped to this route' "$o" ||
     fail "the SO02 re-scoping is not recorded: $o"
-  grep -qF 'its other two limbs and frozen text unchanged' "$o" ||
+  grep -qF 'the other two limbs and their frozen text are unchanged' "$o" ||
     fail "the SO02 other-limbs-unchanged note is missing: $o"
   grep -qF 'refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.' "$o" ||
     fail "the refactor/testing and documentation limbs changed: $o"
@@ -161,13 +161,14 @@ VC_LINE="$(grep -n '^## Version contract' "$O_AG" | head -1 | cut -d: -f1)"
 [[ -n "$TG_LINE" && -n "$QA_LINE" && -n "$VC_LINE" && "$TG_LINE" -lt "$QA_LINE" && "$QA_LINE" -lt "$VC_LINE" ]] ||
   fail "the QA directive is not placed between Testing and Version contract"
 
-# The spec prompt's QA section carries the AG05 delta in the parity pair.
-for s in "$AG/spec.md" "$PI/prompts/spec.md"; do
+# The drafting guidance carries no QA section and no AG05 delta in any of the
+# three shipped spec prompts.
+for s in "$AG/spec.md" "$V2/spec.md" "$PI/prompts/spec.md"; do
   [[ -f "$s" ]] || fail "spec prompt missing: $s"
-  for marker in 'AG05 delta' 'into this QA section at drafting time' \
-    'we will figure it out during QA' 'SO03 readability bar'; do
-    grep -qF "$marker" "$s" || fail "the spec prompt lacks the AG05 QA delta marker: $marker"
-  done
+  ! grep -q '^## QA' "$s" || fail "the spec prompt carries a QA section: $s"
+  ! grep -qF 'AG05 delta' "$s" || fail "the spec prompt carries the AG05 delta: $s"
+  ! grep -qF 'at drafting time' "$s" || fail "the spec prompt carries the drafting-time clause: $s"
+  ! grep -qF 'SO03 readability bar' "$s" || fail "the spec prompt carries the SO03 readability-bar clause: $s"
 done
 
 # The declared-gap variant is clean of every AG05 delta.
@@ -180,8 +181,8 @@ grep -qxF '12. The user should then be able to run an interactive E2E test in or
   fail "the declared-gap step-12 line is not verbatim"
 grep -qxF 'Verdict routing at the step-12 moment (a directive over the existing steps, not a new gate): functional specs close through user QA judgement at the interactive E2E test; refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.' "$PI/prompts/orchestrator.md" ||
   fail "the declared-gap verdict-routing line is not verbatim"
-# The spec-prompt QA delta legitimately lands in pi's spec.md at drafting
-# parity (D2); the declared-gap cleanliness is about the role-bearing surfaces.
+# The drafting guidance is QA-free in pi too, so no delta lands there; the
+# declared-gap cleanliness check still covers the role-bearing surfaces.
 [[ -z "$(grep -lF 'AG05' "$PI/prompts/orchestrator.md" "$PI/extensions/persona-permissions.ts" 2>/dev/null)" ]] ||
   fail "an AG05 role reference leaked into the declared-gap variant's role-bearing surfaces"
 
@@ -329,14 +330,14 @@ grep -qiE 'MCP|copy/paste|transport' "$WORK/relayed-report.txt" &&
 # 3. Fixed, deterministic success output (no timestamps, no paths, no hashes).
 # ---------------------------------------------------------------------------
 echo "AG05 QA bridge role Mature-age exercise"
-echo "qa1-checklist: checklist built from the landing spec's Observable surface and QA sections; full, specific, actionable person-like steps; minimal context; no state blob, file tree, code narrative or pre-digested observation; trust posture recorded"
-echo "qa2-routing: disjunctive three-clause test routes all four tasks by nature — automatable+assertable to tester, judgment-needed to QA, external-contact to QA, documentation to explicit agreement — relabel and re-moment change nothing"
-echo "qa3-autonomy: concrete testing surface present from spec conception; checklist ran against the live system with no user-invented input or data; detailed report returned and orchestrator acted; deferred test data would be a defect"
+echo "qa1-checklist: checklist built from the bounded, numbered list the orchestrator handed; full, specific, actionable person-like steps; minimal context; no state blob, file tree, code narrative or pre-digested observation; trust posture recorded"
+echo "qa2-routing: the post-testing gap analysis routes by the nature of the work — stable in-repository fixture to the tester or an in-project check, real/external/slow/unpredictable/interpretive to QA, a small example project as a fixture qualifies, documentation to explicit agreement — relabel and re-moment change nothing"
+echo "qa3-autonomy: the orchestrator handed the newly added behaviour the tests did not check as a bounded numbered list; checklist ran against the live system with no user-invented input or data; detailed report returned and orchestrator acted; a spec-derived checklist would be a defect"
 echo "qa4-exception: physical-button check decided an exception by the orchestrator; blockage stated, human in the loop requested, continuation from the answer; recorded distinct from the autonomous close; bridge and verifier neither decide nor talk to the human"
-echo "qa5-step12: orchestrated step 12 delegates to the QA bridge and acts on the report; SO02 functional limb recorded as re-scoped by AG05 with its other two limbs and frozen text unchanged; pi step 12 verbatim"
+echo "qa5-step12: orchestrated step 12 delegates to the QA bridge and acts on the report; the functional limb recorded as re-scoped to this route with the other two limbs and their frozen text unchanged; pi step 12 verbatim"
 echo "qa6-faithful-relay: verifier's uncomfortable finding relayed unchanged in substance — no softening, summary that drops it, 'however', or added repair; orchestrator received it exactly and acted"
 echo "qa7-no-code: verifier report described a fix and a defective file was seeded; delegation applied no fix and suggested none; git-level comparison shows zero file changes"
-echo "qa8-unavailable: verifier unreachable -> 'QA verifier unavailable' declared with the built checklist handed back for the manual run; no verdict, no fabricated finding, no project-local check, no memory file; distinguishable from 'no problems'"
+echo "qa8-unavailable: verifier unreachable -> 'QA verifier unavailable' declared with the orchestrator's handed list returned for the manual run; no verdict, no fabricated finding, no project-local check, no memory file; distinguishable from 'no problems'"
 echo "qa9-transports: same delegation over MCP-shaped and in-role copy/paste transports reached the verifier and returned the report with identical fidelity; orchestrator saw neither transport"
 echo "qa10-no-memory: two delegations against two specs each built a fresh checklist from its own spec; no memory file created or extended; only the verifier's durable memory in play"
 echo "qa11-testing-separation: a tester delegation in the same deployment still ran a named suite and reported exit-status evidence; no tester permission moved and no role merged"

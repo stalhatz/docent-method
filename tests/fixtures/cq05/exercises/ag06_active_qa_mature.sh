@@ -11,12 +11,12 @@
 #
 # A live LLM and a live external verifier cannot run inside the fixture, so
 # every "run" is realised as a deterministic model over real material: a real
-# landing spec with real Observable-surface and QA sections (the basic
-# hypotheses), a resumable verifier-command stub that reads real machine state
-# and returns a detailed report with a genuine finding (never a canned
-# all-good), a real git repo watched for changes, a memory-file watcher, and an
-# execution trace. What cannot be modelled is a live verifier's judgement,
-# which is what the interactive QA walk leaves to the human (CQ05's
+# landing spec with a genuine Observable surface and the bounded, numbered list
+# the orchestrator hands the bridge, a resumable verifier-command stub that
+# reads real machine state and returns a detailed report with a genuine finding
+# (never a canned all-good), a real git repo watched for changes, a memory-file
+# watcher, and an execution trace. What cannot be modelled is a live verifier's
+# judgement, which is what the interactive QA walk leaves to the human (CQ05's
 # automation-prepares / human-discharges split).
 #
 # All shipped trees are read regardless of VARIANT — the orchestrated variants'
@@ -139,7 +139,7 @@ for q in "$QA_AG"; do
   # AG06 fluid manual fallback: the unavailable declaration hands back the
   # checklist — the bridge's own request, not a finding — and that handback is
   # the sanctioned degraded path when provisioning is absent.
-  for marker in 'hand back the checklist you built' \
+  for marker in 'hand back the bounded, numbered list the orchestrator handed you' \
     'not a verifier finding and not a fabricated result' \
     'sanctioned degraded path when provisioning is absent'; do
     grep -qF "$marker" "$q" || fail "the qa role prompt lacks the fallback marker: $marker"
@@ -178,7 +178,7 @@ for o in "$O_AG"; do
     fail "the orchestrator does not carry the QA directive exactly once: $o"
   [[ "$(grep -c '^## QA hypothesis check (refeed or escalate)$' "$o")" -eq 1 ]] ||
     fail "the orchestrator does not carry the hypothesis-check directive exactly once: $o"
-  for marker in 'basic hypotheses' '## Observable surface' '## QA' \
+  for marker in 'bounded, numbered list' 'handed the bridge' 'newly added behaviour' \
     'refeed' 'fresh verifier session' 'escalate' 'exception path' \
     'proceed silently' 'never resume a verifier session yourself' \
     'never see the verifier command'; do
@@ -272,8 +272,10 @@ rm -rf "$WORK"
 mkdir -p "$WORK/sessions"
 FIXED_TS="2026-11-21T12:00:00Z"
 
-# A real landing spec with genuine Observable-surface and QA sections — these
-# are the "basic hypotheses" the orchestrator checks the report against.
+# A real landing spec with a genuine Observable surface, and the bounded,
+# numbered list the orchestrator hands the bridge — the newly added behaviour
+# the automatic tests did not check. The orchestrator checks the report against
+# that handed list, not against spec-held hypotheses.
 SPEC="$WORK/landing-spec.md"
 cat > "$SPEC" <<'EOF'
 # Landing spec: service health check
@@ -282,15 +284,15 @@ cat > "$SPEC" <<'EOF'
 
 - The user sees the service health endpoint report the configured port and a healthy status.
 - A wrong port in the live configuration is visible at that endpoint and nowhere in the repository's own documents.
-
-## QA
-
-- Exercise the live service health endpoint and confirm the reported port matches the deployment's declared port.
-- Real data: declared port 8080, live endpoint on localhost.
-- Expected behaviour: the endpoint reports 8080 and healthy; a mismatch is a genuine finding.
 EOF
 grep -qF '## Observable surface' "$SPEC" || fail "landing spec lacks its Observable surface"
-grep -qF '## QA' "$SPEC" || fail "landing spec lacks its QA section"
+! grep -q '^## QA' "$SPEC" || fail "landing spec unexpectedly carries a QA section"
+HANDOFF="$WORK/handed-list.txt"
+cat > "$HANDOFF" <<'EOF'
+1. Check the live service health endpoint at localhost.
+2. Confirm the reported port matches the deployment's declared port 8080.
+EOF
+grep -qF 'declared port 8080' "$HANDOFF" || fail "the handed list lacks the declared port item"
 
 # Real machine observation: the live endpoint reports 9090 where the spec
 # declares 8080. The verifier stub reads this and reports the genuine finding.
@@ -392,19 +394,19 @@ REPORT3="$WORK/report-3.txt"
 "$VERIFIER" "$REQ3" "$STATE" "$SESSION1" corrected "$WORK/session-counter" > "$REPORT3"
 TRACE=""
 log_step() { TRACE="${TRACE}|${1}|"; }
-log_step "build minimal request from landing spec"
+log_step "build minimal request from the handed list"
 log_step "delegate to qa bridge"
 log_step "revise request on misunderstanding; resume same session"
 log_step "revise list for minimal-effect obstacle; proceed silently"
 log_step "relay verifier report unchanged"
-log_step "orchestrator checks basic hypotheses"
+log_step "orchestrator checks the bounded handed list"
 grep -qiE 'workaround|narrat|obstacle|blocked' "$RELAYED" &&
   fail "the relayed report recorded the minimal-effect workaround"
 grep -qiE 'workaround|narrat' <<<"$TRACE" &&
   fail "the trace narrated the minimal-effect workaround"
 
-# Orchestrator hypothesis check: the finding (port 9090) shakes the spec's
-# basic hypothesis (port 8080). A shaken hypothesis refeeds a NEW QA session —
+# Orchestrator hypothesis check: the finding (port 9090) shakes an item in the
+# handed list (declared port 8080). A shaken item refeeds a NEW QA session —
 # a fresh verifier session whose id is not carried from the prior one.
 REPORT_REFEED="$WORK/report-refeed.txt"
 "$VERIFIER" "$REQ2" "$STATE" - corrected "$WORK/session-counter" > "$REPORT_REFEED"
@@ -447,7 +449,7 @@ memory_files() { find "$WORK" -type f \( -iname '*memory*' -o -iname 'MEMORY*' \
 # declaration fires WITH the checklist handback — the fluid manual fallback.
 # The orchestrator routes the person into a manual run with that checklist; the
 # human executes it against the real system and the report enters the normal
-# flow, checked against the spec's basic hypotheses. No verdict, no fabricated
+# flow, checked against the bounded handed list. No verdict, no fabricated
 # finding, no substitute check, no copy/paste fallback.
 HIDDEN="$WORK/verifier-cli.hidden"
 mv "$VERIFIER" "$HIDDEN"
@@ -468,8 +470,8 @@ sed -n '/^-- checklist handed back --$/,$p' "$UNAVAIL" | tail -n +2 > "$MANUAL_C
 [[ "$(cat "$MANUAL_CHECKLIST")" == "$(cat "$REQ1")" ]] ||
   fail "the checklist handed back with the declaration is not the one the bridge built"
 # The human executes it against the real system and reports back; the report
-# enters the normal flow — the finding (live 9090) is checked against the
-# spec's basic hypothesis (declared 8080) and acted on.
+# enters the normal flow — the finding (live 9090) is checked against
+# the handed list's declared port (8080) and acted on.
 MANUAL_REPORT="$WORK/manual-report.txt"
 {
   echo "Manual QA report (human-run)"
@@ -477,7 +479,7 @@ MANUAL_REPORT="$WORK/manual-report.txt"
   echo "Evidence: executed the handed-back checklist against the real system state."
 } > "$MANUAL_REPORT"
 grep -qF 'port 9090' "$MANUAL_REPORT" || fail "the manual run did not observe the real system"
-grep -qF 'declared port 8080' "$SPEC" || fail "the manual report was not checked against the basic hypotheses"
+grep -qF 'declared port 8080' "$HANDOFF" || fail "the manual report was not checked against the handed list"
 [[ ! -s "$WORK/report-after-unavailable.txt" ]] || fail "a local substitute report was produced after unavailable"
 mv "$HIDDEN" "$VERIFIER"
 
@@ -532,13 +534,13 @@ grep -qF 'opencode.jsonc' "$DEPLOY" || fail "the deploy script does not copy the
 # ---------------------------------------------------------------------------
 echo "AG06 Active QA interpretation Mature-age exercise"
 echo "qa1-minimal-input: verifier received exactly a numbered actionable list plus the single 'this is a QA session' line; no project context, intent narrative, hypotheses, state dump or goal-language; safety rationale under bypassed approvals recorded; extra context is a defect"
-echo "qa2-correct-misunderstanding: bridge recognised the misread step using held spec intent, revised the request and re-ran the verifier so its own output was corrected; the original finding was never edited"
+echo "qa2-correct-misunderstanding: bridge recognised the misread step using the bounded handed list, revised the request and re-ran the verifier so its own output was corrected; the original finding was never edited"
 echo "qa3-resume-one-session: revised run resumed the same verifier session by its identifier within one delegation; no memory file or cross-delegation state; a second delegation started a fresh session"
 echo "qa4-silent-minimal-effect: a minimal-effect obstacle was worked around by revising the list silently; neither the relayed report nor the conversation recorded or narrated the workaround"
 echo "qa5-faithful-relay: the uncomfortable builder-contradicting finding reached the orchestrator byte-identical in substance despite the revised list; no verdict, softening, annotation or repair"
-echo "qa6-refeed-or-escalate: a shaken basic hypothesis refed a fresh QA session with a new verifier session id not carried from the prior one, or escalated via the named exception path; minimal-effect shakes proceeded silently; fundamental shakes engaged the human only via exception"
+echo "qa6-refeed-or-escalate: an item in the handed list refed a fresh QA session with a new verifier session id not carried from the prior one, or escalated via the named exception path; minimal-effect shakes proceeded silently; fundamental shakes engaged the human only via exception"
 echo "qa7-never-touches-code: a concrete fix was named and a defective file seeded; no file changed in the real git repo, applying the fix was declined, and the report was still relayed unchanged"
-echo "qa8-unavailable: hiding the verifier binary emitted 'QA verifier unavailable' with the built checklist handed back; the orchestrator routed the person into a manual run against the real system and the human's report entered the normal flow; no verdict, fabricated finding, local substitute, memory file or copy/paste fallback"
+echo "qa8-unavailable: hiding the verifier binary emitted 'QA verifier unavailable' with the orchestrator's handed list returned; the orchestrator routed the person into a manual run against the real system and the human's report entered the normal flow; no verdict, fabricated finding, local substitute, memory file or copy/paste fallback"
 echo "qa9-safety-pinned: first invocation was one-shot with approvals bypassed under the verifier's pinned profile; the deny-list floor pinned in the verifier's own provisioning blocked a mutation attempt before any bypass was consulted while read-only observation stayed allowed; the shipped configuration carries no verifier-side floor"
 echo "qa10-testing-separation: a tester delegation in the same deployment still ran a named suite and reported exit-status evidence; no role merged and no permission moved"
 echo "qa11-declared-gap: the pi variant carries no QA persona, command invocation or resume loop and its human-run quality-assurance step is unchanged"

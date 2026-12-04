@@ -155,10 +155,10 @@ gantt
     title Project Plan
     dateFormat  YYYY-MM-DD
     axisFormat  %b %d
-    section RM01 (Backend Roadmap)
+    section Backend Roadmap
     API v2 stabilisation    :done,    b1, 2025-01-01, 2025-02-15
     Search indexing         :active,  b2, 2025-02-15, 2025-04-01
-    section RM02 (Frontend Roadmap)
+    section Frontend Roadmap
     Design system rollout   :         f1, after b2, 6w
 
 ```

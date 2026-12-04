@@ -2,7 +2,7 @@
 code: EL01
 size: big
 maturity: 9
-modified_date: 2026-09-22
+modified_date: 2026-12-04
 approaches: [spec-semantics]
 ---
 
@@ -48,7 +48,7 @@ What the user sees, in a managed project that adopts the layer:
 - When the user confirms an event, exactly one entry appears in the current quarter's shard: a four-field header line (date, actor-document, kind, references) plus a one-line summary. Nothing appears without that confirmation, and no batch-confirm is ever offered — two proposed events take two confirmations.
 - A derivable candidate never becomes an entry, even when proposed: "spec X was implemented at commit Y" is refused as not-an-event because git already holds it; likewise anything restating current document state.
 - The shipped command sheets, run verbatim, return the right entries: filtering by kind, by actor-document, by reference, and by date range across shards each answer correctly against the entries actually written.
-- The absences are part of the surface: no queue, no `change` entries, no auto-written events at any commit or coherence chokepoint, no index or manifest file anywhere, no garbage collection, and no prompt step that conditions anything on the events folder being on disk.
+- The absences are part of the surface: no queue, no `change` entries, no auto-written events at any commit or coherence chokepoint, no index or manifest file anywhere, no garbage collection, and no prompt step that conditions anything on the events folder being on disk. **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)**
 
 ## QA
 
@@ -84,6 +84,10 @@ None. The queue-era enables-edge (pending-event consumption replacing stamp-base
 
 ### Supersedes (if applicable)
 None. Staleness detection (DC04)'s stamps remain the staleness mechanism; this spec supersedes nothing.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](../spec_organization/SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Constrains / constrained by (if applicable)
 - [NS01_non_interactive_sessions](../non_interactive_sessions/NS01_non_interactive_sessions.md) — Non-interactive Sessions (NS01): its session notes are run state, not event-log shards — session-scoped, machine-maintained, deletable at accept — while an entry here is user-confirmed and non-derivable. The journal's QA kind may consume judgment narratives only on the user's confirmation; NS01 already carries its side of this relation.

@@ -2,7 +2,7 @@
 code: SO08
 size: medium
 maturity: 10
-modified_date: 2026-11-25
+modified_date: 2026-12-04
 approaches: [spec-semantics, escalation-and-delegation, runtime-idiom-parity, meta-managed-separation, questions-worth-asking]
 implemented_git_tag: specs/spec_organization/SO08_late_consolidation_of_spec_write_back.md/implemented
 ---
@@ -64,7 +64,7 @@ What a user of a managed project sees across a spec cycle, interactively and una
 - **When a change meets the criterion, it goes back to the spec** by the developer's decision. Where the spec is already settled, the visible route is a new amendment spec with its own code, with the original kept as the record. The decision is not announced as a user consultation; consulting the user stays governed by the agent's existing judgment.
 - **The consultation line at the interactive planning step is still present and unchanged** for major oversights, as a separate behaviour from the write-back decision.
 - **Nothing else in either workflow changes shape**: the two correspondence loops, reporting, the quality-assurance moment and its verdict routing, the wrap-up offers, the unattended loop, and branch landing all keep their existing shape.
-- **Across all shipped prompt trees the behaviour is the same.** What does not happen is part of the surface: no per-round spec edit, no finding written into the spec merely because it was discovered, no new gate or artifact, and no substitution of user consultation for the write-back decision.
+- **Across all shipped prompt trees the behaviour is the same.** What does not happen is part of the surface: no per-round spec edit, no finding written into the spec merely because it was discovered, no new gate or artifact, and no substitution of user consultation for the write-back decision. **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)**
 
 ## QA
 
@@ -118,6 +118,10 @@ None yet.
 ### Supersedes (if applicable)
 
 None. Non-Interactive Sessions (NS01) is extended rather than superseded: only its minor-oversight write-back clause is re-scoped, and the rest of its described system remains the current truth.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](./SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Touchpoints / constraints
 

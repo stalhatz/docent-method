@@ -2,7 +2,7 @@
 code: SO04
 size: medium
 maturity: 8
-modified_date: 2026-09-12
+modified_date: 2026-12-04
 approaches: [spec-semantics, planning-document-layers, meta-managed-separation]
 implemented_git_tag: specs/spec_organization/SO04_spec_maturity_score.md/implemented
 ---
@@ -87,7 +87,7 @@ What the user sees:
 - Selection surfaces show the score beside the other signals; recommendations separate planning from elaboration or from answering open questions; below-threshold specs surface one of those non-planning proposals instead of disappearing; a user who overrides and chooses to plan a below-threshold spec is served anyway.
 - A non-interactive session's proposed set excludes below-threshold specs with stated reasons, and the below-threshold ones may be offered for elaboration at selection time.
 - An implemented spec shows its score frozen at implementation, and no live selection treats it as a current judgement.
-- What does not happen is part of the surface too: no score changes without a spec write the user has seen; no background rescoring; no score blocks a planning decision.
+- What does not happen is part of the surface too: no score changes without a spec write the user has seen; no background rescoring; no score blocks a planning decision. **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)**
 
 ## QA
 
@@ -133,6 +133,10 @@ None.
 ### Supersedes (if applicable)
 
 None.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](./SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Constrains / constrained by (if applicable)
 

@@ -15,8 +15,11 @@
 #
 #   The script is standalone: it is wired into no other harness. It reads the
 #   real shipped files, and for A2/A3 it compares each against `git show
-#   HEAD:<path>`. It must therefore be run BEFORE the landing commit, while HEAD
-#   still holds the pre-change text. After landing, the baseline comparison is
+#   HEAD:<path>`. The A2 reconstruction now also inverts the six SO09 §3.3 body
+#   deltas before the HEAD comparison; it reverses the AG10 name change only
+#   when HEAD predates AG10, so on this branch (HEAD already carries AG10) the
+#   named command stays in the baseline. Run it BEFORE the landing commit, while
+#   HEAD still holds the pre-SO09 text. After landing, the baseline comparison is
 #   expected to be obsolete (HEAD will already carry the change), which is why
 #   this proof is a drafting/landing gate rather than a permanent regression.
 #
@@ -100,10 +103,26 @@ head_blob() {
   git -C "$REPO" show "HEAD:$1"
 }
 
-# Reconstruct the pre-change baseline from a (possibly edited) file by putting
-# the old sentence back. Single-quoted so the backticks stay literal.
+# Reconstruct the baseline from a (possibly edited) file by reversing the six
+# SO09 §3.3 body replacements. The expressions with backticks and apostrophes
+# use a double-quoted form so both stay literal. The AG10 name change is
+# reversed separately in run_p2, and only when HEAD still predates AG10 — the
+# AG10 landing is already in HEAD on this branch, so recon must otherwise keep
+# the named command to match it.
 reconstruct_baseline() {
-  sed 's/Invoke the verifier command `qa-verifier` (the verifier CLI)\./Invoke the verifier CLI./' "$1"
+  sed \
+    -e "s|You hold the bounded, numbered list the orchestrator handed you — the checks this quality-assurance exercise is to establish —|You hold the spec's intent and basic hypotheses — what the quality-assurance exercise is trying to establish —|" \
+    -e "s|Use exactly the bounded, numbered list the orchestrator handed you — the newly added behaviour the automatic tests did not check — phrased as instructions you would give a person. Derive nothing from the landing spec's sections; no checklist is rebuilt from a specification.|Build the list from the landing spec's \`## Observable surface\` and \`## QA\` sections — the concrete testing surface, real data, inputs, fixtures and expected behaviour — phrased as instructions you would give a person.|" \
+    -e "s|It carries the bounded, numbered list you handed over (or a reference to it),|It carries the landing spec's identity, the checklist you handed over (or a reference to it),|" \
+    -e 's|hand back the bounded, numbered list the orchestrator handed you|hand back the checklist you built|' \
+    -e "s|rebuild the request again from the bounded, numbered list the orchestrator handed for this delegation|build the request again from this landing spec's observable surface and QA section|" \
+    -e 's|you recognise it using the bounded list you hold|you recognise it using the spec intent you hold|' \
+    "$1"
+}
+
+# Reverse the AG10 name change (used only when HEAD predates AG10).
+reconstruct_pre_ag10_name() {
+  sed 's|Invoke the verifier command `qa-verifier` (the verifier CLI)\.|Invoke the verifier CLI.|' "$1"
 }
 
 # ---------------------------------------------------------------------------
@@ -152,6 +171,12 @@ run_p2() {
 
     reconstruct_baseline "$f" > "$tmpd/recon"
     head_blob "$rel" > "$tmpd/head"
+    # If HEAD still predates AG10, reverse the name change too so the baseline
+    # matches. On a post-AG10 HEAD the name is already part of the baseline.
+    if grep -qF -- 'Invoke the verifier CLI.' "$tmpd/head"; then
+      reconstruct_pre_ag10_name "$tmpd/recon" > "$tmpd/recon.ag10"
+      mv "$tmpd/recon.ag10" "$tmpd/recon"
+    fi
     if ! cmp -s "$tmpd/recon" "$tmpd/head"; then
       printf '  failed assertion: baseline reconstruction differs from HEAD for %s\n' "$rel"
       rc=1
@@ -164,7 +189,7 @@ run_p2() {
       rc=1
     fi
 
-    cleanup_of "$f" > "$tmpd/cl_e"
+    cleanup_of "$tmpd/recon" > "$tmpd/cl_e"
     cleanup_of "$tmpd/head" > "$tmpd/cl_h"
     if ! cmp -s "$tmpd/cl_e" "$tmpd/cl_h"; then
       printf '  failed assertion: cleanup section not byte-identical to HEAD for %s\n' "$rel"

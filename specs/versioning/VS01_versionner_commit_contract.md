@@ -2,7 +2,7 @@
 code: VS01
 size: medium
 maturity: 9
-modified_date: 2026-09-15
+modified_date: 2026-12-04
 approaches: [spec-semantics, meta-managed-separation, runtime-idiom-parity, opt-in-skills, planning-document-layers]
 implemented_git_tag: specs/versioning/VS01_versionner_commit_contract.md/implemented
 ---
@@ -98,7 +98,7 @@ All claims below are what a managed-project user sees, in any managed project, w
 - The non-freezing run-time session commits of Non-interactive Sessions (NS01) do not move the version: they are branch-local run state, and they are exempt from the bump as well as from the freeze.
 - A project that carries no version at all is left alone.
 - A spec that claims implementation without its marker or tag, or work reported as done with no commit behind it, is surfaced as a discrepancy instead of passing silently: the orchestrator checks at its wrap-up and on resume and re-invokes the versioning role when the marker or tag is missing.
-- What does not happen is part of the surface too: no mechanical block refuses a commit; the versioning role never edits the version file; the freeze is never performed twice by two different routes; a run-time commit in an unattended run still freezes nothing; and no general-purpose fallback route carries the freeze.
+- What does not happen is part of the surface too: no mechanical block refuses a commit; the versioning role never edits the version file; the freeze is never performed twice by two different routes; a run-time commit in an unattended run still freezes nothing; and no general-purpose fallback route carries the freeze. **(superseded by SO09 — retained as this feature's boundary; non-occurrence is no longer part of the observable surface)**
 
 ## QA
 
@@ -152,6 +152,10 @@ None. The contract can be written and implemented without waiting on any spec.
 ### Supersedes (if applicable)
 
 None. No existing spec owns the versioning commit contract.
+
+### Superseded by (if applicable)
+
+- [SO09_qa_scope_and_dead_reference_purge](../spec_organization/SO09_qa_scope_and_dead_reference_purge.md) — supersedes only this spec's non-occurrence wording, now retained as a feature boundary; the described system is unchanged.
 
 ### Constrains / constrained by (if applicable)
 

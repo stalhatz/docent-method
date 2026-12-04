@@ -121,7 +121,7 @@ for q in "$QA_AG"; do
   done
   # Inherited AG05/AG06 surface stays intact.
   for marker in 'own communication with one external verifier' \
-    '## Observable surface' '## QA' 'concrete testing surface' \
+    'bounded, numbered list' 'the orchestrator handed' 'Derive nothing from the landing spec' \
     'no file trees, no code narrative, no pre-digested observations' \
     'one-shot' 'approvals bypassed' 'deny-list floor' 'resume' 'session identifier' \
     'QA verifier unavailable' \

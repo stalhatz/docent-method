@@ -68,7 +68,6 @@ An observer of the shipped bridge roles sees the following.
 - The frontmatter permission block is exactly as it was: the same narrow command grants, the same denies, no new permission. The literal name's new presence is in the instructions, not in an expanded grant.
 - The verifier-command heading, every other section, the post-call cleanup instructions, and all frozen assertions stay byte-stable; the only body difference from the baseline is the naming of the command.
 - The two shipped bridge prompt files remain byte-identical to each other, and the second runtime's native permission syntax is not introduced into either tree.
-- What does not happen is part of the surface: no verifier environment change, no cleanup or report-contract change, no orchestrator transport exposure, no permission widening, and no edit to any frozen spec's text or tag.
 
 ## QA
 
