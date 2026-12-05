@@ -188,7 +188,7 @@ done
 block_has "$O" "*tests/test_cq05_frozen_fixture_qa.sh *" &&
   fail "the orchestrator still holds the grant naming this repository's own harness"
 for entry in "git *" "opencode *" "grep *" "sed *" "cat *" "head *" "tail *" "awk *" "echo *" \
-  "*deployAgentSystem.sh *" "ls *" "find *"; do
+  "*deploy*.sh *" "ls *" "find *"; do
   block_has "$O" "$entry" "allow" || fail "the orchestrator lost the grant: $entry"
 done
 [[ "$(block_index "$O" '*')" == "1" ]] || fail "the orchestrator's deny-first wildcard is no longer first"
@@ -365,7 +365,7 @@ head *
 tail *
 awk *
 echo *
-*deployAgentSystem.sh *
+*deploy*.sh *
 ls *
 find *"
 # The private-path-shaped entry is filtered out before the comparison, so this
@@ -377,7 +377,7 @@ PI_ALLOW_ACTUAL="$(pi_orchestrator_allow | grep -v 'test_cq05_frozen_fixture_qa'
 for entry in "${RUNNERS[@]}"; do
   grep -qxF "$entry" <<<"$PI_ALLOW_ACTUAL" || fail "the second variant orchestrator lost the runner grant: $entry"
 done
-grep -qxF '*deployAgentSystem.sh *' <<<"$PI_ALLOW_ACTUAL" ||
+grep -qxF '*deploy*.sh *' <<<"$PI_ALLOW_ACTUAL" ||
   fail "the second variant orchestrator lost its deployment-script grant"
 grep -qF 'write: { allow: ["**"] },' <(sed -n '/^  sessionchild: {/,/^  },/p' "$EXT") ||
   fail "the second variant session child lost its write grant"

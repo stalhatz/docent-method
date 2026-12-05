@@ -5,7 +5,7 @@ description: Runs the user-requested unattended session workflow: proposes a spe
 
 # Non-Interactive Session
 
-An on-demand procedure that executes a small, user-approved set of specs unattended and returns the results for judgment. The capability is orchestrator-driven: the interactive orchestrator acts as the run parent. It lands only in the orchestrator-bearing variants (and the shared skill deployment they read); a variant with no orchestrator has no parent to run it. This is the first instance of the [Opt-In Skills](../../approaches/opt-in-skills.md) theme.
+An on-demand procedure that executes a small, user-approved set of specs unattended and returns the results for judgment. The capability is orchestrator-driven: the interactive orchestrator acts as the run parent. It lands only in the orchestrator-bearing variants (and the shared skill deployment they read); a variant with no orchestrator has no parent to run it. This is an instance of the Opt-In Skills theme.
 
 ## When to use
 - The user asks for a non-interactive session, an away run, an autonomous run, or an unattended run of a set of specs (any equivalent wording).

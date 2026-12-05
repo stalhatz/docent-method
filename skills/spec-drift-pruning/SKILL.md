@@ -43,7 +43,7 @@ The pass runs in a fresh `spec` subagent context, one spec per context, so one s
 
 ## Drift checklist
 
-The checklist is derived from the settled sources and points to them rather than restating them: the spec-drafting guidance shipped in this system, the freeze and directory rules carried by that guidance, the project's vocabulary record, and the governing spec-semantics approach. Read those sources fresh whenever the checklist is used; when a source changes the checklist changes with it; a clean checklist is a reading aid, never a pass.
+The checklist is derived from the settled sources and points to them rather than restating them: the spec-drafting guidance shipped in this system, the freeze and directory rules carried by that guidance, the project's vocabulary record, and the governing semantic rules. Read those sources fresh whenever the checklist is used; when a source changes the checklist changes with it; a clean checklist is a reading aid, never a pass.
 
 | Drift class | What the pass looks for | Derived from |
 |---|---|---|
@@ -63,7 +63,7 @@ These are search expressions for the session's read and grep tools, not bash com
 - **Readability search aids.** Scan the sections before `## Technical details` for backticked paths, line ranges, symbol names, and bare spec codes; read the first paragraph of `## Introduction`; check that each shortened term is expanded on first use.
 - **Semantic (internal) search aids.** Compare the spec's own sections for contradictory statements; compare a status claim with the corpus frontmatter and the roadmap; find non-implemented specs without `^maturity:`; compare a `maturity:` value with the visible open questions; search `immutable|cannot be altered|content is frozen|content-versus-metadata|frozen text` for freeze sense.
 - **Overlap and link search aids.** Extract relative link targets and confirm each resolves; check each Related-specs entry sits under the right heading; look for long passages repeated across specs.
-- **Terminology search aids.** Search `opencode/|agentic token|non-orchestrated|retired tree` for retired runtime names; check each spec code's first use carries its name.
+- **Terminology search aids.** Search for retired runtime names — names the project no longer uses for its runtimes — and check each spec code's first use carries its name.
 
 ## Report shape
 
@@ -81,6 +81,6 @@ The report is built before any write. In `check`, the result is report-only and 
 - **No invented content.** Never invent motivation, scope, requirements, observable surface; never merge or split specs; never re-estimate size or rescore an implemented spec.
 - **No tag movement.** The pass **never moves a tag** and never writes a correction commit.
 - **Vocabulary boundary.** It **does not create vocabulary rows**, does not revise or remove rows, and does not perform agreed-name substitution; a gap is reported as a vocabulary candidate.
-- **Scope rule: no non-spec edits.** Only spec files under `specs/` are edited; roadmaps, approaches, prompts, `VOCABULARY.md`, `VERSION`, `deployAgentSystem.sh`, tests, and every other document are read-only.
+- **Scope rule: no non-spec edits.** Only spec files under `specs/` are edited; roadmaps, approaches, prompts, `VOCABULARY.md`, the project's version file and deployment script, tests, and every other document are read-only.
 - **No deletion for depth.** Never delete content because a stub or a spec has grown beyond its depth; surface it as a scope finding.
 - **Demand-gated and narrow.** Never runs spontaneously, one spec per context, `check` writes nothing, and the report stays in the conversation rather than in a file.

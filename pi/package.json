@@ -1,7 +1,7 @@
 {
   "name": "pi-workflow-agents",
   "version": "0.1.0",
-  "description": "Persona prompt templates + permission enforcement for pi, ported from the opencode agents in this repo",
+  "description": "Persona prompt templates + permission enforcement for pi",
   "keywords": ["pi-package", "agents", "personas", "workflow"],
   "license": "MIT",
   "scripts": {

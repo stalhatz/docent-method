@@ -101,7 +101,7 @@ const ORCHESTRATOR_KEEP = [
   "tail *",
   "awk *",
   "echo *",
-  "*deployAgentSystem.sh *",
+  "*deploy*.sh *",
   "ls *",
   "find *",
 ];

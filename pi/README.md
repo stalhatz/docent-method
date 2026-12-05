@@ -1,7 +1,6 @@
 # pi-workflow-agents
 
-Pi package porting the opencode agent workflows from this repo
-(`~/Dev/agents/opencode_agentic/`) to pi.
+Pi package carrying the orchestrated agent workflows for pi.
 
 - **`prompts/`** — the ten persona instructions as pi prompt templates:
   `/orchestrator`, `/projectplanner`, `/planner`, `/builder`, `/spec`,
@@ -12,9 +11,9 @@ Pi package porting the opencode agent workflows from this repo
 ## Install
 
 ```bash
-pi install /home/stalhatz/Dev/agents/pi     # local path (no copy, live from this repo)
-# or, once this repo has a remote:
-pi install git:github.com/<you>/agents
+pi install /path/to/the/pi-package           # local path (live from the package source)
+# or, from the package repository:
+pi install git:github.com/<you>/<repo>
 ```
 
 Then restart pi (or `/reload`). Prompt templates show up in `/` autocomplete;
@@ -107,7 +106,7 @@ covering allow/deny paths, bash command matching, and the ask/confirm path.
 
 ## Skills
 
-The workflow skills (spec/roadmap analysis + code review) live in the repo
-root `skills/` and are installed to `~/.agents/skills`, which pi loads
-globally (same location opencode uses). Run `./deployAgentSystem.sh pi` to
-install them, then use `/skill:<name>` or let pi load them on demand.
+The workflow skills (spec/roadmap analysis + code review) live in the shared
+`skills/` directory and are installed to `~/.agents/skills`, which pi loads
+globally (same location opencode uses). Install them there with your project's
+deployment tooling, then use `/skill:<name>` or let pi load them on demand.

@@ -1,20 +1,18 @@
 /**
  * Persona Permissions Extension
  *
- * Ports the `permission:` blocks from your opencode agents
- * (~/Dev/agents/opencode_agentic/*.md) into pi.
+ * Ports the `permission:` blocks from the opencode agent prompts into pi.
  *
- * Canonical location: part of the `pi-workflow-agents` package in
- * ~/Dev/agents/pi (this repo, version-controlled). Do not edit copies
- * elsewhere; edit this file and reinstall.
+ * Canonical location: part of the installed `pi-workflow-agents` package.
+ * Do not edit copies elsewhere; edit this file and reinstall.
  *
  * pi has no built-in per-agent sandbox, so rules are enforced at runtime by
  * intercepting every tool call (`pi.on("tool_call")`) and blocking violations.
  *
  * ── Setup ──────────────────────────────────────────────────────────────
  *   1. Install the package once:
- *        pi install /home/stalhatz/Dev/agents/pi
- *      (or a git: URL once this repo has a remote)
+ *        pi install /path/to/the/pi-package
+ *      (or a git: URL for the package repository)
  *   2. Restart pi (or use /reload).
  *   3. Pick a persona per session:
  *        - Start pi with an env var:  PI_PERSONA=orchestrator pi
@@ -86,7 +84,7 @@ const UNRULED_TOOL_DEFAULT = "allow";
  *  ONE SANCTIONED EXCEPTION, and it is not a gap: the session child does not name
  *  `git commit` in its deny list, so the child keeps its commit grant — an
  *  unattended run has no user to route a commit through, and the child commits in
- *  the versioning role's own branch-commit mode, a route NS01 sanctions. The child
+ *  the versioning role's own branch-commit mode. The child
  *  holds none of the other ten. (Mechanism: this rule set is deny-only, so the
  *  *absence* of a name is the grant. Do not add `git commit` here "for uniformity".) */
 const VERSIONER_ONLY_DENY = [
@@ -103,7 +101,7 @@ const VERSIONER_ONLY_DENY = [
   "git update-ref *",
 ];
 
-/** The same class minus `commit`, for the persona whose commit grant NS01 preserves. */
+/** The same class minus `commit`, for the persona whose commit grant is preserved. */
 const VERSIONER_ONLY_DENY_NO_COMMIT = VERSIONER_ONLY_DENY.filter((p) => p !== "git commit *");
 
 const PERSONAS: Record<string, PersonaRules> = {
@@ -129,9 +127,9 @@ const PERSONAS: Record<string, PersonaRules> = {
         "tail *",
         "awk *",
         "echo *",
-        // The deploy script, in every spelling agents emit: repo-relative,
-        // `./`-prefixed, absolute, or through a shell.
-        "*deployAgentSystem.sh *",
+        // The project's deployment script, whatever its name, in every spelling
+        // agents emit: repo-relative, `./`-prefixed, absolute, or through a shell.
+        "*deploy*.sh *",
         "ls *",
         "find *",
       ],
@@ -144,7 +142,7 @@ const PERSONAS: Record<string, PersonaRules> = {
   // PI_PERSONA=sessionchild (see prompts/sessionchild.md): write/edit anywhere,
   // and every command allowed except the branch-switching, merging, rebasing and
   // pushing commands the run parent owns, plus the rest of the versioner-only
-  // class — except its own commit, which NS01 sanctions and which is therefore
+  // class — except its own commit, which is therefore
   // deliberately absent from the deny list.
   sessionchild: {
     write: { allow: ["**"] },

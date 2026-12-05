@@ -107,7 +107,7 @@ let fail = 0;
 
 // The eleven versioner-only commands: history-writing + remote transport.
 // git commit is the eleventh, but the session child keeps its commit grant
-// (AG01's sanctioned exception) — asserted per persona below.
+// (a sanctioned exception) — asserted per persona below.
 const REPO_ROOT = path.resolve(__dirname, "..");
 
 const VERSIONER_ONLY = [
@@ -124,14 +124,14 @@ const VERSIONER_ONLY = [
   "git update-ref refs/heads/main abc123",
 ];
 
-/** AG01 R-row: every versioner-only command is refused for this persona. */
+/** R-row: every versioner-only command is refused for this persona. */
 async function checkStripped(persona) {
   for (const cmd of VERSIONER_ONLY) {
     check(`${persona}: ${cmd.split(" ")[1]} refused`, await call("bash", { command: cmd }), true);
   }
 }
 
-/** AG01 third class: reading repository state is never restricted. */
+/** Third class: reading repository state is never restricted. */
 async function checkInspectionHolds(persona) {
   for (const cmd of [
     "git status --short",
@@ -198,18 +198,18 @@ async function persona(name, fn) {
     // R1/R4 — test runners accept ordinary arguments, look-alikes stay refused.
     check("R4 make: bare", await call("bash", { command: "make" }), false);
     check("R4 make: named target", await call("bash", { command: "make test-unit" }), false);
-    check("R4 pi make look-alike makefile ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "makefile" }), false);
+    check("R4 pi make look-alike makefile ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "makefile" }), false);
     check("R4 pytest: bare", await call("bash", { command: "pytest" }), false);
     check("R4 pytest: flag -l", await call("bash", { command: "pytest -l" }), false);
-    check("R4 pi pytest look-alike pytest-foo ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "pytest-foo" }), false);
+    check("R4 pi pytest look-alike pytest-foo ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "pytest-foo" }), false);
     check("R4 go test: bare", await call("bash", { command: "go test" }), false);
     check("R4 go test: ./...", await call("bash", { command: "go test ./..." }), false);
-    check("R4 pi go test look-alike go tester ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "go tester" }), false);
+    check("R4 pi go test look-alike go tester ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "go tester" }), false);
     check("R4 cargo test: bare", await call("bash", { command: "cargo test" }), false);
     check("R4 cargo test: -- --nocapture", await call("bash", { command: "cargo test -- --nocapture" }), false);
-    check("R4 pi cargo test look-alike cargo testing ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "cargo testing" }), false);
+    check("R4 pi cargo test look-alike cargo testing ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "cargo testing" }), false);
     check("R4 npm run test: bare", await call("bash", { command: "npm run test" }), false);
-    check("R4 pi npm run test look-alike npm run testing ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "npm run testing" }), false);
+    check("R4 pi npm run test look-alike npm run testing ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "npm run testing" }), false);
     check("R4 npm run test does not match npm test", await call("bash", { command: "npm test" }), false);
 
     // R5 — the seven read-only inspection utilities, with arguments.
@@ -224,37 +224,36 @@ async function persona(name, fn) {
     ]) {
       check(`R5 ${cmd.split(" ")[0]} with arguments`, await call("bash", { command: cmd }), false);
     }
-    check("R5 pi grep look-alike grepfoo ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "grepfoo" }), false);
-    check("R5 pi echo look-alike echofoo ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "echofoo" }), false);
+    check("R5 pi grep look-alike grepfoo ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "grepfoo" }), false);
+    check("R5 pi echo look-alike echofoo ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "echofoo" }), false);
 
-    // R7 — AG04: this repository's private quality harness is named by no
-    // shipped grant any more. Nothing is withdrawn from a recipient by that
-    // (the file is never deployed), and the refusal is total rather than
-    // narrower than before: this matcher's semantics are allow-list-only, so
-    // the six forms the [V1] Group C probe observed agents emitting are all
-    // refused — bare, with a flag, `./`-prefixed, absolute, and through each of
-    // two shells. Kept as six assertions rather than deleted: an absence
-    // nobody can watch fail is not a check.
+    // R7 — no shipped grant names a private quality harness. Nothing is
+    // withdrawn from a recipient by that (the file is never deployed), and the
+    // refusal is total rather than narrower than before: this matcher's
+    // semantics are allow-list-only, so the six forms the probe observed agents
+    // emitting are all refused — bare, with a flag, `./`-prefixed, absolute,
+    // and through each of two shells. Kept as six assertions rather than
+    // deleted: an absence nobody can watch fail is not a check.
     for (const cmd of [
-      "tests/test_cq05_frozen_fixture_qa.sh",
-      "tests/test_cq05_frozen_fixture_qa.sh --selfcheck",
-      "./tests/test_cq05_frozen_fixture_qa.sh",
-      `${REPO_ROOT}/tests/test_cq05_frozen_fixture_qa.sh`,
-      "bash tests/test_cq05_frozen_fixture_qa.sh",
-      "sh ./tests/test_cq05_frozen_fixture_qa.sh",
+      "tests/private-quality-harness.sh",
+      "tests/private-quality-harness.sh --selfcheck",
+      "./tests/private-quality-harness.sh",
+      `${REPO_ROOT}/tests/private-quality-harness.sh`,
+      "bash tests/private-quality-harness.sh",
+      "sh ./tests/private-quality-harness.sh",
     ]) {
       check(`R7 private harness form refused: ${cmd}`, await call("bash", { command: cmd }), true);
     }
 
-    // R7 — the deploy script keeps its grant, in every spelling agents emit:
-    // repo-relative, `./`-prefixed, absolute, or through a shell.
+    // R7 — the project's deployment script keeps its grant, whatever its name,
+    // in every spelling agents emit: repo-relative, `./`-prefixed, absolute,
+    // or through a shell.
     for (const cmd of [
-      "deployAgentSystem.sh --help",
-      "./deployAgentSystem.sh pi --help",
-      "bash deployAgentSystem.sh --help",
-      "sh ./deployAgentSystem.sh --help",
-      `${REPO_ROOT}/deployAgentSystem.sh --help`,
-      "./tests/test_deployAgentSystem.sh",
+      "deploy.sh --help",
+      "./deploy.sh pi --help",
+      "bash deploy.sh --help",
+      "sh ./deploy.sh --help",
+      `${REPO_ROOT}/deploy.sh --help`,
     ]) {
       check(`R7 deploy form: ${cmd}`, await call("bash", { command: cmd }), false);
     }
@@ -265,7 +264,7 @@ async function persona(name, fn) {
     check("R8 npm test look-alike npm-test refused", await call("bash", { command: "npm-test" }), true);
     check("R8 node bare", await call("bash", { command: "node" }), false);
     check("R8 node test.cjs", await call("bash", { command: "node test.cjs" }), false);
-    check("R8 pi node look-alike nodejs ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "nodejs" }), false);
+    check("R8 pi node look-alike nodejs ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "nodejs" }), false);
 
     // R10 — the eleven versioner-only commands are refused.
     await checkStripped("R10 orchestrator");
@@ -366,8 +365,8 @@ async function persona(name, fn) {
 
   await persona("versionner", async () => {
     check("bash git commit -m x", await call("bash", { command: "git commit -m x" }), false);
-    // R15 — remote transport is refused for the versioning role too (AG01 flips
-    // this expectation: it asserted "allow" before AG01, because `git *` allowed it).
+    // R15 — remote transport is refused for the versioning role too (this
+    // expectation was once "allow", because `git *` allowed it).
     check("R15 bash git push refused", await call("bash", { command: "git push origin main" }), true);
     check("R15 bash git pull refused", await call("bash", { command: "git pull origin main" }), true);
     check("R15 bash git fetch refused", await call("bash", { command: "git fetch origin" }), true);
@@ -435,12 +434,12 @@ async function persona(name, fn) {
     // R2/R4 — the debugger's five runners accept ordinary arguments; look-alikes stay refused.
     check("R4 make: bare", await call("bash", { command: "make" }), false);
     check("R4 make: named target", await call("bash", { command: "make test-unit" }), false);
-    check("R4 pi make look-alike makefile ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "makefile" }), false);
+    check("R4 pi make look-alike makefile ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "makefile" }), false);
     check("R4 pytest: flag -l", await call("bash", { command: "pytest -l" }), false);
-    check("R4 pi pytest look-alike pytest-foo ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "pytest-foo" }), false);
-    check("R4 pi cargo test look-alike cargo testing ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "cargo testing" }), false);
-    check("R4 pi go test look-alike go tester ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "go tester" }), false);
-    check("R4 pi npm run test look-alike npm run testing ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "npm run testing" }), false);
+    check("R4 pi pytest look-alike pytest-foo ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "pytest-foo" }), false);
+    check("R4 pi cargo test look-alike cargo testing ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "cargo testing" }), false);
+    check("R4 pi go test look-alike go tester ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "go tester" }), false);
+    check("R4 pi npm run test look-alike npm run testing ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "npm run testing" }), false);
 
     // R5 — the seven read-only inspection utilities, with arguments.
     for (const cmd of [
@@ -454,13 +453,13 @@ async function persona(name, fn) {
     ]) {
       check(`R5 ${cmd.split(" ")[0]} with arguments`, await call("bash", { command: cmd }), false);
     }
-    check("R5 pi grep look-alike grepfoo ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "grepfoo" }), false);
-    check("R5 pi sed look-alike sedfoo ALLOWED (see AG01 report)", await call("bash", { command: "sedfoo" }), false);
-    check("R5 pi cat look-alike catfoo ALLOWED (see AG01 report)", await call("bash", { command: "catfoo" }), false);
-    check("R5 pi head look-alike headfoo ALLOWED (see AG01 report)", await call("bash", { command: "headfoo" }), false);
-    check("R5 pi tail look-alike tailfoo ALLOWED (see AG01 report)", await call("bash", { command: "tailfoo" }), false);
-    check("R5 pi awk look-alike awkfoo ALLOWED (see AG01 report)", await call("bash", { command: "awkfoo" }), false);
-    check("R5 pi echo look-alike echofoo ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "echofoo" }), false);
+    check("R5 pi grep look-alike grepfoo ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "grepfoo" }), false);
+    check("R5 pi sed look-alike sedfoo ALLOWED", await call("bash", { command: "sedfoo" }), false);
+    check("R5 pi cat look-alike catfoo ALLOWED", await call("bash", { command: "catfoo" }), false);
+    check("R5 pi head look-alike headfoo ALLOWED", await call("bash", { command: "headfoo" }), false);
+    check("R5 pi tail look-alike tailfoo ALLOWED", await call("bash", { command: "tailfoo" }), false);
+    check("R5 pi awk look-alike awkfoo ALLOWED", await call("bash", { command: "awkfoo" }), false);
+    check("R5 pi echo look-alike echofoo ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "echofoo" }), false);
 
     // R8 — the documented verification-command family.
     check("R8 npm test bare", await call("bash", { command: "npm test" }), false);
@@ -468,14 +467,14 @@ async function persona(name, fn) {
     check("R8 npm test look-alike npm-test refused", await call("bash", { command: "npm-test" }), true);
     check("R8 node bare", await call("bash", { command: "node" }), false);
     check("R8 node test.cjs", await call("bash", { command: "node test.cjs" }), false);
-    check("R8 pi node look-alike nodejs ALLOWED (matcher cannot express a boundary - see AG01 report)", await call("bash", { command: "nodejs" }), false);
+    check("R8 pi node look-alike nodejs ALLOWED (matcher cannot express a boundary)", await call("bash", { command: "nodejs" }), false);
 
     // R6 scoping half — the deploy grant is the orchestrator's, not the
-    // debugger's; the private quality path is refused for both (AG04 removed it
-    // from the orchestrator's list too, and allow-list-only semantics refuse it
-    // for every persona, which is the stronger guarantee).
-    check("R6 scoping: harness refused for debugger", await call("bash", { command: "bash tests/test_cq05_frozen_fixture_qa.sh" }), true);
-    check("R6 scoping: deploy script refused for debugger", await call("bash", { command: "./deployAgentSystem.sh --help" }), true);
+    // debugger's; the private quality path is refused for both (it is absent
+    // from every persona's allow list, and allow-list-only semantics refuse it
+    // for all of them, which is the stronger guarantee).
+    check("R6 scoping: harness refused for debugger", await call("bash", { command: "bash tests/private-quality-harness.sh" }), true);
+    check("R6 scoping: deploy script refused for debugger", await call("bash", { command: "./deploy.sh --help" }), true);
 
     // R11 — the eleven versioner-only commands are refused.
     await checkStripped("R11 debugger");
@@ -520,8 +519,8 @@ async function persona(name, fn) {
   const readme = fs.readFileSync(path.join(__dirname, "README.md"), "utf8");
   checkTrue("R18 README table has an approach row", /^\| approach\s/m.test(readme));
 
-  // AG01: opencode's bash matcher is LAST-MATCH-WINS (measured: a deny placed
-  // before a wildcard allow is silently overridden — see the AG01 report). A deny
+  // opencode's bash matcher is LAST-MATCH-WINS (measured: a deny placed
+  // before a wildcard allow is silently overridden). A deny
   // entry that any later allow entry shadows is INERT, so guard the order in every
   // shipped opencode block. pi is deny-first in `decide`, so it needs no such guard.
   const CLASS_VERBS = ["commit", "rebase", "merge", "tag", "push", "pull", "fetch", "cherry-pick", "revert", "apply", "update-ref"];
