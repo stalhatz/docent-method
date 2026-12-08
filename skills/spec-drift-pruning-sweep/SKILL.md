@@ -53,7 +53,7 @@ The corpus report is the consent and observability moment and precedes every edi
 | Batch | Category directory | Specs | File list | Drift classes | Within cap |
 |---|---|---|---|---|---|
 
-Below the tables it lists every amendment-spec proposal (proposed code, citation of the original, changed described system; report-only, no new spec file) and every code-conformance question (claims left untouched for `code-conformance-review`). Routes are `prune`, `amendment-spec proposal`, `scope finding`, `code-conformance question`, `question`, and `skip`.
+Below the tables it lists every amendment-spec proposal (proposed code under the amendment-code convention when it amends exactly one spec, citation of the original, changed described system; report-only, no new spec file) and every code-conformance question (claims left untouched for `code-conformance-review`). Routes are `prune`, `amendment-spec proposal`, `scope finding`, `code-conformance question`, `question`, and `skip`.
 
 ## Boundaries
 
