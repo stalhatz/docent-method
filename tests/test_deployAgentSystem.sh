@@ -10,6 +10,11 @@
 # AG09 extends this harness: the narrow qa-restore cleanup-helper grant ships
 # in the deployed qa.md alongside qa-verifier, while the meta-side qa-restore
 # helper binary itself never ships into a managed project.
+# AG11 extends this harness for the V2 track only: the deployed qa.md carries
+# native V2 permissions with both tool allows and no shell helper grant, the
+# deployed configuration registers the QA tools plugin and denies both actions
+# globally, the plugin lands at the runtime's plugin destination, and neither
+# the default V1 install nor the pi install gains a plugin.
 # Sets up sandboxed HOME / project dirs and asserts the required behaviors.
 set -u
 
@@ -46,6 +51,7 @@ make_fixture() {
   cp -r "$REPO/opencode_agentic" "$fx/opencode_agentic"
   cp -r "$REPO/opencode_v2" "$fx/opencode_v2"
   cp "$REPO/opencode_v2.jsonc" "$fx/opencode_v2.jsonc"
+  cp -r "$REPO/opencode_v2_plugin" "$fx/opencode_v2_plugin"
   cp -r "$REPO/pi" "$fx/pi"
 
   # CQ07: V2 vs V1 source-selection proof. V2 content may be identical to V1's
@@ -107,6 +113,11 @@ test_core_bugfix() {
     bash -c "! find '$home' -type f -name 'qa-restore' 2>/dev/null | grep -q ."
   assert_cmd "core: deployed qa.md carries the minimal QA-session line" \
     grep -qF 'this is a QA session' "$home/.config/opencode/agents/qa.md"
+  # AG11: the default V1 install gains no plugin and no plugin registration.
+  assert_cmd "core: no QA tools plugin in the default install" \
+    test ! -e "$home/.config/opencode/plugins"
+  assert_cmd "core: default config carries no plugin registration" \
+    bash -c "! grep -qF 'qa-tools' \"$home/.config/opencode/opencode.jsonc\""
   # Mirror proof: the default run must never carry this fixture's V2 sentinels.
   assert_cmd "core: default config carries no V2 sentinel" \
     bash -c "! grep -q 'fixture-sentinel' \"$home/.config/opencode/opencode.jsonc\""
@@ -123,14 +134,36 @@ test_core_bugfix() {
   assert_cmd "core v2: exit 0" test "$LAST_RC" -eq 0
   assert_cmd "core v2: tester.md deployed" test -f "$home2/.config/opencode/agents/tester.md"
   assert_cmd "core v2: qa.md deployed" test -f "$home2/.config/opencode/agents/qa.md"
-  # AG06: the V2-sourced config and qa.md carry the same narrow grant, and the
-  # shipped configuration carries no verifier-side floor in either track.
-  assert_cmd "core v2: deployed config carries no qa_verifier profile" \
-    bash -c "! grep -qF 'qa_verifier' \"$home2/.config/opencode/opencode.jsonc\""
-  assert_cmd "core v2: deployed qa.md carries the narrow qa-verifier grant" \
-    grep -qF '"qa-verifier *": "allow"' "$home2/.config/opencode/agents/qa.md"
-  assert_cmd "core v2: deployed qa.md carries the narrow qa-restore grant" \
-    grep -qF '"qa-restore *": "allow"' "$home2/.config/opencode/agents/qa.md"
+  # AG11: the V2 qa prompt converts all-or-nothing to native V2 permissions —
+  # both tool allows, no shell grant for either helper, and no first-track field
+  # left behind to be silently ignored. The V2 configuration registers the
+  # plugin and carries both global denies, with no verifier-side floor glob.
+  assert_cmd "core v2: deployed qa.md carries native V2 permissions" \
+    grep -qx 'permissions:' "$home2/.config/opencode/agents/qa.md"
+  assert_cmd "core v2: deployed qa.md carries the qa_verifier tool allow" \
+    grep -qx '  - action: qa_verifier' "$home2/.config/opencode/agents/qa.md"
+  assert_cmd "core v2: deployed qa.md carries the qa_restore tool allow" \
+    grep -qx '  - action: qa_restore' "$home2/.config/opencode/agents/qa.md"
+  assert_cmd "core v2: deployed qa.md keeps shell deny-all with no helper grant" \
+    bash -c "grep -qx '  - action: shell' \"$home2/.config/opencode/agents/qa.md\" && ! grep -qF 'qa-verifier *' \"$home2/.config/opencode/agents/qa.md\" && ! grep -qF 'qa-restore *' \"$home2/.config/opencode/agents/qa.md\""
+  assert_cmd "core v2: deployed qa.md keeps no first-track field" \
+    bash -c "! grep -qE '^[[:space:]]*permission:' \"$home2/.config/opencode/agents/qa.md\" && ! grep -qF 'temperature' \"$home2/.config/opencode/agents/qa.md\""
+  assert_cmd "core v2: deployed config registers the QA tools plugin" \
+    grep -qF '"plugins": ["./plugins/qa-tools"]' "$home2/.config/opencode/opencode.jsonc"
+  assert_cmd "core v2: deployed config denies qa_verifier globally" \
+    grep -qF '"action": "qa_verifier", "resource": "*", "effect": "deny"' "$home2/.config/opencode/opencode.jsonc"
+  assert_cmd "core v2: deployed config denies qa_restore globally" \
+    grep -qF '"action": "qa_restore", "resource": "*", "effect": "deny"' "$home2/.config/opencode/opencode.jsonc"
+  assert_cmd "core v2: deployed config carries no verifier profile" \
+    bash -c "! grep -qF 'profile' \"$home2/.config/opencode/opencode.jsonc\""
+  assert_cmd "core v2: deployed config carries no verifier-side floor globs" \
+    bash -c "! grep -qE '\"(rm|mv|cp|tee|sed -i|git commit|git push|git tag) \\*\": \"deny\"' \"$home2/.config/opencode/opencode.jsonc\""
+  assert_cmd "core v2: plugin lands at the runtime's plugin destination" \
+    test -f "$home2/.config/opencode/plugins/qa-tools/tools.js"
+  assert_cmd "core v2: plugin package declares qa-tools" \
+    grep -qF '"name": "qa-tools"' "$home2/.config/opencode/plugins/qa-tools/package.json"
+  assert_cmd "core v2: plugin file kept out of the agents directory" \
+    test ! -e "$home2/.config/opencode/agents/tools.js"
   assert_cmd "core v2: no qa-restore helper binary deployed" \
     bash -c "! find '$home2' -type f -name 'qa-restore' 2>/dev/null | grep -q ."
   assert_cmd "core v2: deployed qa.md carries the minimal QA-session line" \
@@ -235,6 +268,10 @@ test_truthful_counts() {
   actual="$(find "$home/.config/opencode/agents" -type f | wc -l)"
   assert_cmd "counts v2: reported == actual ($reported vs $actual)" test "$reported" -eq "$actual"
   assert_cmd "counts v2: reported non-zero" test "$reported" -gt 0
+  reported="$(echo "$LAST_OUT" | grep 'from ./opencode_v2_plugin ' | sed 's/Copied \([0-9]*\).*/\1/')"
+  actual="$(find "$home/.config/opencode/plugins/qa-tools" -type f | wc -l)"
+  assert_cmd "counts v2 plugin: reported == actual ($reported vs $actual)" test "$reported" -eq "$actual"
+  assert_cmd "counts v2 plugin: reported non-zero" test "$reported" -gt 0
   rm -rf "$fx" "$home"
 }
 
@@ -288,6 +325,35 @@ test_atomic_rollback_v2() {
 }
 
 # ---------------------------------------------------------------------------
+# Test 5c — Atomic / rollback for the V2 plugin target (AG11): the plugin is the
+# last V2 target, so its failure must roll back the configuration and the agent
+# tree already written and leave no snapshot directory behind.
+# ---------------------------------------------------------------------------
+test_atomic_rollback_v2_plugin() {
+  local fx home
+  fx="$(make_fixture)"
+  home="$(mktemp -d)"
+
+  # Pre-seed skills with a marker file (initial state).
+  mkdir -p "$home/.agents/skills"
+  echo "marker" > "$home/.agents/skills/MARKER.txt"
+  # Corrupt the plugin source so the LAST target fails verification.
+  rm -rf "$fx/opencode_v2_plugin"; mkdir -p "$fx/opencode_v2_plugin"
+
+  run_script "$fx" "$home" v2
+  assert_cmd "atomic v2 plugin: failure -> non-zero" test "$LAST_RC" -ne 0
+  assert_cmd "atomic v2 plugin: reports 'Copied 0 files'" grep -q 'Copied 0 files' <<<"$LAST_OUT"
+  assert_cmd "atomic v2 plugin: marker restored in skills" test -f "$home/.agents/skills/MARKER.txt"
+  assert_cmd "atomic v2 plugin: earlier V2 config write rolled back" test ! -e "$home/.config/opencode/opencode.jsonc"
+  assert_cmd "atomic v2 plugin: earlier V2 agents write rolled back" test ! -e "$home/.config/opencode/agents"
+  assert_cmd "atomic v2 plugin: plugin destination absent (was absent initially)" \
+    test ! -e "$home/.config/opencode/plugins/qa-tools"
+  assert_cmd "atomic v2 plugin: no snapshot dirs left" test "$(snapshot_left_count)" -eq 0
+
+  rm -rf "$fx" "$home"
+}
+
+# ---------------------------------------------------------------------------
 # Test 6 — --dry-run: exit 0, prints mappings, writes/snapshots nothing.
 # ---------------------------------------------------------------------------
 test_dry_run() {
@@ -308,6 +374,16 @@ test_dry_run() {
   assert_cmd "dry-run v2: V2 tree row" grep -q './opencode_v2 ->' <<<"$LAST_OUT"
   assert_cmd "dry-run v2: configuration lands as opencode.jsonc (kind=file)" \
     grep -q 'opencode.jsonc (kind=file)' <<<"$LAST_OUT"
+  # AG11: the plugin is a V2-only row, at the runtime's plugin destination.
+  assert_cmd "dry-run v2: plugin source row" grep -q './opencode_v2_plugin ->' <<<"$LAST_OUT"
+  assert_cmd "dry-run v2: plugin lands at the plugin destination (kind=dir)" \
+    grep -q 'opencode/plugins/qa-tools (kind=dir)' <<<"$LAST_OUT"
+
+  # AG11: no other track plans a plugin row.
+  run_script "$fx" "$home" --dry-run
+  assert_cmd "dry-run default: no plugin row" bash -c '! grep -q "opencode_v2_plugin" <<<"$1"' _ "$LAST_OUT"
+  run_script "$fx" "$home" --dry-run pi
+  assert_cmd "dry-run pi: no plugin row" bash -c '! grep -q "opencode_v2_plugin" <<<"$1"' _ "$LAST_OUT"
 
   # Project dry-run too.
   local proj
@@ -320,6 +396,7 @@ test_dry_run() {
   assert_cmd "dry-run v2 project: exit 0" test "$LAST_RC" -eq 0
   assert_cmd "dry-run v2 project: project agents destination" grep -q "$proj/.opencode/agents" <<<"$LAST_OUT"
   assert_cmd "dry-run v2 project: project configuration destination" grep -q "$proj/.opencode/opencode.jsonc" <<<"$LAST_OUT"
+  assert_cmd "dry-run v2 project: project plugin destination" grep -q "$proj/.opencode/plugins/qa-tools" <<<"$LAST_OUT"
   assert_cmd "dry-run v2 project: wrote nothing into the project" test ! -e "$proj/.opencode"
   rm -rf "$proj"
 
@@ -367,6 +444,8 @@ test_project_target() {
   assert_cmd "proj v2: agents is the V2 tree (sentinel)" \
     bash -c "grep -rq 'fixture-sentinel: opencode-v2-tree' \"$proj/.opencode/agents\""
   assert_cmd "proj v2: tester.md present" test -f "$proj/.opencode/agents/tester.md"
+  assert_cmd "proj v2: plugin present at the project plugin destination" \
+    test -f "$proj/.opencode/plugins/qa-tools/tools.js"
   assert_cmd "proj v2: source basename never lands" test ! -e "$proj/.opencode/opencode_v2.jsonc"
   rm -rf "$fx" "$proj"
 }
@@ -459,6 +538,9 @@ test_help() {
   assert_cmd "help: states V1 remains the default" grep -q 'V1 remains the default' <<<"$LAST_OUT"
   assert_cmd "help: replacement/retirement is a follow-up decision" grep -q 'follow-up' <<<"$LAST_OUT"
   assert_cmd "help: pi receives no OpenCode configuration" grep -q 'no OpenCode configuration' <<<"$LAST_OUT"
+  # AG11: help names the V2 plugin as part of the v2 track.
+  assert_cmd "help: names the QA tools plugin for the v2 track" \
+    bash -c 'grep -q "QA tools" <<<"$1" && grep -q "plugin (opencode_v2_plugin)" <<<"$1"' _ "$LAST_OUT"
   assert_cmd "help: no permanence claim" test "$(grep -ci 'permanent' <<<"$LAST_OUT")" -eq 0
   assert_cmd "help: no parity claim" test "$(grep -ci 'parity' <<<"$LAST_OUT")" -eq 0
 
@@ -493,6 +575,10 @@ test_ag06_shipping() {
     bash -c "! grep -rq 'qa_verifier' \"$home/.config/opencode\" 2>/dev/null"
   assert_cmd "ag06 pi: human-run step-12 line still present verbatim" \
     grep -qxF '12. The user should then be able to run an interactive E2E test in order to QA' "$home/.pi/prompts/orchestrator.md"
+  assert_cmd "ag11 pi: no QA tools plugin in the pi install" \
+    test ! -e "$home/.config/opencode/plugins"
+  assert_cmd "ag11 pi: no plugin source anywhere in the pi home" \
+    bash -c "! grep -rlq 'qa_verifier' \"$home/.pi\" 2>/dev/null"
   rm -rf "$fx" "$home"
 }
 
@@ -504,6 +590,7 @@ main() {
   test_truthful_counts
   test_atomic_rollback
   test_atomic_rollback_v2
+  test_atomic_rollback_v2_plugin
   test_dry_run
   test_project_target
   test_replacement_not_coexistence

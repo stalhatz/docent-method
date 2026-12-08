@@ -7,5 +7,10 @@
     "plan": {
       "disable": true
     }
-  }
+  },
+  "plugins": ["./plugins/qa-tools"],
+  "permissions": [
+    { "action": "qa_verifier", "resource": "*", "effect": "deny" },
+    { "action": "qa_restore", "resource": "*", "effect": "deny" }
+  ]
 }

@@ -176,6 +176,62 @@ function scalarVerdict(fm, tool) {
   return m ? m[1] : null;
 }
 
+/**
+ * The ordered native-V2 permission list: [{ action, resource, effect }].
+ * Returns [] when the prompt carries the first-track `permission:` map instead,
+ * which is how the qa row branches on the frontmatter idiom (AG11).
+ */
+function v2Permissions(fm) {
+  const out = [];
+  let cur = null;
+  let inBlock = false;
+  for (const line of fm.split("\n")) {
+    if (/^permissions:\s*$/.test(line)) {
+      inBlock = true;
+      continue;
+    }
+    if (!inBlock) continue;
+    let m = line.match(/^ {2}- action:\s*"?([^"]*)"?\s*$/);
+    if (m) {
+      cur = { action: m[1] };
+      out.push(cur);
+      continue;
+    }
+    m = line.match(/^ {4}resource:\s*"?([^"]*)"?\s*$/);
+    if (m && cur) {
+      cur.resource = m[1];
+      continue;
+    }
+    m = line.match(/^ {4}effect:\s*"?([^"]*)"?\s*$/);
+    if (m && cur) {
+      cur.effect = m[1];
+      continue;
+    }
+    if (/^\S/.test(line)) inBlock = false;
+  }
+  return out;
+}
+
+/** Whole-string match for a V2 action/resource pattern (wildcards `*` and `?`). */
+function ruleRegex(pattern) {
+  const escaped = pattern
+    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+    .replace(/\*/g, ".*")
+    .replace(/\?/g, ".");
+  return new RegExp(`^${escaped}$`);
+}
+
+/** Last match wins, exactly as the runtime appends agent rules after global ones. */
+function v2Decide(rules, action, resource) {
+  let verdict = null;
+  for (const rule of rules) {
+    if (ruleRegex(rule.action || "").test(action) && ruleRegex(rule.resource || "").test(resource)) {
+      verdict = rule.effect;
+    }
+  }
+  return verdict;
+}
+
 // ---------------------------------------------------------------------------
 // Evaluators
 //
@@ -534,6 +590,93 @@ function assertChildNarrowing(c, root) {
 }
 
 // ---------------------------------------------------------------------------
+// Row 5 — the QA bridge's reach (AG11), idiom-aware.
+//
+// The bridge ships in both OpenCode trees and its reach is the load-bearing
+// surface: exactly two helpers, never a general shell. On the first track that
+// is the `permission:` map with a deny-all bash block and two narrow grants; on
+// the V2 track it is the native ordered `permissions` list with shell denied and
+// two tool allows, which this row evaluates with last-match-wins. The row is the
+// same assertion in two idioms, so the suite can be run at either prompt root.
+// ---------------------------------------------------------------------------
+
+const QA_REACH_V1 = [
+  "qa-verifier --help",
+  "qa-verifier",
+  "qa-restore snapshot /p /s",
+  "qa-restore cleanup /s",
+];
+const QA_ARBITRARY_SHELL = ["ls -la", "rm -rf /", "cat /etc/passwd", "bash -c id", "pytest -l"];
+
+function assertQaReach(c, root) {
+  const fm = frontmatter(root, "qa.md");
+  const isV2 = /^permissions:\s*$/m.test(fm);
+
+  c.ok("qa: the bridge prompt ships in this tree", fm.length > 0);
+  c.ok("qa: mode is subagent", /^mode: subagent$/m.test(fm));
+
+  if (!isV2) {
+    // ---- First-track idiom: permission: map, deny-all bash, two grants ----
+    c.ok("qa: first-track permission: map present", /^ {2}permission:$/m.test(fm) || /^permission:$/m.test(fm));
+    c.ok("qa: no native shell action block in the first-track idiom", !/^ {2}shell:$/m.test(fm) && !/^ {2}subagent:/m.test(fm));
+
+    const bash = toolBlock(fm, "bash");
+    c.ok("qa: the bash block is exactly the deny-all plus both helper grants",
+      bash.length === 3
+      && bash[0].pattern === "*" && bash[0].verdict === "deny"
+      && bash[1].pattern === "qa-verifier *" && bash[1].verdict === "allow"
+      && bash[2].pattern === "qa-restore *" && bash[2].verdict === "allow");
+
+    for (const cmd of QA_REACH_V1) {
+      c.ok(`qa: reaches \`${cmd}\``, bashDecide(bash, cmd) === "allow");
+    }
+    for (const cmd of QA_ARBITRARY_SHELL) {
+      c.ok(`qa: refuses arbitrary shell \`${cmd}\``, bashDecide(bash, cmd) === "deny");
+    }
+    for (const tool of ["write", "edit"]) {
+      const entries = toolBlock(fm, tool);
+      c.ok(`qa: ${tool} denies every path (single deny-all)`,
+        entries.length === 1 && entries[0].pattern === "*" && entries[0].verdict === "deny");
+    }
+    c.ok("qa: no task grant", scalarVerdict(fm, "task") === "deny");
+    c.ok("qa: webfetch explicitly denied", scalarVerdict(fm, "webfetch") === "deny");
+    c.ok("qa: websearch explicitly denied", scalarVerdict(fm, "websearch") === "deny");
+    return;
+  }
+
+  // ---- Native V2 idiom: ordered {action, resource, effect} list ----------
+  const rules = v2Permissions(fm);
+  c.ok("qa: native permissions list carries twelve rules", rules.length === 12);
+  c.ok("qa: no first-track permission: map", !/^ {2}permission:/m.test(fm));
+  c.ok("qa: no inert sampling field", !/^temperature:/m.test(fm));
+  c.ok("qa: the list opens with the wildcard deny", rules.length > 0
+    && rules[0].action === "*" && rules[0].resource === "*" && rules[0].effect === "deny");
+
+  for (const action of ["read", "glob", "grep"]) {
+    c.ok(`qa(v2): ${action} is allowed`, v2Decide(rules, action, "*") === "allow");
+  }
+  for (const action of ["write", "edit", "subagent", "webfetch", "websearch"]) {
+    c.ok(`qa(v2): ${action} is denied`, v2Decide(rules, action, "*") === "deny");
+  }
+  for (const resource of QA_ARBITRARY_SHELL.concat(QA_REACH_V1)) {
+    c.ok(`qa(v2): shell is deny-all, so \`${resource}\` is refused`,
+      v2Decide(rules, "shell", resource) === "deny");
+  }
+
+  c.ok("qa(v2): qa_verifier is allowed", v2Decide(rules, "qa_verifier", "*") === "allow");
+  c.ok("qa(v2): qa_restore is allowed", v2Decide(rules, "qa_restore", "*") === "allow");
+  c.ok("qa(v2): the two tool allows are the last rules (nothing shadows them)",
+    rules.length >= 2
+    && rules[rules.length - 2].action === "qa_verifier" && rules[rules.length - 2].effect === "allow"
+    && rules[rules.length - 1].action === "qa_restore" && rules[rules.length - 1].effect === "allow");
+  c.ok("qa(v2): an unlisted action resolves to deny, never to a default allow",
+    v2Decide(rules, "mcp_private", "*") === "deny");
+  // Action names are exact strings on V2, so a look-alike action is not a grant.
+  c.ok("qa(v2): a look-alike action is not allowed",
+    v2Decide(rules, "qa_verifierx", "*") === "deny" && v2Decide(rules, "qa_restore_e", "*") === "deny");
+}
+
+// ---------------------------------------------------------------------------
 // Rows and the live run
 // ---------------------------------------------------------------------------
 
@@ -542,6 +685,7 @@ const ROWS = [
   ["tester ordering", assertTesterOrdering],
   ["orchestrator narrowing", assertOrchestratorNarrowing],
   ["sessionchild narrowing", assertChildNarrowing],
+  ["qa reach", assertQaReach],
 ];
 
 function runRows(root, verbose) {
@@ -670,6 +814,33 @@ function negativeProofs() {
   c.ok(
     "negative proof: a runner re-inserted into the child turns the narrowing row red",
     p3["sessionchild narrowing"].fail >= 2
+  );
+
+  // 4. The QA reach row is idiom-aware, and its mutation must be too: a shell
+  //    permission added on the first track (an extra grant in the bash block) or
+  //    on the V2 track (a shell allow rule after the denies, which last-match
+  //    wins makes effective) must turn the row red at either root.
+  const p4 = withMutatedPromptTree(
+    (root) => {
+      const full = path.join(root, "qa.md");
+      const fm = frontmatter(root, "qa.md");
+      if (/^permissions:\s*$/m.test(fm)) {
+        const text = fs.readFileSync(full, "utf8");
+        const mutated = text.replace(
+          '  - action: qa_restore\n    resource: "*"\n    effect: allow',
+          '  - action: qa_restore\n    resource: "*"\n    effect: allow\n  - action: shell\n    resource: "*"\n    effect: allow'
+        );
+        if (mutated === text) throw new Error("qa.md: native permission list not found to mutate");
+        fs.writeFileSync(full, mutated);
+      } else {
+        insertBashEntry(root, "qa.md", '    "pytest *": "allow"');
+      }
+    },
+    (root) => runRows(root, false)
+  );
+  c.ok(
+    "negative proof: a shell permission added to the bridge turns the qa row red",
+    p4["qa reach"].fail >= 1
   );
 
   console.log("");

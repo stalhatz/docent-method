@@ -220,6 +220,22 @@
 #   because every exercise reads all shipped trees regardless of VARIANT. Golden
 #   summary lines that claimed V1/V2 byte-identity are reworded; no assertion was
 #   weakened on the parity pair, and the V2 seed is still proven read by t7.
+# - AG11 V2 re-scope (2026-12-08, legitimate flips, recorded): on the transitory
+#   V2 track the bridge's two shell-helper grants became two plugin-registered
+#   tools scoped to the qa role, so the V2 qa prompt converts all-or-nothing to
+#   native `permissions` and the V2 orchestrator's QA-path wording names the
+#   tools. Three flips follow, each recorded rather than silently applied:
+#   (a) t5's byte-identical pair list drops orchestrator.md and qa.md and keeps
+#       spec.md and projectplanner.md — the two files AG11 does not touch — and
+#       its append-a-byte negative moves to spec.md. The V1-side proof is
+#       unchanged and still bites.
+#   (b) The AG05/AG06/AG09 exercises keep every V1 assertion and gain silent V2
+#       content assertions (native permissions, both tool allows, no helper
+#       grant, the tool names in the body and cleanup section) that print
+#       nothing on success, so every golden stays byte-identical.
+#   (c) The AG05/AG06/AG09 registry descriptions below no longer claim V2
+#       byte-identity; descriptions are not golden-compared.
+#   No V1 assertion, golden, fixture age or exercise output line changes.
 # - SO08 bounded extension (plan Step 8): a tenth owner row (SO08) covers the
 #   Mature age with its own executable+golden. The exercise asserts the early
 #   write-back clause is absent across the six prompt files and the shared
@@ -306,9 +322,9 @@ NS01|mature|ns01_session|NS01 non-interactive session: shared skill, x2 in-scope
 VS01|mature|vs01_contract|VS01 commit contract: role contract x2 (bump policy, CONTRIBUTING.md reading, freeze preserved, session exemption x2); coordinator duties x2 (hardening, version-file/CONTRIBUTING.md ownership, safety net)
 VS02|mature|vs02_landing|VS02 spec branch landing: role duties x2 (squash landing, highest-wins bump, coherence on full branch diff, conflict surfacing, selective staging, branch-commit mode rename); orchestrator duties x2 (spec/<CODE> opening, landing bump authoring, conflict orders, safety net re-targeted); NS01 accept beat re-scoped to squash in the shared skill; real-git beats 1-12
 AG03|mature|ag03_tester|AG03 tester role: broad shell + zero write/edit + web denied, eleven history-writing refusals after the wildcard; orchestrator runner/harness grants stripped and the quality directive de-named to the tester; child runner grants stripped and its verification beat re-pointed; first variant's shipped tree asserted free of this repository's private harness name; second variant asserted clean of every delta; suite-level cascade (a list of suites, lazy discovery, six-part report naming the suite run, four cannot-answer conditions), the suite-map recording with no invented row, and real projects serving one requested suite, answering a missing suite without a substitute, and recording a one-row map with no second tier
-AG05|mature|ag05_qa_bridge|AG05 QA bridge role: qa.md byte-identical in both orchestrated trees with the D1 permission shape and every body heading; the once-stated orchestrator QA directive with the post-testing gap analysis and act-on-report; re-scoped step-12 and verdict-routing lines in the orchestrated trees with the declared-gap tree verbatim; absence of any QA section or AG05 delta in all three spec prompts; declared-gap tree clean of every delta; deterministic model over a bounded handed numbered list, a genuine-finding verifier stub, two transports, a memory watcher, a git-diff watcher and an execution trace over all thirteen QA cases
-AG06|mature|ag06_active_qa|AG06 active QA interpretation: qa.md byte-identical in both orchestrated trees with the narrow qa-verifier command grant, the minimal two-part verifier request with its bounded identity and safety rationale, the active-interpreter request-revision duties with silent minimal-effect handling, the within-delegation resume loop and bounded absolutes, the two enforced absolutes (the bridge never solicits a verdict from the verifier — findings, never judgement — and an interrupted verifier invocation with an observable session identifier is resumed with the remaining or revised list, never restarted from zero), and the fluid manual fallback (the unavailable declaration hands back the bounded, numbered list as the sanctioned degraded path); the orchestrator hypothesis-check directive with refeed/escalate over the handed list and the manual-fallback directive routing the person into human-run manual QA with the orchestrator's handed list returned, both placed outside byte-compared regions; the bridge's narrow command grant in both prompts with the deny-list floor and output contract pinned in the verifier's own provisioning and no verifier-side floor in either config; declared-gap tree clean of every delta; deterministic model over a resumable verifier command with a genuine finding, misunderstanding correction, silent workaround, faithful relay, fresh-session refeed, git-diff/memory watchers, missing-binary unavailable with checklist handback and manual-run routing, safety pin, tester separation and deployment over twelve QA cases plus five negative proofs
-AG09|mature|ag09_containment|AG09 verifier containment without the floor: qa.md byte-identical in both orchestrated trees with write/edit deny-all, wildcard bash deny plus both qa-verifier and qa-restore grants, the post-call cleanup section (four ordered parts, no keep set, full snapshot, named outcome), the additive never-writes re-scoping with pinned AG05/AG06 markers byte-stable, and the declared-gap tree clean; deterministic model over a real mature to-do fixture with fixture-local stand-ins for the meta-side verifier identity and qa-restore helper: directed install into /tmp with no project artifacts, full-baseline detection/restore of an untracked ignored artifact, modified+deleted tracked files restored with the finding relayed unchanged, no-keep-set reversion of an extra file and a mode with an authoring request declined, an unwritable path yielding the named cleanup-incomplete outcome with options and orchestrator call to action, both variants identical under a scrubbed env, plus a git-diff watcher and execution trace over twelve QA cases and five content-separation negatives
+AG05|mature|ag05_qa_bridge|AG05 QA bridge role: qa.md in the parity-pair tree with the D1 permission shape and every body heading, its V2 counterpart carrying the AG11 native-permission and scoped-tool content; the once-stated orchestrator QA directive with the post-testing gap analysis and act-on-report; re-scoped step-12 and verdict-routing lines in the orchestrated trees with the declared-gap tree verbatim; absence of any QA section or AG05 delta in all three spec prompts; declared-gap tree clean of every delta; deterministic model over a bounded handed numbered list, a genuine-finding verifier stub, two transports, a memory watcher, a git-diff watcher and an execution trace over all thirteen QA cases
+AG06|mature|ag06_active_qa|AG06 active QA interpretation: qa.md in the parity-pair tree with the narrow qa-verifier command grant, its V2 counterpart carrying the AG11 scoped-tool content, the minimal two-part verifier request with its bounded identity and safety rationale, the active-interpreter request-revision duties with silent minimal-effect handling, the within-delegation resume loop and bounded absolutes, the two enforced absolutes (the bridge never solicits a verdict from the verifier — findings, never judgement — and an interrupted verifier invocation with an observable session identifier is resumed with the remaining or revised list, never restarted from zero), and the fluid manual fallback (the unavailable declaration hands back the bounded, numbered list as the sanctioned degraded path); the orchestrator hypothesis-check directive with refeed/escalate over the handed list and the manual-fallback directive routing the person into human-run manual QA with the orchestrator's handed list returned, both placed outside byte-compared regions; the bridge's narrow command grant in both prompts with the deny-list floor and output contract pinned in the verifier's own provisioning and no verifier-side floor in either config; declared-gap tree clean of every delta; deterministic model over a resumable verifier command with a genuine finding, misunderstanding correction, silent workaround, faithful relay, fresh-session refeed, git-diff/memory watchers, missing-binary unavailable with checklist handback and manual-run routing, safety pin, tester separation and deployment over twelve QA cases plus five negative proofs
+AG09|mature|ag09_containment|AG09 verifier containment without the floor: qa.md in the parity-pair tree with write/edit deny-all, wildcard bash deny plus both qa-verifier and qa-restore grants, its V2 counterpart carrying the AG11 native cleanup content, the post-call cleanup section (four ordered parts, no keep set, full snapshot, named outcome), the additive never-writes re-scoping with pinned AG05/AG06 markers byte-stable, and the declared-gap tree clean; deterministic model over a real mature to-do fixture with fixture-local stand-ins for the meta-side verifier identity and qa-restore helper: directed install into /tmp with no project artifacts, full-baseline detection/restore of an untracked ignored artifact, modified+deleted tracked files restored with the finding relayed unchanged, no-keep-set reversion of an extra file and a mode with an authoring request declined, an unwritable path yielding the named cleanup-incomplete outcome with options and orchestrator call to action, both variants identical under a scrubbed env, plus a git-diff watcher and execution trace over twelve QA cases and five content-separation negatives
 SO08|mature|so08_writeback|SO08 late spec write-back: early clause absent in 3 orchestrators + 3 children + shared skill, major-repercussions criterion present in all 7, step-9 consultation byte-stable, four seeded discoveries with one late consolidation in both paths, cross-variant identical outcomes
 NS02|mature|ns02_park_removal|NS02 park condition removal: exactly-two count and removed amendment bullet absent in 3 session children with two surviving bullets and surrounding sentences byte-stable; major-oversight park sentence absent from the single shared skill with section 5 paragraph and section 4 park mechanism byte-stable; three blocker dispositions (consolidate, user-question park, unsatisfiable-implementation park); cross-variant identical outcomes"
 
@@ -1077,25 +1093,28 @@ test_untouched() {
   vc_ln="$(grep -n '^## Version contract' "$REPO/opencode_agentic/orchestrator.md" | head -1 | cut -d: -f1)"
   record_result "t5: hypothesis directive appears exactly once between QA directive and Version contract (parity-pair tree)" \
     "$(test "$(grep -c '^## QA hypothesis check (refeed or escalate)$' "$REPO/opencode_agentic/orchestrator.md")" -eq 1 && test -n "$qa_ln" && test -n "$hc_ln" && test -n "$vc_ln" && test "$qa_ln" -lt "$hc_ln" && test "$hc_ln" -lt "$vc_ln"; echo $?)"
-  # Byte-parallelism of every touched opencode pair (SO09): spec.md,
-  # orchestrator.md, qa.md and projectplanner.md must be byte-identical across
-  # the two orchestrated trees. The negative case appends a byte to a scratch
-  # copy and proves the check flips red, then restores it and proves green.
+  # Byte-parallelism of the untouched opencode pairs: spec.md and
+  # projectplanner.md must be byte-identical across the two orchestrated trees.
+  # AG11 releases the lockstep for qa.md (and, through the orchestrator QA-path
+  # rewording, orchestrator.md) on the V2 track only, so those two pairs are no
+  # longer asserted identical; their V2 content is asserted by the AG05/AG06/AG09
+  # exercises and by the AG10 test instead. The negative case appends a byte to a
+  # scratch copy and proves the check flips red, then restores it and proves green.
   local pair bad_pairs=0
-  for pair in spec.md orchestrator.md qa.md projectplanner.md; do
+  for pair in spec.md projectplanner.md; do
     cmp -s "$REPO/opencode_v2/$pair" "$REPO/opencode_agentic/$pair" || bad_pairs=1
   done
-  record_result "t5: touched opencode pairs are byte-identical (spec, orchestrator, qa, projectplanner)" \
+  record_result "t5: untouched opencode pairs are byte-identical (spec, projectplanner)" \
     "$(test "$bad_pairs" -eq 0; echo $?)"
   local pdneg pdred=0 pdgreen=0
   pdneg="$(mktemp -d)"
-  cp "$REPO/opencode_v2/qa.md" "$pdneg/qa.md"
-  printf '\n' >> "$pdneg/qa.md"
-  cmp -s "$pdneg/qa.md" "$REPO/opencode_agentic/qa.md" || pdred=1
-  cp "$REPO/opencode_v2/qa.md" "$pdneg/qa.md"
-  cmp -s "$pdneg/qa.md" "$REPO/opencode_agentic/qa.md" && pdgreen=1
+  cp "$REPO/opencode_v2/spec.md" "$pdneg/spec.md"
+  printf '\n' >> "$pdneg/spec.md"
+  cmp -s "$pdneg/spec.md" "$REPO/opencode_agentic/spec.md" || pdred=1
+  cp "$REPO/opencode_v2/spec.md" "$pdneg/spec.md"
+  cmp -s "$pdneg/spec.md" "$REPO/opencode_agentic/spec.md" && pdgreen=1
   rm -rf "$pdneg"
-  record_result "t5: appending a byte to a touched pair copy flips byte-parallelism red, restoring flips green" \
+  record_result "t5: appending a byte to an untouched pair copy flips byte-parallelism red, restoring flips green" \
     "$(test "$pdred" -eq 1 && test "$pdgreen" -eq 1; echo $?)"
   # Mandatory negative case (AG05): restoring the user-run step 12 into a
   # scratch orchestrated orchestrator must flip the AG05 exercise red, then

@@ -1,32 +1,38 @@
 #!/usr/bin/env bash
-# AG10 — the verifier command named in the QA bridge body.
+# AG10 — the verifier command named in the QA bridge body (re-scoped by AG11).
 #
 # Purpose
-#   Mechanical proof of assertions A1–A4 for AG10: the literal verifier command
-#   `qa-verifier` is named in the model-visible body of the `## Verifier command`
-#   section of both shipped bridge prompts (opencode_agentic/qa.md and
-#   opencode_v2/qa.md), the two files stay byte-identical, the frontmatter grant
-#   is unchanged, both trees keep their first-track-shaped permission syntax,
-#   and every one of those checks is shown to bite via scratch-copy negatives
-#   N1–N4 (QA cases 1–4).
+#   AG10 asserted one thing about both shipped bridge prompts: the literal
+#   verifier command `qa-verifier` is named in the model-visible body of the
+#   `## Verifier command` section, the two files stay byte-identical, the
+#   frontmatter grant is unchanged, and both trees keep their first-track-shaped
+#   permission syntax. AG11 amends that on the V2 track only, by user decision:
+#   the V2 bridge names the `qa_verifier` and `qa_restore` tools instead of two
+#   shell commands, converts all-or-nothing to native V2 `permissions`, and
+#   drops the shell grants. This file is therefore split, not deleted:
+#
+#   V1 (opencode_agentic/qa.md) keeps every AG10 proof —
+#     P1  the literal `qa-verifier` is named in the verifier-command section,
+#     P2  the file is byte-identical to its repository baseline at HEAD (and its
+#         frontmatter block, cleanup section and heading list are the same as
+#         that baseline), still 91 lines,
+#     P3  the frontmatter grant block is unchanged (L12/14/21/22/23 scalars),
+#     P4  the first-track tokens are kept and no V2-native token appears.
+#
+#   V2 (opencode_v2/qa.md) asserts the converted content —
+#     V2A native `permissions:` with no `permission:` map and no `temperature`,
+#     V2B shell is deny-all with neither helper granted, both tool allows last,
+#     V2C  the body names `qa_verifier` and `qa_restore` and presents no helper
+#         as a shell command; the cleanup section names the tool and its four
+#         operations.
+#
+#   The V1↔V2 byte comparison and the 91-line assertion for V2 are dropped:
+#   AG11 releases the lockstep for the V2 tree only. Every surviving check is
+#   shown to bite through scratch-copy negatives (N1–N4). The live repository is
+#   never mutated.
 #
 # Usage
 #   bash tests/test_ag10_verifier_command_named_in_bridge_body.sh
-#
-#   The script is standalone: it is wired into no other harness. It reads the
-#   real shipped files, and for A2/A3 it compares each against `git show
-#   HEAD:<path>`. The A2 reconstruction now also inverts the six SO09 §3.3 body
-#   deltas before the HEAD comparison; it reverses the AG10 name change only
-#   when HEAD predates AG10, so on this branch (HEAD already carries AG10) the
-#   named command stays in the baseline. Run it BEFORE the landing commit, while
-#   HEAD still holds the pre-SO09 text. After landing, the baseline comparison is
-#   expected to be obsolete (HEAD will already carry the change), which is why
-#   this proof is a drafting/landing gate rather than a permanent regression.
-#
-#   N3 invokes the two existing regression gates as negative proof
-#   (tests/test_cq05_frozen_fixture_qa.sh and
-#   tests/test_ag03_opencode_permissions.cjs) over scratch copies only; the live
-#   repository is never mutated. Every scratch tree is removed at the end.
 #
 # Exit: 0 if every check passes, 1 otherwise.
 
@@ -38,7 +44,6 @@ REPO="$(dirname "$SCRIPT_DIR")"
 FILE_AG="opencode_agentic/qa.md"
 FILE_V2="opencode_v2/qa.md"
 
-OLD_SENTENCE='Invoke the verifier CLI.'
 NEW_SENTENCE='Invoke the verifier command `qa-verifier` (the verifier CLI).'
 TOKEN='`qa-verifier`'
 
@@ -60,13 +65,14 @@ body_of() {
     fm==2 {print}' "$1"
 }
 
-# The `## Verifier command` section: from that heading up to (not including)
-# the next `^## ` heading.
+# A `## <heading>` section: from that heading up to (not including) the next
+# `^## ` heading.
 section_of() {
-  awk 'BEGIN{inS=0}
-    /^## Verifier command$/ {inS=1; next}
+  local file="$1" heading="$2"
+  awk -v h="## $heading" 'BEGIN{inS=0}
+    $0==h {inS=1; next}
     inS && /^## / {inS=0}
-    inS {print}' "$1"
+    inS {print}' "$file"
 }
 
 # The body with the `## Verifier command` section removed.
@@ -88,7 +94,7 @@ frontmatter_of() {
        fm==1 {print; if ($0=="---") {exit}}' "$1"
 }
 
-# The post-call cleanup section (the pinned L48-onward region) to EOF.
+# The post-call cleanup section to EOF.
 cleanup_of() {
   awk '/^## Post-call project-state cleanup$/ {p=1} p {print}' "$1"
 }
@@ -98,214 +104,293 @@ headings_of() {
   grep '^## ' "$1" || true
 }
 
+# The ordered native-permission list as "action effect" lines.
+perm_pairs() {
+  awk '
+    /^permissions:[[:space:]]*$/ {p=1; next}
+    p && /^  - action:/ {a=$3; gsub(/"/, "", a)}
+    p && /^    effect:/ {e=$2; gsub(/"/, "", e); print a" "e}
+    p && /^---/ {exit}
+  ' "$1"
+}
+
 # HEAD blob of a repo-relative path.
 head_blob() {
   git -C "$REPO" show "HEAD:$1"
 }
 
-# Reconstruct the baseline from a (possibly edited) file by reversing the six
-# SO09 §3.3 body replacements. The expressions with backticks and apostrophes
-# use a double-quoted form so both stay literal. The AG10 name change is
-# reversed separately in run_p2, and only when HEAD still predates AG10 — the
-# AG10 landing is already in HEAD on this branch, so recon must otherwise keep
-# the named command to match it.
-reconstruct_baseline() {
-  sed \
-    -e "s|You hold the bounded, numbered list the orchestrator handed you — the checks this quality-assurance exercise is to establish —|You hold the spec's intent and basic hypotheses — what the quality-assurance exercise is trying to establish —|" \
-    -e "s|Use exactly the bounded, numbered list the orchestrator handed you — the newly added behaviour the automatic tests did not check — phrased as instructions you would give a person. Derive nothing from the landing spec's sections; no checklist is rebuilt from a specification.|Build the list from the landing spec's \`## Observable surface\` and \`## QA\` sections — the concrete testing surface, real data, inputs, fixtures and expected behaviour — phrased as instructions you would give a person.|" \
-    -e "s|It carries the bounded, numbered list you handed over (or a reference to it),|It carries the landing spec's identity, the checklist you handed over (or a reference to it),|" \
-    -e 's|hand back the bounded, numbered list the orchestrator handed you|hand back the checklist you built|' \
-    -e "s|rebuild the request again from the bounded, numbered list the orchestrator handed for this delegation|build the request again from this landing spec's observable surface and QA section|" \
-    -e 's|you recognise it using the bounded list you hold|you recognise it using the spec intent you hold|' \
-    "$1"
-}
-
-# Reverse the AG10 name change (used only when HEAD predates AG10).
-reconstruct_pre_ag10_name() {
-  sed 's|Invoke the verifier command `qa-verifier` (the verifier CLI)\.|Invoke the verifier CLI.|' "$1"
-}
-
 # ---------------------------------------------------------------------------
-# Positive checks. Each returns 0 when every assertion holds and prints the
-# failing assertion(s) otherwise.
+# V1 checks (AG10's own assertions, unchanged in substance).
 # ---------------------------------------------------------------------------
 
 run_p1() {
-  local root="$1" rc=0
-  local f_ag="$root/$FILE_AG" f_v2="$root/$FILE_V2" f
-  for f in "$f_ag" "$f_v2"; do
-    if ! section_of "$f" | grep -qF -- "$TOKEN"; then
-      printf '  failed assertion: literal %s absent from the verifier-command section of %s\n' "$TOKEN" "$f"
-      rc=1
-    fi
-    if ! section_of "$f" | grep -qF -- "$NEW_SENTENCE"; then
-      printf '  failed assertion: pinned sentence absent from the verifier-command section of %s\n' "$f"
-      rc=1
-    fi
-    if body_outside_section "$f" | grep -qF -- 'qa-verifier'; then
-      printf '  failed assertion: literal qa-verifier leaks outside the verifier-command section of %s\n' "$f"
-      rc=1
-    fi
-  done
-  if ! grep -qF -- "$NEW_SENTENCE" "$f_ag" || ! grep -qF -- "$NEW_SENTENCE" "$f_v2"; then
-    printf '  failed assertion: the pinned sentence is not present in both trees\n'
+  local root="$1"
+  local rc=0
+  local f="$root/$FILE_AG"
+  local section
+  section="$(section_of "$f" "Verifier command")"
+  if ! grep -qF -- "$TOKEN" <<<"$section"; then
+    printf '  failed assertion: literal %s absent from the verifier-command section of %s\n' "$TOKEN" "$f"
+    rc=1
+  fi
+  if ! grep -qF -- "$NEW_SENTENCE" <<<"$section"; then
+    printf '  failed assertion: pinned sentence absent from the verifier-command section of %s\n' "$f"
+    rc=1
+  fi
+  if body_outside_section "$f" | grep -qF -- 'qa-verifier'; then
+    printf '  failed assertion: literal qa-verifier leaks outside the verifier-command section of %s\n' "$f"
     rc=1
   fi
   return $rc
 }
 
 run_p2() {
-  local root="$1" rc=0
-  local f_ag="$root/$FILE_AG" f_v2="$root/$FILE_V2"
-  local pair rel f tmpd n
+  # The V1 prompt is byte-identical to its repository baseline at HEAD, and the
+  # regions AG10 pinned are unchanged inside that baseline. (The former
+  # reconstruction — reversing the SO09 body deltas before the HEAD comparison —
+  # was a pre-landing device; on a HEAD that already carries SO09 and AG10 the
+  # direct comparison below is both truthful and stricter, which is why the
+  # harness is re-scoped rather than deleted.)
+  local root="$1"
+  local rc=0
+  local f="$root/$FILE_AG"
+  local tmpd n
+  tmpd="$(mktemp -d)"
+  head_blob "$FILE_AG" > "$tmpd/head"
 
-  if ! cmp -s "$f_ag" "$f_v2"; then
-    printf '  failed assertion: the two prompt files are not byte-identical\n'
+  if ! cmp -s "$f" "$tmpd/head"; then
+    printf '  failed assertion: %s is not byte-identical to its HEAD baseline\n' "$FILE_AG"
     rc=1
   fi
 
-  for pair in "$FILE_AG|$f_ag" "$FILE_V2|$f_v2"; do
-    rel="${pair%%|*}"
-    f="${pair#*|}"
-    tmpd="$(mktemp -d)"
+  frontmatter_of "$f" > "$tmpd/fm_e"
+  frontmatter_of "$tmpd/head" > "$tmpd/fm_h"
+  if ! cmp -s "$tmpd/fm_e" "$tmpd/fm_h"; then
+    printf '  failed assertion: frontmatter block not byte-identical to HEAD for %s\n' "$FILE_AG"
+    rc=1
+  fi
 
-    reconstruct_baseline "$f" > "$tmpd/recon"
-    head_blob "$rel" > "$tmpd/head"
-    # If HEAD still predates AG10, reverse the name change too so the baseline
-    # matches. On a post-AG10 HEAD the name is already part of the baseline.
-    if grep -qF -- 'Invoke the verifier CLI.' "$tmpd/head"; then
-      reconstruct_pre_ag10_name "$tmpd/recon" > "$tmpd/recon.ag10"
-      mv "$tmpd/recon.ag10" "$tmpd/recon"
-    fi
-    if ! cmp -s "$tmpd/recon" "$tmpd/head"; then
-      printf '  failed assertion: baseline reconstruction differs from HEAD for %s\n' "$rel"
-      rc=1
-    fi
+  cleanup_of "$f" > "$tmpd/cl_e"
+  cleanup_of "$tmpd/head" > "$tmpd/cl_h"
+  if ! cmp -s "$tmpd/cl_e" "$tmpd/cl_h"; then
+    printf '  failed assertion: cleanup section not byte-identical to HEAD for %s\n' "$FILE_AG"
+    rc=1
+  fi
 
-    frontmatter_of "$f" > "$tmpd/fm_e"
-    frontmatter_of "$tmpd/head" > "$tmpd/fm_h"
-    if ! cmp -s "$tmpd/fm_e" "$tmpd/fm_h"; then
-      printf '  failed assertion: frontmatter block not byte-identical to HEAD for %s\n' "$rel"
-      rc=1
-    fi
+  headings_of "$f" > "$tmpd/hd_e"
+  headings_of "$tmpd/head" > "$tmpd/hd_h"
+  if ! cmp -s "$tmpd/hd_e" "$tmpd/hd_h"; then
+    printf '  failed assertion: section headings not byte-identical to HEAD for %s\n' "$FILE_AG"
+    rc=1
+  fi
 
-    cleanup_of "$tmpd/recon" > "$tmpd/cl_e"
-    cleanup_of "$tmpd/head" > "$tmpd/cl_h"
-    if ! cmp -s "$tmpd/cl_e" "$tmpd/cl_h"; then
-      printf '  failed assertion: cleanup section not byte-identical to HEAD for %s\n' "$rel"
-      rc=1
-    fi
+  n="$(wc -l < "$f")"
+  if [[ "$n" -ne 91 ]]; then
+    printf '  failed assertion: %s is not 91 lines (got %s)\n' "$FILE_AG" "$n"
+    rc=1
+  fi
 
-    headings_of "$f" > "$tmpd/hd_e"
-    headings_of "$tmpd/head" > "$tmpd/hd_h"
-    if ! cmp -s "$tmpd/hd_e" "$tmpd/hd_h"; then
-      printf '  failed assertion: section headings not byte-identical to HEAD for %s\n' "$rel"
-      rc=1
-    fi
-
-    n="$(wc -l < "$f")"
-    if [[ "$n" -ne 91 ]]; then
-      printf '  failed assertion: %s is not 91 lines (got %s)\n' "$rel" "$n"
-      rc=1
-    fi
-
-    rm -rf "$tmpd"
-  done
+  rm -rf "$tmpd"
   return $rc
 }
 
 run_p3() {
-  local root="$1" rc=0
-  local pair rel f tmpd
+  local root="$1"
+  local rc=0
+  local f="$root/$FILE_AG"
+  local tmpd
+  tmpd="$(mktemp -d)"
+  head_blob "$FILE_AG" > "$tmpd/head"
+  frontmatter_of "$f" > "$tmpd/fm_e"
+  frontmatter_of "$tmpd/head" > "$tmpd/fm_h"
+  if ! cmp -s "$tmpd/fm_e" "$tmpd/fm_h"; then
+    printf '  failed assertion: frontmatter/grant block changed vs HEAD for %s\n' "$FILE_AG"
+    rc=1
+  fi
+  rm -rf "$tmpd"
 
-  for pair in "$FILE_AG|$root/$FILE_AG" "$FILE_V2|$root/$FILE_V2"; do
-    rel="${pair%%|*}"
-    f="${pair#*|}"
-
-    tmpd="$(mktemp -d)"
-    head_blob "$rel" > "$tmpd/head"
-    frontmatter_of "$f" > "$tmpd/fm_e"
-    frontmatter_of "$tmpd/head" > "$tmpd/fm_h"
-    if ! cmp -s "$tmpd/fm_e" "$tmpd/fm_h"; then
-      printf '  failed assertion: frontmatter/grant block changed vs HEAD for %s\n' "$rel"
-      rc=1
-    fi
-    rm -rf "$tmpd"
-
-    if [[ "$(sed -n '22p' "$f")" != '    "qa-verifier *": "allow"' ]]; then
-      printf '  failed assertion: L22 is not the qa-verifier grant for %s\n' "$rel"
-      rc=1
-    fi
-    if [[ "$(sed -n '23p' "$f")" != '    "qa-restore *": "allow"' ]]; then
-      printf '  failed assertion: L23 is not the qa-restore grant for %s\n' "$rel"
-      rc=1
-    fi
-    if [[ "$(sed -n '21p' "$f")" != '    "*": "deny"' ]]; then
-      printf '  failed assertion: L21 is not the bash deny-all for %s\n' "$rel"
-      rc=1
-    fi
-    if [[ "$(sed -n '12p' "$f")" != '    "*": "deny"' ]] || [[ "$(sed -n '14p' "$f")" != '    "*": "deny"' ]]; then
-      printf '  failed assertion: write/edit deny-all changed for %s\n' "$rel"
-      rc=1
-    fi
-    if ! grep -qxF -- '  task: "deny"' "$f"; then
-      printf '  failed assertion: task scalar deny changed for %s\n' "$rel"
-      rc=1
-    fi
-    if ! grep -qxF -- '  webfetch: "deny"' "$f" || ! grep -qxF -- '  websearch: "deny"' "$f"; then
-      printf '  failed assertion: webfetch/websearch scalar deny changed for %s\n' "$rel"
-      rc=1
-    fi
-  done
+  if [[ "$(sed -n '22p' "$f")" != '    "qa-verifier *": "allow"' ]]; then
+    printf '  failed assertion: L22 is not the qa-verifier grant for %s\n' "$FILE_AG"
+    rc=1
+  fi
+  if [[ "$(sed -n '23p' "$f")" != '    "qa-restore *": "allow"' ]]; then
+    printf '  failed assertion: L23 is not the qa-restore grant for %s\n' "$FILE_AG"
+    rc=1
+  fi
+  if [[ "$(sed -n '21p' "$f")" != '    "*": "deny"' ]]; then
+    printf '  failed assertion: L21 is not the bash deny-all for %s\n' "$FILE_AG"
+    rc=1
+  fi
+  if [[ "$(sed -n '12p' "$f")" != '    "*": "deny"' ]] || [[ "$(sed -n '14p' "$f")" != '    "*": "deny"' ]]; then
+    printf '  failed assertion: write/edit deny-all changed for %s\n' "$FILE_AG"
+    rc=1
+  fi
+  if ! grep -qxF -- '  task: "deny"' "$f"; then
+    printf '  failed assertion: task scalar deny changed for %s\n' "$FILE_AG"
+    rc=1
+  fi
+  if ! grep -qxF -- '  webfetch: "deny"' "$f" || ! grep -qxF -- '  websearch: "deny"' "$f"; then
+    printf '  failed assertion: webfetch/websearch scalar deny changed for %s\n' "$FILE_AG"
+    rc=1
+  fi
   return $rc
 }
 
 run_p4() {
+  local root="$1"
+  local rc=0
+  local f="$root/$FILE_AG"
+  local tok
+  for tok in 'permission:' '  bash:' '  task:'; do
+    if ! grep -qF -- "$tok" "$f"; then
+      printf '  failed assertion: first-track token "%s" missing from %s\n' "$tok" "$f"
+      rc=1
+    fi
+  done
+  for tok in 'permissions:' '  shell:' '  subagent:'; do
+    if grep -qF -- "$tok" "$f"; then
+      printf '  failed assertion: V2-native token "%s" present in %s\n' "$tok" "$f"
+      rc=1
+    fi
+  done
+  return $rc
+}
+
+run_v1() {
   local root="$1" rc=0
-  local f tok
-  for f in "$root/$FILE_AG" "$root/$FILE_V2"; do
-    for tok in 'permission:' '  bash:' '  task:'; do
-      if ! grep -qF -- "$tok" "$f"; then
-        printf '  failed assertion: first-track token "%s" missing from %s\n' "$tok" "$f"
-        rc=1
-      fi
-    done
-    for tok in 'permissions:' '  shell:' '  subagent:'; do
-      if grep -qF -- "$tok" "$f"; then
-        printf '  failed assertion: V2-native token "%s" present in %s\n' "$tok" "$f"
-        rc=1
-      fi
-    done
+  run_p1 "$root" || rc=1
+  run_p2 "$root" || rc=1
+  run_p3 "$root" || rc=1
+  run_p4 "$root" || rc=1
+  return $rc
+}
+
+# ---------------------------------------------------------------------------
+# V2 checks (AG11's converted content).
+# ---------------------------------------------------------------------------
+
+run_v2() {
+  local root="$1"
+  local rc=0
+  local f="$root/$FILE_V2"
+  local pairs count last1 last2 op
+  if [[ ! -f "$f" ]]; then
+    printf '  failed assertion: the V2 qa prompt is missing: %s\n' "$f"
+    return 1
+  fi
+
+  # V2A — a native permission list, with no first-track field left behind.
+  if ! grep -qx 'permissions:' "$f"; then
+    printf '  failed assertion: native "permissions:" list absent from %s\n' "$f"
+    rc=1
+  fi
+  if grep -qE '^[[:space:]]*permission:' "$f"; then
+    printf '  failed assertion: first-track "permission:" map present in %s\n' "$f"
+    rc=1
+  fi
+  if grep -qF 'temperature' "$f"; then
+    printf '  failed assertion: inert first-track sampling field present in %s\n' "$f"
+    rc=1
+  fi
+  if grep -qE '^[[:space:]]*bash:' "$f"; then
+    printf '  failed assertion: first-track bash block present in %s\n' "$f"
+    rc=1
+  fi
+
+  # V2B — the effective permission set, and the two tool allows last.
+  pairs="$(perm_pairs "$f")"
+  count="$(printf '%s\n' "$pairs" | wc -l)"
+  if [[ "$count" -ne 12 ]]; then
+    printf '  failed assertion: the permission list does not carry 12 rules (got %s) in %s\n' "$count" "$f"
+    rc=1
+  fi
+  for want in '* deny' 'read allow' 'glob allow' 'grep allow' 'write deny' 'edit deny' \
+    'subagent deny' 'webfetch deny' 'websearch deny' 'shell deny' 'qa_verifier allow' 'qa_restore allow'; do
+    if ! grep -qxF -- "$want" <<<"$pairs"; then
+      printf '  failed assertion: permission rule "%s" missing from %s\n' "$want" "$f"
+      rc=1
+    fi
+  done
+  last1="$(printf '%s\n' "$pairs" | sed -n '11p')"
+  last2="$(printf '%s\n' "$pairs" | sed -n '12p')"
+  if [[ "$last1" != 'qa_verifier allow' ]] || [[ "$last2" != 'qa_restore allow' ]]; then
+    printf '  failed assertion: the two tool allows are not last (nothing may shadow them) in %s\n' "$f"
+    rc=1
+  fi
+
+  # V2C — no helper is presented as a shell command; the body names both tools.
+  if grep -qF 'qa-verifier' "$f"; then
+    printf '  failed assertion: the verifier shell command is still named in %s\n' "$f"
+    rc=1
+  fi
+  if grep -qF 'qa-restore' "$f"; then
+    printf '  failed assertion: the cleanup shell command is still named in %s\n' "$f"
+    rc=1
+  fi
+  if ! grep -qxF '## Verifier tool' "$f"; then
+    printf '  failed assertion: the verifier section is not the tool section in %s\n' "$f"
+    rc=1
+  fi
+  if ! body_of "$f" | grep -qF '`qa_verifier`'; then
+    printf '  failed assertion: the body does not name the qa_verifier tool in %s\n' "$f"
+    rc=1
+  fi
+  if ! body_of "$f" | grep -qF 'Invoke the `qa_verifier` tool with the request;'; then
+    printf '  failed assertion: the pinned tool-invocation sentence is absent from %s\n' "$f"
+    rc=1
+  fi
+  if ! body_of "$f" | grep -qF '`qa_restore`'; then
+    printf '  failed assertion: the body does not name the qa_restore tool in %s\n' "$f"
+    rc=1
+  fi
+  if ! cleanup_of "$f" | grep -qF '`qa_restore`'; then
+    printf '  failed assertion: the cleanup section does not name the qa_restore tool in %s\n' "$f"
+    rc=1
+  fi
+  for op in snapshot compare restore cleanup; do
+    if ! cleanup_of "$f" | grep -qF "\`$op\`"; then
+      printf '  failed assertion: the cleanup section does not name the %s operation in %s\n' "$op" "$f"
+      rc=1
+    fi
+  done
+
+  # The role's named outcomes and the minimal request line survive conversion.
+  for want in 'this is a QA session' 'QA verifier unavailable' 'project-state cleanup incomplete'; do
+    if ! grep -qF -- "$want" "$f"; then
+      printf '  failed assertion: the converted body lost "%s" in %s\n' "$want" "$f"
+      rc=1
+    fi
   done
   return $rc
 }
 
 # ---------------------------------------------------------------------------
-# Negative proofs (QA cases 1–4). Each mutates scratch copies only.
+# Negative proofs (scratch copies only).
 # ---------------------------------------------------------------------------
 
-run_n1() {
-  # QA case 1 — the name removed from one body. P1 and P2 must go red; P3
-  # (the grant) must stay green, proving the grant was never the thing checked.
-  local rc=0 S
-  S="$(mktemp -d)"
-  mkdir -p "$S/opencode_agentic" "$S/opencode_v2"
-  cp "$REPO/$FILE_AG" "$S/$FILE_AG"
-  cp "$REPO/$FILE_V2" "$S/$FILE_V2"
-  sed -i 's/Invoke the verifier command `qa-verifier` (the verifier CLI)\./Invoke the verifier CLI./' "$S/$FILE_V2"
+new_scratch() {
+  local s
+  s="$(mktemp -d)"
+  mkdir -p "$s/opencode_agentic" "$s/opencode_v2"
+  cp "$REPO/$FILE_AG" "$s/$FILE_AG"
+  cp "$REPO/$FILE_V2" "$s/$FILE_V2"
+  printf '%s' "$s"
+}
 
-  if run_p1 "$S" > "$S/p1.out" 2>&1; then
-    printf '  failed assertion: N1 P1 stayed green with the name removed from one body\n'; rc=1
+run_n1() {
+  # QA case 1 — the tool name removed from the V2 body. The V2 content check
+  # must go red; the V1 checks must stay green (V1 is a different file now).
+  local rc=0 S
+  S="$(new_scratch)"
+  sed -i 's/Invoke the `qa_verifier` tool with the request;/Invoke the verifier tool with the request;/' "$S/$FILE_V2"
+
+  if run_v2 "$S" > "$S/v2.out" 2>&1; then
+    printf '  failed assertion: N1 V2 stayed green with the tool name removed\n'; rc=1
   else
-    grep -m1 'failed assertion' "$S/p1.out" | sed 's/^/  observed: /'
+    grep -m1 'failed assertion' "$S/v2.out" | sed 's/^/  observed: /'
   fi
-  if run_p2 "$S" > "$S/p2.out" 2>&1; then
-    printf '  failed assertion: N1 P2 stayed green although the files differ\n'; rc=1
-  else
-    grep -m1 'failed assertion' "$S/p2.out" | sed 's/^/  observed: /'
-  fi
-  if ! run_p3 "$S" > "$S/p3.out" 2>&1; then
-    printf '  failed assertion: N1 P3 (grant) went red, but removing the name must not touch the grant\n'; rc=1
+  if ! run_v1 "$S" > "$S/v1.out" 2>&1; then
+    printf '  failed assertion: N1 the V1 checks went red although only V2 was mutated\n'; rc=1
   fi
 
   rm -rf "$S"
@@ -313,33 +398,60 @@ run_n1() {
 }
 
 run_n2() {
-  # QA case 2 — a permission entry added. P3 must go red on the frontmatter
-  # comparison; P1 stays green because only the grant was touched.
+  # QA case 2 — a shell grant re-added to the V2 tree, in both shapes it could
+  # take: the first-track string smuggled into the list, and a shell allow rule
+  # appended after the tool allows (which the last-match rule makes effective).
   local rc=0 S
-  S="$(mktemp -d)"
-  mkdir -p "$S/opencode_agentic" "$S/opencode_v2"
-  cp "$REPO/$FILE_AG" "$S/$FILE_AG"
-  cp "$REPO/$FILE_V2" "$S/$FILE_V2"
-  sed -i '/    "qa-verifier \*": "allow"/a\    "cat *": "allow"' "$S/$FILE_AG"
 
-  if run_p3 "$S" > "$S/p3.out" 2>&1; then
-    printf '  failed assertion: N2 P3 stayed green after a permission entry was added\n'; rc=1
+  S="$(new_scratch)"
+  sed -i '/^  - action: shell$/a\    "qa-verifier *": "allow"' "$S/$FILE_V2"
+  if run_v2 "$S" > "$S/v2a.out" 2>&1; then
+    printf '  failed assertion: N2 V2 stayed green with a qa-verifier shell grant re-added\n'; rc=1
   else
-    grep -m1 'failed assertion' "$S/p3.out" | sed 's/^/  observed: /'
+    grep -m1 'failed assertion' "$S/v2a.out" | sed 's/^/  observed: /'
   fi
-  if ! run_p1 "$S" > "$S/p1.out" 2>&1; then
-    printf '  failed assertion: N2 P1 went red, but only the grant was mutated\n'; rc=1
+  rm -rf "$S"
+
+  S="$(new_scratch)"
+  sed -i '/^  - action: qa_restore$/,$ s/^    effect: allow$/    effect: allow\n  - action: shell\n    resource: "*"\n    effect: allow/' "$S/$FILE_V2"
+  if ! grep -qF '  - action: shell' "$S/$FILE_V2"; then
+    printf '  failed assertion: N2 the scratch shell-allow rule was not inserted\n'; rc=1
+  fi
+  if run_v2 "$S" > "$S/v2b.out" 2>&1; then
+    printf '  failed assertion: N2 V2 stayed green with an appended shell allow rule\n'; rc=1
+  else
+    grep -m1 'failed assertion' "$S/v2b.out" | sed 's/^/  observed: /'
+  fi
+  rm -rf "$S"
+
+  return $rc
+}
+
+run_n3() {
+  # QA case 3 — the converted V2 text copied into the V1 tree. The V1 baseline
+  # check must go red.
+  local rc=0 S
+  S="$(new_scratch)"
+  cp "$S/$FILE_V2" "$S/$FILE_AG"
+
+  if run_p2 "$S" > "$S/p2.out" 2>&1; then
+    printf '  failed assertion: N3 the V1 baseline check stayed green on converted V2 text\n'; rc=1
+  else
+    grep -m1 'failed assertion' "$S/p2.out" | sed 's/^/  observed: /'
+  fi
+  if ! run_v2 "$S" > "$S/v2.out" 2>&1; then
+    printf '  failed assertion: N3 the V2 check went red on an untouched V2 file\n'; rc=1
   fi
 
   rm -rf "$S"
   return $rc
 }
 
-run_n3() {
-  # QA case 3 — a broken prompt root is distinguishable from a green one.
-  # Two legs, both over scratch copies: CQ05 (frozen-fixture) and AG03
-  # (permission suite). Each leg is green over the unmoved tree and red over
-  # the mutated one.
+run_n4() {
+  # QA case 4 — the regression gates stay distinguishable from a green run.
+  # CQ05 leg: a mutated shipped V1 prompt yields exactly one MISMATCH.
+  # AG03 V1 leg: a mutated V1 orchestrator is refused by the narrowing row.
+  # AG03 V2 leg: the converted V2 root passes the suite (the AG11 positive).
   local rc=0 S
   S="$(mktemp -d)"
 
@@ -369,7 +481,7 @@ run_n3() {
     fi
   fi
 
-  # --- AG03 leg -----------------------------------------------------------
+  # --- AG03 V1 leg --------------------------------------------------------
   local prompts="$S/prompts"
   cp -r "$REPO/opencode_agentic" "$prompts"
   node -e 'const fs=require("fs"),p=process.argv[1],lines=fs.readFileSync(p,"utf8").split("\n");let last=-1,inB=false;for(let i=0;i<lines.length;i++){if(/^ {2}bash:\s*$/.test(lines[i])){inB=true;continue;}if(inB&&/^ {4}/.test(lines[i]))last=i;else if(inB)break;}if(last===-1)throw new Error("no bash block");lines.splice(last+1,0,"    \"pytest *\": \"allow\"");fs.writeFileSync(p,lines.join("\n"));' "$prompts/orchestrator.md"
@@ -384,32 +496,11 @@ run_n3() {
     printf '  failed assertion: AG03 built-in --negative-proofs did not pass\n'; rc=1
   fi
 
-  rm -rf "$S"
-  return $rc
-}
-
-run_n4() {
-  # QA case 4 — a half conversion in the V2 tree only. Byte-parallelism and the
-  # V2-native-token check must go red, while the first tree stays clean.
-  local rc=0 S
-  S="$(mktemp -d)"
-  mkdir -p "$S/opencode_agentic" "$S/opencode_v2"
-  cp "$REPO/$FILE_AG" "$S/$FILE_AG"
-  cp "$REPO/$FILE_V2" "$S/$FILE_V2"
-  sed -i -e 's/^permission:/permissions:/' -e 's/^  bash:/  shell:/' -e 's/^  task:/  subagent:/' "$S/$FILE_V2"
-
-  if run_p2 "$S" > "$S/p2.out" 2>&1; then
-    printf '  failed assertion: N4 P2 stayed green after a half conversion\n'; rc=1
-  else
-    grep -m1 'failed assertion' "$S/p2.out" | sed 's/^/  observed: /'
-  fi
-  if run_p4 "$S" > "$S/p4.out" 2>&1; then
-    printf '  failed assertion: N4 P4 stayed green after a half conversion\n'; rc=1
-  else
-    grep -m1 'failed assertion' "$S/p4.out" | sed 's/^/  observed: /'
-  fi
-  if grep -qE '^(permissions:|  shell:|  subagent:)' "$S/$FILE_AG"; then
-    printf '  failed assertion: N4 the first tree was not left clean by the half conversion\n'; rc=1
+  # --- AG03 V2 leg (the AG11 positive: the converted root passes) ----------
+  if ! AG03_PROMPT_ROOT="$REPO/opencode_v2" node "$REPO/tests/test_ag03_opencode_permissions.cjs" > "$S/ag03-v2.out" 2>&1; then
+    printf '  failed assertion: the AG03 suite does not pass at the converted V2 prompt root\n'
+    grep -m3 '^FAIL' "$S/ag03-v2.out" | sed 's/^/  observed: /'
+    rc=1
   fi
 
   rm -rf "$S"
@@ -421,25 +512,26 @@ run_n4() {
 # ---------------------------------------------------------------------------
 
 main() {
-  echo "AG10 — verifier command named in the QA bridge body"
+  echo "AG10 — verifier command named in the QA bridge body (re-scoped by AG11)"
   echo "repo: $REPO"
   echo "HEAD: $(git -C "$REPO" rev-parse --short HEAD)"
   echo
 
-  if run_p1 "$REPO"; then pass "P1 / A1 — literal name in the verifier-command section of the body"; else fail "P1 / A1 — literal name in the verifier-command section of the body"; fi
-  if run_p2 "$REPO"; then pass "P2 / A2 — byte-parallel and baseline-confined"; else fail "P2 / A2 — byte-parallel and baseline-confined"; fi
-  if run_p3 "$REPO"; then pass "P3 / A3 — grant block unchanged"; else fail "P3 / A3 — grant block unchanged"; fi
-  if run_p4 "$REPO"; then pass "P4 / A4-part — conversion boundary"; else fail "P4 / A4-part — conversion boundary"; fi
+  if run_p1 "$REPO"; then pass "P1 / A1 — literal name in the V1 verifier-command section"; else fail "P1 / A1 — literal name in the V1 verifier-command section"; fi
+  if run_p2 "$REPO"; then pass "P2 / A2 — V1 byte-identical to its HEAD baseline"; else fail "P2 / A2 — V1 byte-identical to its HEAD baseline"; fi
+  if run_p3 "$REPO"; then pass "P3 / A3 — V1 grant block unchanged"; else fail "P3 / A3 — V1 grant block unchanged"; fi
+  if run_p4 "$REPO"; then pass "P4 / A4-part — V1 keeps the first-track idiom"; else fail "P4 / A4-part — V1 keeps the first-track idiom"; fi
+  if run_v2 "$REPO"; then pass "V2 / AG11 — converted native permissions naming both tools"; else fail "V2 / AG11 — converted native permissions naming both tools"; fi
 
   echo
   echo "--- git diff --unified=0 (human record) ---"
   git -C "$REPO" --no-pager diff --unified=0 -- "$FILE_AG" "$FILE_V2" || true
   echo
 
-  if run_n1; then pass "N1 / QA case 1 — name removed from one body"; else fail "N1 / QA case 1 — name removed from one body"; fi
-  if run_n2; then pass "N2 / QA case 2 — permission entry added"; else fail "N2 / QA case 2 — permission entry added"; fi
-  if run_n3; then pass "N3 / QA case 3 — broken root distinguishable from green"; else fail "N3 / QA case 3 — broken root distinguishable from green"; fi
-  if run_n4; then pass "N4 / QA case 4 — half conversion"; else fail "N4 / QA case 4 — half conversion"; fi
+  if run_n1; then pass "N1 / QA case 1 — V2 tool name removed"; else fail "N1 / QA case 1 — V2 tool name removed"; fi
+  if run_n2; then pass "N2 / QA case 2 — shell grant re-added to V2"; else fail "N2 / QA case 2 — shell grant re-added to V2"; fi
+  if run_n3; then pass "N3 / QA case 3 — converted V2 text in the V1 tree"; else fail "N3 / QA case 3 — converted V2 text in the V1 tree"; fi
+  if run_n4; then pass "N4 / QA case 4 — CQ05 and AG03 legs, V1 red and V2 green distinguishable"; else fail "N4 / QA case 4 — CQ05 and AG03 legs, V1 red and V2 green distinguishable"; fi
 
   echo
   echo "summary: $PASS_N passed, $FAIL_N failed"

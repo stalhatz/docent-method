@@ -167,6 +167,21 @@ for q in "$QA_AG"; do
   done
 done
 [[ -r "$QA_V2" ]] || fail "the V2 seed does not carry a readable qa.md: $QA_V2"
+# AG11: the V2 seed's qa prompt carries the converted native-permission content —
+# shell is deny-all, both tools are allowed, and neither helper is a shell
+# command. Silent on success: a new echo line would force a golden edit.
+grep -qx 'permissions:' "$QA_V2" || fail "the V2 qa prompt lacks native V2 permissions: $QA_V2"
+grep -qE '^[[:space:]]*permission:' "$QA_V2" && fail "the V2 qa prompt still carries the first-track permission map: $QA_V2"
+grep -qF 'temperature' "$QA_V2" && fail "the V2 qa prompt still carries the inert sampling field: $QA_V2"
+grep -qF 'qa-verifier *' "$QA_V2" && fail "the V2 qa prompt still grants the verifier shell command: $QA_V2"
+grep -qF 'qa-restore *' "$QA_V2" && fail "the V2 qa prompt still grants the cleanup shell command: $QA_V2"
+grep -qx '  - action: qa_verifier' "$QA_V2" || fail "the V2 qa prompt lacks the qa_verifier tool allow: $QA_V2"
+grep -qx '  - action: qa_restore' "$QA_V2" || fail "the V2 qa prompt lacks the qa_restore tool allow: $QA_V2"
+CLEANUP_V2="$(awk '/^## Post-call project-state cleanup$/ {p=1} p {print}' "$QA_V2")"
+grep -qF '`qa_restore`' <<<"$CLEANUP_V2" || fail "the V2 cleanup section does not name the qa_restore tool: $QA_V2"
+for op in snapshot compare restore cleanup; do
+  grep -qF "\`$op\`" <<<"$CLEANUP_V2" || fail "the V2 cleanup section does not name the $op operation: $QA_V2"
+done
 
 # The orchestrator carries the QA directive and the new hypothesis-check
 # directive exactly once each, outside every cross-variant byte-compared region.

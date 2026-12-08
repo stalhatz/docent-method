@@ -7,9 +7,10 @@ set -euo pipefail
 # Three deployable tracks (CQ07): the default deploys the orchestrated opencode
 # agents (opencode_agentic) + opencode.jsonc; v2 deploys the transitory
 # OpenCode V2 trial tree (opencode_v2) + its own opencode_v2.jsonc, installed
-# under the conventional OpenCode configuration name (opencode.jsonc); pi
-# deploys the pi package and no OpenCode configuration. Skills always deploy to
-# .agents/skills. V1 remains the default and v2 is opt-in.
+# under the conventional OpenCode configuration name (opencode.jsonc), and the
+# QA tools plugin (opencode_v2_plugin) beside it; pi deploys the pi package and
+# no OpenCode configuration. Skills always deploy to .agents/skills. V1 remains
+# the default and v2 is opt-in.
 #
 # - Runs under set -euo pipefail.
 # - Validates CLI args before any work.
@@ -43,8 +44,9 @@ Usage: deployAgentSystem.sh [--dry-run] [--project <dir>] [v2|pi]
   Tracks (positional, optional):
     (default)   deploy V1, the orchestrated opencode agents (opencode_agentic)
                 and the shared OpenCode configuration (opencode.jsonc)
-    v2          deploy the transitory OpenCode V2 trial tree (opencode_v2)
-                and its own OpenCode configuration (opencode_v2.jsonc)
+    v2          deploy the transitory OpenCode V2 trial tree (opencode_v2), its
+                own OpenCode configuration (opencode_v2.jsonc), and the QA tools
+                plugin (opencode_v2_plugin)
     pi          deploy the pi package and shared skills (no OpenCode configuration)
 
   Both opencode tracks install their configuration under the conventional
@@ -163,6 +165,7 @@ case "$VARIANT" in
     ;;
   v2)
     add_target ./opencode_v2 "$OPENCODE_AGENTS_DIR" dir
+    add_target ./opencode_v2_plugin "$OPENCODE_CFG_DIR/plugins/qa-tools" dir
     ;;
   *)
     add_target ./opencode_agentic "$OPENCODE_AGENTS_DIR" dir
