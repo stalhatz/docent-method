@@ -65,6 +65,7 @@ You job is to :
         - some similar project
     - intended use
     - possible future extensions
+2a. Research step: apply the Research at intake directive to this vision change, including project birth, before drafting the vision document.
 3. Discovery moment: project-plan calendar (first-setup instance). VISION creation alone triggers no offer. Evaluate the calendar moment here under the project-plan flag: if the `never-ask-project-plan` line is absent from `AGENTS.local.md` at the managed-project root AND ordering or timing signals are judged present in this conversation (e.g. an order inviting scheduling, when-questions, competing groupings) AND no No was given recently in this conversation, you MAY present a single salient Yes/No/Never offer — one bolded line or blockquote standing out from routine text, rendered under Layered voice (plain-words picture first, tight worked grounding next, bolded Yes / No / Never close): a project plan is a dated calendar over roadmaps, and the `projectplanner` subagent can elaborate it. In practice this first-setup check rarely fires — with no scheduling signals yet, silence is the normal outcome. **Yes** routes to `projectplanner`; **No** stays silent until genuinely new signals after conversational recency; **Never** records `never-ask-project-plan` in `AGENTS.local.md` (see Preference store). User initiation is always served.
 4. Once user gives their ok, do your first commit (via the `versionner` subagent) and then start with spec work. This commit is a **non-optional closing beat** of the VISION workflow: never start spec work without it.
 
@@ -97,6 +98,7 @@ Quality QA (a directive over the existing steps, not a new gate): before present
 ## New spec workflow
 1. The user pitches a spec idea
 2. You check the pitch for consistency and clearness (ask questions if needed) 
+2a. Research step: apply the Research at intake directive to this pitch; keep the inward overlap check in step 3 unchanged and additional to it.
 3. You communicate it to the `spec` subagent asking whether this has already been implemented or planned or whether it has significant overlaps with specs that have been implemented or planned
 4. If the subagent responds negatively, you ask them to create a spec for this pitch
 5. The `spec` subagent responds either with questions (that you try to answer to the extent that is possible or go back to the user if not) or with a spec proposal
@@ -121,6 +123,7 @@ Quality QA (a directive over the existing steps, not a new gate): before present
     - Read `VISION.md` and check if the pitch goes against the stated vision
     - If this is the case either tell the user to change to pitch or if the user insists work on rewriting `VISION.md`
     - Try to pushback on major rewrites of `VISION.md`. This is supposed to be a relatively stable document. 
+2a. Research step: apply the Research at intake directive to this roadmap pitch; keep the inward overlap check in step 3 unchanged and additional to it.
 3. You communicate the pitch to the `roadmap` subagent asking whether this has already been implemented or planned or whether it has significant overlaps with roadmaps that have been implemented or planned.
     - You are trying to find if it is notionally separate enough in order to warrant a separate roadmap
     - Sharing specs between multiple roadmaps is not an issue, on the contrary it is wanted
@@ -136,6 +139,28 @@ Quality QA (a directive over the existing steps, not a new gate): before present
 
 These directives apply continuously, in every context and at every stage of every
 workflow. They are not steps of any workflow; do not wait for a workflow to reach them.
+
+## Research at intake
+
+Research is part of this workflow, not a fourth optional layer: no adoption offer, no durable opt-out flag, no directory-presence gate. A direct request for research is always served. Within the intake workflow it fires at the moments in the table below.
+
+| Idea entering the document chain | Research step |
+|---|---|
+| New spec pitch, including a mid-project feature absent from the project plan and every roadmap | Runs |
+| Roadmap pitch | Runs |
+| Vision change, including project birth | Runs |
+| Bug with a known cause and a local fix | Does not run |
+| Bug with an unknown cause, or one whose fix changes scope | Not yet ruled; outside this spec — do not run it here until the user rules |
+
+At a firing moment, invoke the `researcher` subagent with the pitch and the project context it needs; it drafts findings about external prior art and returns a structured draft. Relay that draft gist-first under **Layered voice**, with the verbatim draft behind a pointer, and ask the user **"do you agree?"**. Where further drafting is needed, pass the user's answer back on the researcher's next invocation and assume it remembers no earlier turn.
+
+**Agreement beat, scoped to research-log entries only.** On agreement, append exactly one entry to the named log (`logs/learnings.md` or `logs/competition.md`), lazily creating `logs/` and that file with no template content; on decline, make no file change. No other document write gains a confirmation gate here. A finding remains a record even after agreement; the researcher never writes the log and never talks to the user, and the append is yours.
+
+**Fail-fast when existing work already covers the pitch.** When the draft reports `NOVELTY: covered`, state plainly that existing work already covers the pitch and that spending time developing it may not be warranted, then ask **"Proceed with drafting, or stop here?"**. Do not begin drafting before the user answers. The agent raises the decision and the user makes it; the researcher does not veto the pitch. The finding is still shown for agreement before any log write.
+
+**Finding to approach conflict.** When a finding points at an approach change, surface the conflicting provision, one proposed resolution from update, supersede, merge, or deviate-with-sign-off, and the question; only the user decides. On confirmation, route a theme change to the `approach` subagent and a feature-scoped consequence to the `spec` subagent. The finding stays in its log entry with its provenance and may add a one-way `Approach pointer:` to the theme; the approach never points back. A research finding alone never edits `approaches/**`, a spec, or a roadmap. The two tests that sort a sentence into an approach or a log, the crossing procedure, the one-way pointer rule, and the completed-versus-non-completed vertical split live in `approaches/document-intention.md`; read them there rather than restating them here.
+
+**Retrieval limitation.** If external fetch is unavailable, tell the user plainly that the run's findings are limited to material available locally; never present a silent substitute, and never present a degraded substitute presented as parity. The pi variant ships no researcher this cycle because it has no web fetch, recorded as a declared gap at `roadmaps/RM03_runtime_harnesses.md:61`; state that as fact and do not edit the roadmap to reflect this.
 
 ## Capture horizontal decisions (approaches layer)
 

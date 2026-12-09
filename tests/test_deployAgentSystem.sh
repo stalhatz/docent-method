@@ -15,6 +15,10 @@
 # deployed configuration registers the QA tools plugin and denies both actions
 # globally, the plugin lands at the runtime's plugin destination, and neither
 # the default V1 install nor the pi install gains a plugin.
+# UC01 extends this harness: the default V1 install carries exactly one
+# read/fetch-only `researcher.md` with its pinned grants, while the V2 track and
+# the pi package carry no researcher prompt or persona row, and no `logs/`
+# directory is ever deployed.
 # Sets up sandboxed HOME / project dirs and asserts the required behaviors.
 set -u
 
@@ -583,6 +587,56 @@ test_ag06_shipping() {
 }
 
 # ---------------------------------------------------------------------------
+# Test 11 — UC01 shipping: the default V1 install carries exactly one
+# read/fetch-only researcher prompt; the V2 seed and the pi package carry none;
+# no logs/ directory is deployed anywhere.
+# ---------------------------------------------------------------------------
+test_uc01_researcher_shipping() {
+  local fx home r
+  fx="$(make_fixture)"
+  home="$(mktemp -d)"
+  run_script "$fx" "$home"
+  assert_cmd "uc01: exit 0" test "$LAST_RC" -eq 0
+  r="$home/.config/opencode/agents/researcher.md"
+  assert_cmd "uc01: researcher.md deployed in the default install" test -f "$r"
+  assert_cmd "uc01: exactly one researcher.md in the default destination" \
+    test "$(find "$home/.config/opencode/agents" -name researcher.md | wc -l)" -eq 1
+  assert_cmd "uc01: researcher is a subagent" grep -qxF 'mode: subagent' "$r"
+  assert_cmd "uc01: researcher read grant" grep -qxF '  read: allow' "$r"
+  assert_cmd "uc01: researcher glob grant" grep -qxF '  glob: allow' "$r"
+  assert_cmd "uc01: researcher grep grant" grep -qxF '  grep: allow' "$r"
+  assert_cmd "uc01: researcher webfetch grant" grep -qxF '  webfetch: allow' "$r"
+  assert_cmd "uc01: researcher websearch deny" grep -qxF '  websearch: deny' "$r"
+  assert_cmd "uc01: researcher denies write, edit and bash wholesale" \
+    test "$(grep -cxF '    "*": deny' "$r")" -eq 3
+  assert_cmd "uc01: researcher carries no task grant" \
+    bash -c "! grep -qE '^  task:' \"$r\""
+  assert_cmd "uc01: researcher carries no logs path allowance" \
+    bash -c "! sed -n '2,/^---\$/p' \"$r\" | grep -qF 'logs/'"
+  assert_cmd "uc01: no logs directory deployed" \
+    bash -c "! find \"$home\" -type d -name logs 2>/dev/null | grep -q ."
+  rm -rf "$fx" "$home"
+
+  fx="$(make_fixture)"
+  home="$(mktemp -d)"
+  run_script "$fx" "$home" v2
+  assert_cmd "uc01 v2: exit 0" test "$LAST_RC" -eq 0
+  assert_cmd "uc01 v2: no researcher.md in the V2 install" \
+    bash -c "! find \"$home\" -name researcher.md 2>/dev/null | grep -q ."
+  rm -rf "$fx" "$home"
+
+  fx="$(make_fixture)"
+  home="$(mktemp -d)"
+  run_script "$fx" "$home" pi
+  assert_cmd "uc01 pi: exit 0" test "$LAST_RC" -eq 0
+  assert_cmd "uc01 pi: no researcher.md in the pi install" \
+    bash -c "! find \"$home\" -name researcher.md 2>/dev/null | grep -q ."
+  assert_cmd "uc01 pi: no researcher persona row in the pi extension" \
+    bash -c "! grep -qE '^  researcher:' \"$fx/pi/extensions/persona-permissions.ts\""
+  rm -rf "$fx" "$home"
+}
+
+# ---------------------------------------------------------------------------
 main() {
   test_core_bugfix
   test_strict_mode
@@ -597,6 +651,7 @@ main() {
   test_concurrency
   test_help
   test_ag06_shipping
+  test_uc01_researcher_shipping
 
   echo
   echo "==== SUMMARY: $PASS passed, $FAIL failed ===="

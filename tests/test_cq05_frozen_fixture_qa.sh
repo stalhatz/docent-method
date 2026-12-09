@@ -264,6 +264,21 @@
 #   added; runtime material lives under the fixture's own ns02-work/ scratch,
 #   so the CQ05 contract and shape budgets are unchanged. No TI spec is created;
 #   no existing golden is weakened or deleted.
+# - UC01 bounded extension (plan Step 6): twelfth owner row (UC01) covers the
+#   Mature age with its own executable+golden. The exercise asserts the new
+#   read/fetch-only researcher prompt with its least-privilege grants and pinned
+#   entry format in the V1 tree only, the directory-target deployment of the
+#   prompt, the orchestrator's Research at intake directive (five-row trigger
+#   table read by a six-pitch model, agreement relay asking "do you agree?"
+#   before any log write, fail-fast on a covered finding, four-option conflict
+#   routing with a one-way pointer, a plain retrieval limitation), the scoped
+#   agreement exception, the declared pi gap, and a modelled vocabulary gate.
+#   No new age is added. recreate() also ships VISION.md plus the UC01 and CQ04
+#   spec files, so the role-list and untouched-spec claims are asserted against
+#   real text; nothing is seeded into the repository and the existing goldens
+#   stay byte-identical. This mechanism extension stays inside UC01 and is
+#   flagged for the future testing roadmap (CQ05 section 8 coherence
+#   touchpoint); no TI spec created.
 #
 # Pre-flight inventory (plan Step 0, verified at build time):
 # - Variant trees reproduced identically across: opencode_agentic and pi (the
@@ -315,6 +330,9 @@ ALL_AGES="init developed mature"
 #   asserted in-fixture.
 # V2 is a deployable seed, not a parity-pair member; t1 runs every owner against
 # it and t7 proves the V2 copy is read.
+# UC01 (the twelfth row) covers only the Mature age: the researcher prompt, the
+# intake directive and the modelled agreement gate are read from fixed shipped
+# paths, so the row's summary is variant-independent and V2 is read, not owed.
 OWNER_REGISTRY="\
 CQ03|developed mature|cq03_stub|CQ03 permissions via toy (add/list --tag filter, deny edit) through portable resolution
 SO04|init|so04_maturity|SO04 spec maturity score drafting, selection, and implementation freeze (creation-time)
@@ -326,7 +344,8 @@ AG05|mature|ag05_qa_bridge|AG05 QA bridge role: qa.md in the parity-pair tree wi
 AG06|mature|ag06_active_qa|AG06 active QA interpretation: qa.md in the parity-pair tree with the narrow qa-verifier command grant, its V2 counterpart carrying the AG11 scoped-tool content, the minimal two-part verifier request with its bounded identity and safety rationale, the active-interpreter request-revision duties with silent minimal-effect handling, the within-delegation resume loop and bounded absolutes, the two enforced absolutes (the bridge never solicits a verdict from the verifier — findings, never judgement — and an interrupted verifier invocation with an observable session identifier is resumed with the remaining or revised list, never restarted from zero), and the fluid manual fallback (the unavailable declaration hands back the bounded, numbered list as the sanctioned degraded path); the orchestrator hypothesis-check directive with refeed/escalate over the handed list and the manual-fallback directive routing the person into human-run manual QA with the orchestrator's handed list returned, both placed outside byte-compared regions; the bridge's narrow command grant in both prompts with the deny-list floor and output contract pinned in the verifier's own provisioning and no verifier-side floor in either config; declared-gap tree clean of every delta; deterministic model over a resumable verifier command with a genuine finding, misunderstanding correction, silent workaround, faithful relay, fresh-session refeed, git-diff/memory watchers, missing-binary unavailable with checklist handback and manual-run routing, safety pin, tester separation and deployment over twelve QA cases plus five negative proofs
 AG09|mature|ag09_containment|AG09 verifier containment without the floor: qa.md in the parity-pair tree with write/edit deny-all, wildcard bash deny plus both qa-verifier and qa-restore grants, its V2 counterpart carrying the AG11 native cleanup content, the post-call cleanup section (four ordered parts, no keep set, full snapshot, named outcome), the additive never-writes re-scoping with pinned AG05/AG06 markers byte-stable, and the declared-gap tree clean; deterministic model over a real mature to-do fixture with fixture-local stand-ins for the meta-side verifier identity and qa-restore helper: directed install into /tmp with no project artifacts, full-baseline detection/restore of an untracked ignored artifact, modified+deleted tracked files restored with the finding relayed unchanged, no-keep-set reversion of an extra file and a mode with an authoring request declined, an unwritable path yielding the named cleanup-incomplete outcome with options and orchestrator call to action, both variants identical under a scrubbed env, plus a git-diff watcher and execution trace over twelve QA cases and five content-separation negatives
 SO08|mature|so08_writeback|SO08 late spec write-back: early clause absent in 3 orchestrators + 3 children + shared skill, major-repercussions criterion present in all 7, step-9 consultation byte-stable, four seeded discoveries with one late consolidation in both paths, cross-variant identical outcomes
-NS02|mature|ns02_park_removal|NS02 park condition removal: exactly-two count and removed amendment bullet absent in 3 session children with two surviving bullets and surrounding sentences byte-stable; major-oversight park sentence absent from the single shared skill with section 5 paragraph and section 4 park mechanism byte-stable; three blocker dispositions (consolidate, user-question park, unsatisfiable-implementation park); cross-variant identical outcomes"
+NS02|mature|ns02_park_removal|NS02 park condition removal: exactly-two count and removed amendment bullet absent in 3 session children with two surviving bullets and surrounding sentences byte-stable; major-oversight park sentence absent from the single shared skill with section 5 paragraph and section 4 park mechanism byte-stable; three blocker dispositions (consolidate, user-question park, unsatisfiable-implementation park); cross-variant identical outcomes
+UC01|mature|uc01_research|UC01 research at idea intake: trigger table, least-privilege draft, agreement relay and lazy logs, fail-fast, conflict routing, declared pi gap"
 
 # Print the ids of every registered owner, one per line.
 owner_ids() {
@@ -382,6 +401,13 @@ recreate() {
   cp "$REPO/opencode.jsonc" "$dest/shipped/opencode.jsonc"
   cp "$REPO/opencode_v2.jsonc" "$dest/shipped/opencode_v2.jsonc"
   cp "$REPO/deployAgentSystem.sh" "$dest/shipped/deployAgentSystem.sh"
+  # UC01: the shipped role list and the two spec files the UC01 exercise reads,
+  # so the VISION role-list and untouched-spec claims are asserted against real
+  # text rather than against nothing. Not hashed (they are not toy inputs).
+  cp "$REPO/VISION.md" "$dest/shipped/VISION.md"
+  mkdir -p "$dest/shipped/specs/code_quality"
+  cp "$REPO/specs/UC01_research_at_idea_intake.md" "$dest/shipped/specs/UC01_research_at_idea_intake.md"
+  cp "$REPO/specs/code_quality/CQ04_prompt_single_source_of_truth.md" "$dest/shipped/specs/code_quality/CQ04_prompt_single_source_of_truth.md"
   (cd "$dest/toy" && sha256sum $(find . -type f | sort)) > "$dest/PIN.hashes"
 }
 
@@ -768,10 +794,36 @@ test_recreate_twice() {
   rm -f "$RUN_OUT" "$RUN_ERR"
   record_result "t1: NS02/mature V2 outcome matches the seed (opencode_agentic)" \
     "$(test "$n2_v2" == "$n2_ag" && test "$n2r_v2" -eq "$n2r_ag"; echo $?)"
+  # UC01 mature: recreated twice byte-identical; cross-variant outcomes identical
+  # (the exercise reads every shipped tree at fixed paths, so the summary is
+  # variant-independent; V2 is read as a seed and is not owed the role).
+  local d23 d24 uc_ag uc_pi ucr_ag ucr_pi
+  d23="$(mktemp -d)"
+  d24="$(mktemp -d)"
+  recreate mature "$d23"
+  recreate mature "$d24"
+  assert_cmd "t1: UC01/mature recreated twice is byte-identical" diff -r "$d23" "$d24"
+  run_in_fixture UC01 mature "$d23" opencode_agentic
+  ucr_ag=$RUN_RC
+  uc_ag="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture UC01 mature "$d23" pi
+  ucr_pi=$RUN_RC
+  uc_pi="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  record_result "t1: UC01/mature cross-variant outcomes identical (opencode_agentic/pi)" \
+    "$(test "$uc_ag" == "$uc_pi" && test "$ucr_ag" -eq "$ucr_pi"; echo $?)"
+  local uc_v2 ucr_v2
+  run_in_fixture UC01 mature "$d23" opencode_v2
+  ucr_v2=$RUN_RC
+  uc_v2="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  record_result "t1: UC01/mature V2 outcome matches the seed (opencode_agentic)" \
+    "$(test "$uc_v2" == "$uc_ag" && test "$ucr_v2" -eq "$ucr_ag"; echo $?)"
   # No ambient checkout path leaks into toy inputs or captured output.
   record_result "t1: no invoking-checkout path in toy inputs or output" \
     "$(test -z "$(grep -r "$REPO" "$d1/toy" 2>/dev/null)" && test "${o_pi#*$REPO}" == "$o_pi"; echo $?)"
-  rm -rf "$d1" "$d2" "$d3" "$d4" "$d5" "$d6" "$d7" "$d8" "$d9" "$d10" "$d11" "$d12" "$d13" "$d14" "$d15" "$d16" "$d17" "$d18" "$d19" "$d20" "$d21" "$d22"
+  rm -rf "$d1" "$d2" "$d3" "$d4" "$d5" "$d6" "$d7" "$d8" "$d9" "$d10" "$d11" "$d12" "$d13" "$d14" "$d15" "$d16" "$d17" "$d18" "$d19" "$d20" "$d21" "$d22" "$d23" "$d24"
 }
 
 # Test 2 — ambient-injection no-op.
@@ -1188,8 +1240,8 @@ test_lifecycle_delta() {
   record_result "t6: stub covers its stated ages end to end (developed+mature green)" \
     "$(test "$rc_dev" -eq 0 && test "$ok_dev" -eq 1 && test "$rc_mat" -eq 0 && test "$ok_mat" -eq 1; echo $?)"
   # Registry states each owner's ages; SO04 covers init only and NS01 mature.
-  record_result "t6: registry states CQ03 developed+mature, SO04 init, NS01 mature, VS01 mature, VS02 mature, AG03 mature, AG05 mature, AG06 mature, AG09 mature, SO08 mature, NS02 mature" \
-    "$(test "$(owner_field CQ03 2)" == "developed mature" && test "$(owner_field SO04 2)" == "init" && test "$(owner_field NS01 2)" == "mature" && test "$(owner_field VS01 2)" == "mature" && test "$(owner_field VS02 2)" == "mature" && test "$(owner_field AG03 2)" == "mature" && test "$(owner_field AG05 2)" == "mature" && test "$(owner_field AG06 2)" == "mature" && test "$(owner_field AG09 2)" == "mature" && test "$(owner_field SO08 2)" == "mature" && test "$(owner_field NS02 2)" == "mature"; echo $?)"
+  record_result "t6: registry states CQ03 developed+mature, SO04 init, NS01 mature, VS01 mature, VS02 mature, AG03 mature, AG05 mature, AG06 mature, AG09 mature, SO08 mature, NS02 mature, UC01 mature" \
+    "$(test "$(owner_field CQ03 2)" == "developed mature" && test "$(owner_field SO04 2)" == "init" && test "$(owner_field NS01 2)" == "mature" && test "$(owner_field VS01 2)" == "mature" && test "$(owner_field VS02 2)" == "mature" && test "$(owner_field AG03 2)" == "mature" && test "$(owner_field AG05 2)" == "mature" && test "$(owner_field AG06 2)" == "mature" && test "$(owner_field AG09 2)" == "mature" && test "$(owner_field SO08 2)" == "mature" && test "$(owner_field NS02 2)" == "mature" && test "$(owner_field UC01 2)" == "mature"; echo $?)"
   local rc_so04 ok_so04=1
   dest="$(mktemp -d)"
   recreate init "$dest"
@@ -1346,7 +1398,8 @@ test_separation() {
        && test -x "$EXDIR/ag06_active_qa_mature.sh" && test -f "$EXDIR/ag06_active_qa_mature.golden" \
          && test -x "$EXDIR/ag09_containment_mature.sh" && test -f "$EXDIR/ag09_containment_mature.golden" \
          && test -x "$EXDIR/so08_writeback_mature.sh" && test -f "$EXDIR/so08_writeback_mature.golden" \
-         && test -x "$EXDIR/ns02_park_removal_mature.sh" && test -f "$EXDIR/ns02_park_removal_mature.golden"; echo $?)"
+         && test -x "$EXDIR/ns02_park_removal_mature.sh" && test -f "$EXDIR/ns02_park_removal_mature.golden" \
+         && test -x "$EXDIR/uc01_research_mature.sh" && test -f "$EXDIR/uc01_research_mature.golden"; echo $?)"
   # Independent mismatch: corrupt developed only, mature + SO04 init still pass.
   cp "$EXDIR/cq03_stub_developed.golden" "$EXDIR/cq03_stub_developed.golden.selfcheck-bak"
   echo "tampered" > "$EXDIR/cq03_stub_developed.golden"
@@ -1405,9 +1458,13 @@ test_separation() {
   local ns02_indep=1
   diff -q "$RUN_OUT" "$EXDIR/ns02_park_removal_mature.golden" >/dev/null 2>&1 || ns02_indep=0
   rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture UC01 mature "$d2" pi
+  local uc_indep=1
+  diff -q "$RUN_OUT" "$EXDIR/uc01_research_mature.golden" >/dev/null 2>&1 || uc_indep=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
   mv "$EXDIR/cq03_stub_developed.golden.selfcheck-bak" "$EXDIR/cq03_stub_developed.golden"
-  record_result "t7: ages mismatch independently (developed red, mature+SO04+NS01+VS01+VS02+AG03+AG05+AG06+AG09+SO08+NS02 green)" \
-    "$(test "$dev_bad" -eq 0 && test "$mat_ok" -eq 1 && test "$so04_ok" -eq 1 && test "$ns_indep" -eq 1 && test "$vs_indep" -eq 1 && test "$vs02_indep" -eq 1 && test "$ag03_indep" -eq 1 && test "$ag05_indep" -eq 1 && test "$ag06_indep" -eq 1 && test "$ag09_indep" -eq 1 && test "$so08_indep" -eq 1 && test "$ns02_indep" -eq 1; echo $?)"
+  record_result "t7: ages mismatch independently (developed red, mature+SO04+NS01+VS01+VS02+AG03+AG05+AG06+AG09+SO08+NS02+UC01 green)" \
+    "$(test "$dev_bad" -eq 0 && test "$mat_ok" -eq 1 && test "$so04_ok" -eq 1 && test "$ns_indep" -eq 1 && test "$vs_indep" -eq 1 && test "$vs02_indep" -eq 1 && test "$ag03_indep" -eq 1 && test "$ag05_indep" -eq 1 && test "$ag06_indep" -eq 1 && test "$ag09_indep" -eq 1 && test "$so08_indep" -eq 1 && test "$ns02_indep" -eq 1 && test "$uc_indep" -eq 1; echo $?)"
   record_result "t7: corrupting only the CQ03 developed golden leaves VS02 green" \
     "$(test "$vs02_indep" -eq 1; echo $?)"
   record_result "t7: corrupting only the CQ03 developed golden leaves AG03 green" \
@@ -2113,6 +2170,60 @@ REVERT
   mv "$EXDIR/ns02_park_removal_mature.golden.selfcheck-bak" "$EXDIR/ns02_park_removal_mature.golden"
   record_result "t7: tampering the NS02 golden flips the age red" \
     "$(test "$ns02_gold_bad" -eq 0; echo $?)"
+
+  # UC01 content separation: seven negative proofs with teeth, one per pinned
+  # claim. Each mutates a throwaway fixture's shipped files, flips UC01 red with
+  # a single MISMATCH: mature line, then restores them green inside that fixture
+  # before it is destroyed. The real repository is never mutated.
+  uc01_neg_write_allow() {
+    sed -i '/^  write:$/{n;s/^    "\*": deny$/    "*": allow/;}' "$1/shipped/opencode_agentic/researcher.md"
+  }
+  uc01_neg_no_question() {
+    sed -i 's/do you agree?/do you accept?/g' "$1/shipped/opencode_agentic/orchestrator.md"
+  }
+  uc01_neg_no_roadmap_row() {
+    sed -i '/^| Roadmap pitch | Runs |$/d' "$1/shipped/opencode_agentic/orchestrator.md"
+  }
+  uc01_neg_no_fail_fast() {
+    sed -i 's/"Proceed with drafting, or stop here?"/"Proceed?"/' "$1/shipped/opencode_agentic/orchestrator.md"
+  }
+  uc01_neg_missing_resolution() {
+    sed -i 's/update, supersede, merge, or deviate-with-sign-off/update, supersede, or deviate-with-sign-off/' "$1/shipped/opencode_agentic/orchestrator.md"
+  }
+  uc01_neg_pi_researcher() {
+    cp "$1/shipped/opencode_agentic/researcher.md" "$1/shipped/pi/prompts/researcher.md"
+  }
+  uc01_neg_entry_fields() {
+    sed -i '/^- When: YYYY-MM-DD$/d' "$1/shipped/opencode_agentic/researcher.md"
+  }
+  uc01_negative() {
+    local desc="$1" mfn="$2"
+    local d bak
+    d="$(mktemp -d)"
+    bak="$(mktemp -d)"
+    recreate mature "$d"
+    cp -r "$d/shipped" "$bak/shipped"
+    "$mfn" "$d"
+    run_in_fixture UC01 mature "$d" pi
+    local rc=$RUN_RC mis="$RUN_MISMATCH" lines
+    lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
+    rm -f "$RUN_OUT" "$RUN_ERR"
+    rm -rf "$d/shipped"
+    cp -r "$bak/shipped" "$d/shipped"
+    run_in_fixture UC01 mature "$d" pi
+    local green_rc=$RUN_RC
+    rm -f "$RUN_OUT" "$RUN_ERR"
+    rm -rf "$d" "$bak"
+    record_result "t7: $desc" \
+      "$(test "$rc" -ne 0 && test "${mis#MISMATCH: mature}" != "$mis" && test "$lines" -eq 1 && test "$green_rc" -eq 0; echo $?)"
+  }
+  uc01_negative "allowing write in the researcher frontmatter flips UC01 red, restoring flips green" uc01_neg_write_allow
+  uc01_negative "deleting the agreement question from the orchestrator flips UC01 red, restoring flips green" uc01_neg_no_question
+  uc01_negative "deleting the roadmap-pitch trigger row flips UC01 red, restoring flips green" uc01_neg_no_roadmap_row
+  uc01_negative "deleting the fail-fast question flips UC01 red, restoring flips green" uc01_neg_no_fail_fast
+  uc01_negative "dropping one resolution option flips UC01 red, restoring flips green" uc01_neg_missing_resolution
+  uc01_negative "creating a pi researcher prompt flips UC01 red, restoring flips green" uc01_neg_pi_researcher
+  uc01_negative "dropping an entry provenance field flips UC01 red, restoring flips green" uc01_neg_entry_fields
 }
 
 selfcheck() {

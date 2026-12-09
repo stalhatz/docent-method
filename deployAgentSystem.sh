@@ -12,6 +12,11 @@ set -euo pipefail
 # no OpenCode configuration. Skills always deploy to .agents/skills. V1 remains
 # the default and v2 is opt-in.
 #
+# UC01: the default V1 install carries `researcher.md` through the existing
+# opencode_agentic directory target (no separate file target, no count change).
+# The pi package and the transitory V2 seed gain no researcher: pi has no
+# web-fetch capability and V2 is a seed, not a parity obligation.
+#
 # - Runs under set -euo pipefail.
 # - Validates CLI args before any work.
 # - Snapshots every affected destination BEFORE writing, and restores on any
