@@ -15,6 +15,11 @@
 # deployed configuration registers the QA tools plugin and denies both actions
 # globally, the plugin lands at the runtime's plugin destination, and neither
 # the default V1 install nor the pi install gains a plugin.
+# AG12 re-scope (positive shipping boundary): the default-install assertions are
+# variant-neutral. The verifier's provisioned shell deny-list floor never ships;
+# the plugin and its registration may ship on either layout, so a plugin is
+# asserted present iff registered at the installed destination. The same
+# assertions hold before and after V2 becomes the default install.
 # UC01 extends this harness: the default V1 install carries exactly one
 # read/fetch-only `researcher.md` with its pinned grants, while the V2 track and
 # the pi package carry no researcher prompt or persona row, and no `logs/`
@@ -103,12 +108,14 @@ test_core_bugfix() {
   assert_cmd "core: agents populated" test -n "$(find "$home/.config/opencode/agents" -type f 2>/dev/null)"
   assert_cmd "core: agents is the orchestrated tree (orchestrator.md present)" test -f "$home/.config/opencode/agents/orchestrator.md"
   assert_cmd "core: qa.md deployed" test -f "$home/.config/opencode/agents/qa.md"
-  # AG06: the narrow command grant ships with the role, and the shipped
-  # configuration carries no verifier-side floor — the deny-list floor and the
-  # verifier's output contract are pinned in the verifier's own provisioning
-  # outside the repository, so no qa_verifier profile may appear anywhere.
-  assert_cmd "core: deployed config carries no qa_verifier profile" \
-    bash -c "! grep -qF 'qa_verifier' \"$home/.config/opencode/opencode.jsonc\""
+  # AG06/AG12: the narrow command grant ships with the role, while the
+  # verifier's shell deny-list floor and output contract stay in its own
+  # provisioning outside the repository. What may ship is the exact typed-tool
+  # global deny — a runtime permission rule, not a verifier-side shell floor.
+  assert_cmd "core: installed config carries no verifier shell deny-list floor" \
+    bash -c "! grep -qE '\"(rm|mv|cp|tee|sed -i|git commit|git push|git tag) \\*\": \"deny\"' \"$home/.config/opencode/opencode.jsonc\" && ! grep -qE '\"approvals\"|approvals\\.deny' \"$home/.config/opencode/opencode.jsonc\""
+  assert_cmd "core: any qa_verifier rule is the exact typed-tool global deny" \
+    bash -c "! grep -F 'qa_verifier' \"$home/.config/opencode/opencode.jsonc\" | grep -vF '\"action\": \"qa_verifier\", \"resource\": \"*\", \"effect\": \"deny\"' | grep -q ."
   assert_cmd "core: deployed qa.md carries the narrow qa-verifier grant" \
     grep -qF '"qa-verifier *": "allow"' "$home/.config/opencode/agents/qa.md"
   assert_cmd "core: deployed qa.md carries the narrow qa-restore grant" \
@@ -117,11 +124,11 @@ test_core_bugfix() {
     bash -c "! find '$home' -type f -name 'qa-restore' 2>/dev/null | grep -q ."
   assert_cmd "core: deployed qa.md carries the minimal QA-session line" \
     grep -qF 'this is a QA session' "$home/.config/opencode/agents/qa.md"
-  # AG11: the default V1 install gains no plugin and no plugin registration.
-  assert_cmd "core: no QA tools plugin in the default install" \
-    test ! -e "$home/.config/opencode/plugins"
-  assert_cmd "core: default config carries no plugin registration" \
-    bash -c "! grep -qF 'qa-tools' \"$home/.config/opencode/opencode.jsonc\""
+  # AG11/AG12: the plugin is present iff registered at the installed destination.
+  # Which track installs it is a deployment-shape choice, not a universal claim,
+  # so the same assertion holds when V2 becomes the default install.
+  assert_cmd "core: QA tools plugin present iff registered at the installed destination" \
+    bash -c "if test -f '$home/.config/opencode/plugins/qa-tools/tools.js'; then grep -qF '\"plugins\": [\"./plugins/qa-tools\"]' '$home/.config/opencode/opencode.jsonc'; else ! grep -qF 'qa-tools' '$home/.config/opencode/opencode.jsonc'; fi"
   # Mirror proof: the default run must never carry this fixture's V2 sentinels.
   assert_cmd "core: default config carries no V2 sentinel" \
     bash -c "! grep -q 'fixture-sentinel' \"$home/.config/opencode/opencode.jsonc\""

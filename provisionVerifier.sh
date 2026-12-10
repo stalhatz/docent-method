@@ -35,7 +35,10 @@ set -euo pipefail
 # - --check runs the embedded 9-probe suite without reprovisioning;
 #   --check --negative adds the opt-in negative proof owned by probe 1
 #   (floor_removal).
-# - Nothing ships into managed projects; deployAgentSystem.sh is not edited.
+# - Shipping boundary: the provisioning script, the qa-verifier wrapper, the
+#   qa-restore helper and the verifier's provisioned profile/output contract
+#   stay outside the repository; the V2 QA-tools plugin and its registering
+#   configuration ship. deployAgentSystem.sh is not edited.
 # ---------------------------------------------------------------------------
 
 # Step 1 — constants & snapshot root
@@ -107,7 +110,7 @@ Usage: provisionVerifier.sh [--check [--negative]] [--dry-run] [--help|-h]
     --check       run the embedded 9-probe suite without reprovisioning
                   (floor-removal, discouragement/tmp, floor-refusal, pin-guard,
                   output-contract, idempotence, wrapper-contract, restore-helper,
-                  nothing-ships)
+                  shipping-boundary)
     --negative    only with --check: additionally run the negative proofs —
                   probe 1 reconstructs the old chmod a-w floor and shows the
                   same write is refused (proving the floor was actually
@@ -891,7 +894,7 @@ trap cleanup EXIT
 # Step 8 — the probe suite (embedded; --check runs it; no fixture project —
 # throwaway dirs only). Nine probes: floor-removal, discouragement/tmp,
 # floor-refusal, pin-guard, output-contract, idempotence, wrapper-contract,
-# restore-helper, nothing-ships. Probe order matters: pin_guard before
+# restore-helper, shipping-boundary. Probe order matters: pin_guard before
 # wrapper_contract, so the restored pin is proven by the later real runs.
 # --negative is owned by probe 1 (floor_removal) and also exercises the
 # discouragement directive's teeth; both are deterministic reconstructions.
@@ -1408,60 +1411,165 @@ probe_wrapper_contract() {
   return 0
 }
 
-# probe 9 — nothing_ships: (a) static: deployAgentSystem.sh must not reference
-# the provisioning script; (b) dynamic: deploy into a throwaway location and
-# assert no provisioning script, no verifier policy files, no qa-restore helper
-# binary, and a deployed opencode.jsonc clean of approvals.deny / qa_verifier;
-# (c) remove the throwaway. The `qa-restore *` grant string legitimately ships
-# in the prompt and is deliberately NOT asserted absent. No LLM calls.
-probe_nothing_ships() {
-  local scratch="$1"
-  local ok=1 ev=""
+# probe 9 — shipping_boundary: the positive boundary. (a) static: deployAgentSystem.sh
+# must not reference the provisioning script; (b) dynamic: deploy the QA-tools track
+# into a throwaway destination and assert the plugin at the runtime destination, the
+# installed configuration registering it with both typed-tool global denies, no
+# verifier-named file / provisioning script / qa-restore helper binary, and no
+# verifier shell deny-list floor in the installed configuration; (c) a plant-a-file
+# negative leg proves the exclusions can fail. The invocation that reaches the
+# QA-tools track is layout-aware (`v2` where accepted, default otherwise); every
+# assertion and the verdict are identical in both layouts. No LLM calls.
+
+# deploy_qa_tools <log> <dest> — deploy the QA-tools track into <dest>. Only the
+# exit status of a dry-run decides the invocation: `v2` where the token is
+# accepted (today's opt-in track), the default where it is rejected (V2 becomes
+# the default after the replacement work). The dry-run writes nothing.
+deploy_qa_tools() {
+  local log="$1" dest="$2" use_v2=0
+  if (cd "$REPO_ROOT" && bash ./deployAgentSystem.sh --dry-run v2 > /dev/null 2>&1); then
+    use_v2=1
+  fi
+  if [[ "$use_v2" -eq 1 ]]; then
+    (cd "$REPO_ROOT" && bash ./deployAgentSystem.sh --project "$dest" v2 > "$log" 2>&1)
+  else
+    (cd "$REPO_ROOT" && bash ./deployAgentSystem.sh --project "$dest" > "$log" 2>&1)
+  fi
+}
+
+SHIP_EV=""
+
+# check_shipping_boundary <dest> — every assertion against the deployed tree and
+# the installed configuration; no repository source basename or variant token is
+# named. Returns 0 when clean, 1 with the reasons accumulated in SHIP_EV.
+check_shipping_boundary() {
+  local dest="$1" hits
+  local ok=0
+  SHIP_EV=""
   if grep -q 'provisionVerifier' "$REPO_ROOT/deployAgentSystem.sh" 2>/dev/null; then
-    ok=0
-    ev+="deployAgentSystem.sh references provisionVerifier — the copy list cannot include the script; "
+    ok=1
+    SHIP_EV+="deployAgentSystem.sh references provisionVerifier — the copy list cannot include the script; "
   fi
-  local deploy_tmp
-  # Throwaway name carries no "verifier" substring: the find below includes
-  # its starting point, and the probe must not match its own scratch dir.
-  deploy_tmp="$(mktemp -d "${TMPDIR:-/tmp}/qa-ship-check.XXXXXX")"
-  if ! (cd "$REPO_ROOT" && bash ./deployAgentSystem.sh --project "$deploy_tmp" > "$scratch/nothing-ships-deploy.log" 2>&1); then
-    ok=0
-    ev+="deployAgentSystem.sh --project failed (log: $scratch/nothing-ships-deploy.log); "
-  fi
-  local hits
-  hits="$(find "$deploy_tmp" -name 'provisionVerifier.sh' 2>/dev/null)"
+  hits="$(find "$dest" -name 'provisionVerifier.sh' 2>/dev/null)"
   if [[ -n "$hits" ]]; then
-    ok=0
-    ev+="provisionVerifier.sh found in the deployed tree: $hits; "
+    ok=1
+    SHIP_EV+="provisionVerifier.sh found in the deployed tree: $hits; "
   fi
-  hits="$(find "$deploy_tmp" -mindepth 1 -iname '*verifier*' 2>/dev/null)"
+  hits="$(find "$dest" -mindepth 1 -iname '*verifier*' 2>/dev/null)"
   if [[ -n "$hits" ]]; then
-    ok=0
-    ev+="verifier-named files in the deployed tree: $hits; "
+    ok=1
+    SHIP_EV+="verifier-named files in the deployed tree: $hits; "
   fi
   # The meta-side qa-restore helper must never ship as a file. (The `qa-restore
   # *` grant string in the prompt is expected and is not checked here.)
-  hits="$(find "$deploy_tmp" -mindepth 1 -name 'qa-restore' 2>/dev/null)"
+  hits="$(find "$dest" -mindepth 1 -name 'qa-restore' 2>/dev/null)"
   if [[ -n "$hits" ]]; then
-    ok=0
-    ev+="qa-restore helper binary found in the deployed tree: $hits; "
+    ok=1
+    SHIP_EV+="qa-restore helper binary found in the deployed tree: $hits; "
   fi
-  local deployed_cfg="$deploy_tmp/.opencode/opencode.jsonc"
-  if [[ -f "$deployed_cfg" ]]; then
-    if grep -Eq 'approvals\.deny|qa_verifier' "$deployed_cfg"; then
-      ok=0
-      ev+="deployed opencode.jsonc carries a verifier-side floor or qa_verifier reference; "
-    fi
+
+  # Positive: the QA-tools plugin ships at the runtime's plugin destination.
+  local plugin="$dest/.opencode/plugins/qa-tools"
+  if [[ ! -f "$plugin/tools.js" ]]; then
+    ok=1
+    SHIP_EV+="QA-tools plugin tools.js missing at $plugin/tools.js; "
+  fi
+  if [[ ! -f "$plugin/package.json" ]] || ! grep -qF '"name": "qa-tools"' "$plugin/package.json" 2>/dev/null; then
+    ok=1
+    SHIP_EV+="QA-tools plugin package.json missing or not declaring the qa-tools name; "
+  fi
+
+  local cfg="$dest/.opencode/opencode.jsonc"
+  if [[ ! -f "$cfg" ]]; then
+    ok=1
+    SHIP_EV+="installed opencode.jsonc not found at $cfg; "
   else
+    if ! grep -qF '"plugins": ["./plugins/qa-tools"]' "$cfg"; then
+      ok=1
+      SHIP_EV+="installed configuration does not register the QA-tools plugin; "
+    fi
+    # A typed-tool global deny is a shipped runtime permission rule, never a
+    # verifier-side shell floor.
+    if ! grep -qF '"action": "qa_verifier", "resource": "*", "effect": "deny"' "$cfg"; then
+      ok=1
+      SHIP_EV+="installed configuration lacks the qa_verifier typed-tool global deny; "
+    fi
+    if ! grep -qF '"action": "qa_restore", "resource": "*", "effect": "deny"' "$cfg"; then
+      ok=1
+      SHIP_EV+="installed configuration lacks the qa_restore typed-tool global deny; "
+    fi
+    # The verifier's shell deny-list floor and any approvals.deny block belong
+    # to its provisioned profile, not to shipped configuration. Two forms are
+    # refused: a keyed glob ("rm *": "deny") and an action/resource/effect shell
+    # rule whose resource is a command glob and whose effect is deny.
+    if grep -Eq '"(rm|mv|cp|tee|sed -i|git commit|git push|git tag) \*": "deny"' "$cfg"; then
+      ok=1
+      SHIP_EV+="installed configuration carries a verifier shell deny-list glob in the keyed-glob form; "
+    fi
+    # Flatten newlines so a pretty-printed rule is still one grep record; [^}]*
+    # keeps the three fields inside a single rule object.
+    local cfg_flat
+    cfg_flat="$(tr '\n' ' ' < "$cfg")"
+    if grep -Eq '"action": "shell"[^}]*"resource": "[^"]*(rm|mv|cp|tee|sed -i|git commit|git push|git tag) \*[^"]*"[^}]*"effect": "deny"|"action": "shell"[^}]*"effect": "deny"[^}]*"resource": "[^"]*(rm|mv|cp|tee|sed -i|git commit|git push|git tag) \*[^"]*"' <<<"$cfg_flat"; then
+      ok=1
+      SHIP_EV+="installed configuration carries a verifier shell deny-list glob in the action/resource/effect form; "
+    fi
+    if grep -Eq '"approvals"|approvals\.deny' "$cfg"; then
+      ok=1
+      SHIP_EV+="installed configuration carries an approvals block (verifier-side shell floor); "
+    fi
+  fi
+  return "$ok"
+}
+
+probe_shipping_boundary() {
+  local scratch="$1"
+  local ok=1 ev=""
+
+  # Leg (a) — a clean deployment must pass every assertion.
+  local deploy_tmp
+  # Throwaway names carry no "verifier" substring: the find above includes its
+  # starting point, and the probe must not match its own scratch dir.
+  deploy_tmp="$(mktemp -d "${TMPDIR:-/tmp}/qa-ship-check.XXXXXX")"
+  if ! deploy_qa_tools "$scratch/shipping-boundary-clean.log" "$deploy_tmp"; then
     ok=0
-    ev+="deployed opencode.jsonc not found at $deployed_cfg; "
+    ev+="clean-leg deployAgentSystem.sh invocation failed (log: $scratch/shipping-boundary-clean.log); "
+  fi
+  if ! check_shipping_boundary "$deploy_tmp"; then
+    ok=0
+    ev+="clean leg failed: $SHIP_EV"
+  else
+    ev+="clean leg green: plugin registered with both typed-tool global denies, no provisioning script/wrapper/helper/policy, no verifier shell floor; "
   fi
   rm -rf "$deploy_tmp"
-  if [[ "$ok" -eq 1 ]]; then
-    probe_pass "nothing_ships" "deployAgentSystem.sh has no provisioning reference; deployed tree carries no verifier script, policy or qa-restore helper binary; deployed opencode.jsonc clean of approvals.deny / qa_verifier"
+
+  # Leg (b) — plant a wrapper and a verifier policy in a second throwaway
+  # destination BEFORE deployment (the no-delete copy leaves them in place).
+  # The same invocation and the same checks must go red on the planted files.
+  local plant_tmp
+  plant_tmp="$(mktemp -d "${TMPDIR:-/tmp}/qa-ship-check.XXXXXX")"
+  mkdir -p "$plant_tmp/.opencode"
+  printf '%s\n' '#!/usr/bin/env bash' > "$plant_tmp/qa-verifier"
+  printf '%s\n' '{}' > "$plant_tmp/.opencode/verifier-policy.json"
+  if ! deploy_qa_tools "$scratch/shipping-boundary-planted.log" "$plant_tmp"; then
+    ok=0
+    ev+="planted-leg deployAgentSystem.sh invocation failed (log: $scratch/shipping-boundary-planted.log); "
+  fi
+  if check_shipping_boundary "$plant_tmp"; then
+    ok=0
+    ev+="planted leg passed — the exclusion checks cannot fail; "
+  elif [[ "$SHIP_EV" != *"verifier-named files in the deployed tree"* ]]; then
+    ok=0
+    ev+="planted leg failed but not on the planted files: $SHIP_EV"
   else
-    probe_fail "nothing_ships" "$ev"
+    ev+="planted leg red on the planted wrapper/policy (negative proof bites); "
+  fi
+  rm -rf "$plant_tmp"
+
+  if [[ "$ok" -eq 1 ]]; then
+    probe_pass "shipping_boundary" "$ev"
+  else
+    probe_fail "shipping_boundary" "$ev"
   fi
   return 0
 }
@@ -1651,7 +1759,7 @@ run_probe_suite() {
   probe_idempotence "$scratch"
   probe_wrapper_contract "$scratch"
   probe_restore_helper "$scratch"
-  probe_nothing_ships "$scratch"
+  probe_shipping_boundary "$scratch"
   echo "check: $PROBE_PASS passed, $PROBE_FAIL failed"
   if [[ "$PROBE_FAIL" -gt 0 ]]; then
     echo "check: failed probes: ${FAILED_PROBES[*]}" >&2

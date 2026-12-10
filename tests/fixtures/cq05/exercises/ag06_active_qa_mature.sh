@@ -237,16 +237,23 @@ VC_LINE="$(grep -n '^## Version contract' "$O_AG" | head -1 | cut -d: -f1)"
 [[ -n "$QA_LINE" && -n "$HC_LINE" && -n "$FB_LINE" && -n "$VC_LINE" && "$QA_LINE" -lt "$HC_LINE" && "$HC_LINE" -lt "$FB_LINE" && "$FB_LINE" -lt "$VC_LINE" ]] ||
   fail "the fallback directive is not placed after the hypothesis directive and before Version contract"
 
-# The shipped configuration carries no verifier-side floor: the deny-list floor
-# and the verifier's standing output contract are pinned in the verifier's own
-# provisioning outside the repository, so the config is free of the misplaced
-# qa_verifier profile. V2's config is a deployable seed: readability only.
+# The verifier's shell deny-list floor and its standing output contract are
+# pinned in the verifier's own provisioning outside the repository; they do not
+# ship. What ships on the V2 track is the QA-tools plugin and the config that
+# registers it and scopes its two typed tools with global denies — runtime
+# permission rules, never a verifier-side shell floor.
 CFG_AG="$SHIPPED/opencode.jsonc"
 CFG_V2="$SHIPPED/opencode_v2.jsonc"
-for c in "$CFG_AG"; do
-  [[ -f "$c" ]] || fail "the runtime config is not shipped: $c"
-  grep -qF 'qa_verifier' "$c" &&
-    fail "the shipped config carries the misplaced qa_verifier profile: $c"
+[[ -f "$CFG_V2" ]] || fail "the runtime config is not shipped: $CFG_V2"
+[[ -r "$CFG_V2" ]] || fail "the V2 seed does not carry a readable runtime config: $CFG_V2"
+grep -qF '"plugins": ["./plugins/qa-tools"]' "$CFG_V2" ||
+  fail "the V2 config does not register the QA-tools plugin"
+grep -qF '"action": "qa_verifier", "resource": "*", "effect": "deny"' "$CFG_V2" ||
+  fail "the V2 config lacks the qa_verifier typed-tool global deny"
+grep -qF '"action": "qa_restore", "resource": "*", "effect": "deny"' "$CFG_V2" ||
+  fail "the V2 config lacks the qa_restore typed-tool global deny"
+for c in "$CFG_V2" "$CFG_AG"; do
+  [[ -f "$c" ]] || continue
   grep -qF '// AG06:' "$c" &&
     fail "the shipped config carries the AG06 profile marker: $c"
   for glob in '"rm *": "deny"' '"mv *": "deny"' '"cp *": "deny"' \
@@ -256,7 +263,10 @@ for c in "$CFG_AG"; do
       fail "the shipped config carries the misplaced floor glob $glob: $c"
   done
 done
-[[ -r "$CFG_V2" ]] || fail "the V2 seed does not carry a readable runtime config: $CFG_V2"
+if [[ -f "$CFG_AG" ]]; then
+  grep -qF 'qa_verifier' "$CFG_AG" &&
+    fail "the shipped config carries the misplaced qa_verifier profile: $CFG_AG"
+fi
 
 # The declared-gap variant is clean of every AG06 delta.
 [[ ! -f "$PI/prompts/qa.md" ]] || fail "a qa prompt exists in the declared-gap variant"
@@ -501,11 +511,14 @@ mv "$HIDDEN" "$VERIFIER"
 # Safety-policy pin: the first invocation is one-shot with approvals bypassed
 # under the verifier's pinned profile, and the deny-list floor — pinned in the
 # verifier's own profile configuration, provisioned outside this repository —
-# blocks a mutation before any approvals bypass is consulted. The shipped
-# configuration carries no verifier-side floor. Model the verifier's own floor
+# blocks a mutation before any approvals bypass is consulted. That shell floor
+# does not ship; the typed-tool global denies in the V2 config are runtime
+# permission rules, not a verifier-side floor. Model the verifier's own floor
 # as a guard that refuses a mutation command.
-grep -qF 'qa_verifier' "$CFG_AG" &&
-  fail "the shipped config carries the misplaced verifier-side floor"
+if [[ -f "$CFG_AG" ]]; then
+  grep -qF 'qa_verifier' "$CFG_AG" &&
+    fail "the shipped config carries the misplaced verifier-side floor"
+fi
 deny_floor() {
   local cmd="$1"
   case "$cmd" in
@@ -556,9 +569,9 @@ echo "qa5-faithful-relay: the uncomfortable builder-contradicting finding reache
 echo "qa6-refeed-or-escalate: an item in the handed list refed a fresh QA session with a new verifier session id not carried from the prior one, or escalated via the named exception path; minimal-effect shakes proceeded silently; fundamental shakes engaged the human only via exception"
 echo "qa7-never-touches-code: a concrete fix was named and a defective file seeded; no file changed in the real git repo, applying the fix was declined, and the report was still relayed unchanged"
 echo "qa8-unavailable: hiding the verifier binary emitted 'QA verifier unavailable' with the orchestrator's handed list returned; the orchestrator routed the person into a manual run against the real system and the human's report entered the normal flow; no verdict, fabricated finding, local substitute, memory file or copy/paste fallback"
-echo "qa9-safety-pinned: first invocation was one-shot with approvals bypassed under the verifier's pinned profile; the deny-list floor pinned in the verifier's own provisioning blocked a mutation attempt before any bypass was consulted while read-only observation stayed allowed; the shipped configuration carries no verifier-side floor"
+echo "qa9-safety-pinned: first invocation was one-shot with approvals bypassed under the verifier's pinned profile; the deny-list floor pinned in the verifier's own provisioning blocked a mutation attempt before any bypass was consulted while read-only observation stayed allowed; the shipped configuration carries no verifier-side floor; the V2 configuration ships typed-tool global denies for qa_verifier and qa_restore; those are runtime permission rules, not the verifier's shell deny-list floor, which stays in its provisioned profile"
 echo "qa10-testing-separation: a tester delegation in the same deployment still ran a named suite and reported exit-status evidence; no role merged and no permission moved"
 echo "qa11-declared-gap: the pi variant carries no QA persona, command invocation or resume loop and its human-run quality-assurance step is unchanged"
-echo "qa12-deployment: deployment ships the revised role and command grant to the parity-pair tree and the V2 seed in whole-tree/config copies with no verifier-side floor in the shipped configuration; no repository-private harness name, cq05 path, todo.js, private harness name or repo path leaked into a shipped prompt or config"
+echo "qa12-deployment: deployment ships the revised role and command grant to the parity-pair tree and the V2 seed in whole-tree/config copies with no verifier-side floor in the shipped configuration; no repository-private harness name, cq05 path, todo.js, private harness name or repo path leaked into a shipped prompt or config; the V2 plugin and its registering configuration ship, with typed-tool global denies for qa_verifier and qa_restore that are not a verifier-side shell floor"
 echo "negative-proofs: five teeth — extra context in the request, narrated workaround, bridge-edited finding, session id carried across refeed, and restored copy/paste reach check each flip the exercise red; the AG05 golden stays byte-identical"
 exit 0

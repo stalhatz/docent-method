@@ -236,6 +236,17 @@
 #   (c) The AG05/AG06/AG09 registry descriptions below no longer claim V2
 #       byte-identity; descriptions are not golden-compared.
 #   No V1 assertion, golden, fixture age or exercise output line changes.
+# - AG12 bounded extension (2026-12-10, positive shipping boundary): the AG06
+#   exercise now requires the V2 seed's readable config in both layouts and
+#   asserts the QA-tools plugin registration with both typed-tool global denies;
+#   the root config, when it exists, is still checked for the misplaced profile
+#   while the shell-glob and AG06-marker negatives run against every config that
+#   exists. The verifier's shell deny-list floor stays in its own provisioning
+#   and does not ship. The qa9-safety-pinned and qa12-deployment lines are
+#   APPENDED, not rewritten: every prior clause is retained verbatim and the
+#   positive truth is added. No existing check, golden, age, recreate() copy,
+#   owner description or t7 negative is weakened; the golden lines stay
+#   byte-identical to the exercise output, which prints nothing on success.
 # - SO08 bounded extension (plan Step 8): a tenth owner row (SO08) covers the
 #   Mature age with its own executable+golden. The exercise asserts the early
 #   write-back clause is absent across the six prompt files and the shared

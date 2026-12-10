@@ -13,9 +13,10 @@
 #
 #   V1 (opencode_agentic/qa.md) keeps every AG10 proof —
 #     P1  the literal `qa-verifier` is named in the verifier-command section,
-#     P2  the file is byte-identical to its repository baseline at HEAD (and its
-#         frontmatter block, cleanup section and heading list are the same as
-#         that baseline), still 91 lines,
+#     P2  the file matches its repository baseline at HEAD after the AG12
+#         qualification is reversed in a scratch reconstruction (and its
+#         frontmatter block, cleanup section and heading list are directly the
+#         same as that baseline), still 91 lines,
 #     P3  the frontmatter grant block is unchanged (L12/14/21/22/23 scalars),
 #     P4  the first-track tokens are kept and no V2-native token appears.
 #
@@ -28,8 +29,8 @@
 #
 #   The V1↔V2 byte comparison and the 91-line assertion for V2 are dropped:
 #   AG11 releases the lockstep for the V2 tree only. Every surviving check is
-#   shown to bite through scratch-copy negatives (N1–N4). The live repository is
-#   never mutated.
+#   shown to bite through scratch-copy negatives (N1–N5); N5 proves the AG12
+#   reconstruction is not vacuous. The live repository is never mutated.
 #
 # Usage
 #   bash tests/test_ag10_verifier_command_named_in_bridge_body.sh
@@ -145,12 +146,12 @@ run_p1() {
 }
 
 run_p2() {
-  # The V1 prompt is byte-identical to its repository baseline at HEAD, and the
-  # regions AG10 pinned are unchanged inside that baseline. (The former
-  # reconstruction — reversing the SO09 body deltas before the HEAD comparison —
-  # was a pre-landing device; on a HEAD that already carries SO09 and AG10 the
-  # direct comparison below is both truthful and stricter, which is why the
-  # harness is re-scoped rather than deleted.)
+  # The V1 prompt is byte-identical to its repository baseline at HEAD once the
+  # AG12 pin-5 qualification is reversed in a scratch copy, and the regions AG10
+  # pinned are unchanged inside that baseline. Reversing the qualification is the
+  # same reconstruction device this harness used for SO09 before AG10 landed:
+  # reverse the shipped body delta, then compare with HEAD. Every other pin stays
+  # a direct comparison against the HEAD blob. N5 proves the reconstruction bites.
   local root="$1"
   local rc=0
   local f="$root/$FILE_AG"
@@ -158,8 +159,10 @@ run_p2() {
   tmpd="$(mktemp -d)"
   head_blob "$FILE_AG" > "$tmpd/head"
 
-  if ! cmp -s "$f" "$tmpd/head"; then
-    printf '  failed assertion: %s is not byte-identical to its HEAD baseline\n' "$FILE_AG"
+  sed 's|The orchestrator holds no verifier command grant; the verifier'\''s shell deny-list floor lives in the verifier'\''s own profile configuration, provisioned outside this repository — not in a prompt default and not in this side'\''s configuration. That last phrase is about the shell deny-list floor only: the typed-tool permission rules for the QA tools ship with the V2 track'\''s configuration; this first track reaches the verifier through its narrow shell command grant.|The orchestrator holds no verifier command grant; the deny-list floor lives in the verifier'\''s own profile configuration, provisioned outside this repository — not in a prompt default and not in this side'\''s configuration.|' "$f" > "$tmpd/reconstructed"
+
+  if ! cmp -s "$tmpd/reconstructed" "$tmpd/head"; then
+    printf '  failed assertion: %s does not match its HEAD baseline after reversing the AG12 qualification\n' "$FILE_AG"
     rc=1
   fi
 
@@ -507,6 +510,36 @@ run_n4() {
   return $rc
 }
 
+run_n5() {
+  # QA case 5 — the AG12 qualification omitted from a scratch V1 prompt. P2's
+  # reconstructed HEAD comparison must go red while the direct frontmatter
+  # comparison stays green: the reconstruction has teeth rather than passing
+  # vacuously. Only scratch copies are touched.
+  local rc=0 S hd
+  S="$(new_scratch)"
+  sed -i 's|That last phrase is about the shell deny-list floor only: the typed-tool permission rules for the QA tools ship with the V2 track'\''s configuration; this first track reaches the verifier through its narrow shell command grant.||' "$S/$FILE_AG"
+  if grep -qF 'That last phrase is about the shell deny-list floor only' "$S/$FILE_AG"; then
+    printf '  failed assertion: N5 the scratch qualification was not removed\n'; rc=1
+  fi
+
+  if run_p2 "$S" > "$S/p2.out" 2>&1; then
+    printf '  failed assertion: N5 P2 stayed green with the AG12 qualification omitted\n'; rc=1
+  else
+    grep -m1 'failed assertion' "$S/p2.out" | sed 's/^/  observed: /'
+  fi
+
+  hd="$(mktemp -d)"
+  head_blob "$FILE_AG" > "$hd/head"
+  frontmatter_of "$S/$FILE_AG" > "$hd/fm_e"
+  frontmatter_of "$hd/head" > "$hd/fm_h"
+  if ! cmp -s "$hd/fm_e" "$hd/fm_h"; then
+    printf '  failed assertion: N5 the frontmatter comparison went red although only the body was mutated\n'; rc=1
+  fi
+
+  rm -rf "$hd" "$S"
+  return $rc
+}
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -532,6 +565,7 @@ main() {
   if run_n2; then pass "N2 / QA case 2 — shell grant re-added to V2"; else fail "N2 / QA case 2 — shell grant re-added to V2"; fi
   if run_n3; then pass "N3 / QA case 3 — converted V2 text in the V1 tree"; else fail "N3 / QA case 3 — converted V2 text in the V1 tree"; fi
   if run_n4; then pass "N4 / QA case 4 — CQ05 and AG03 legs, V1 red and V2 green distinguishable"; else fail "N4 / QA case 4 — CQ05 and AG03 legs, V1 red and V2 green distinguishable"; fi
+  if run_n5; then pass "N5 / QA case 5 — AG12 qualification omitted, reconstructed baseline red and frontmatter green"; else fail "N5 / QA case 5 — AG12 qualification omitted, reconstructed baseline red and frontmatter green"; fi
 
   echo
   echo "summary: $PASS_N passed, $FAIL_N failed"
