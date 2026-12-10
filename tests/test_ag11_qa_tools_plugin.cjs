@@ -7,7 +7,8 @@
 // the tool adapters directly against faithful bash stubs of the two provisioned
 // programs, prepended to PATH. What is exercised is the adapter's side of the
 // contract: the permission assertion first, argv construction as data (never a
-// shell), the report/unavailable and complete/incomplete outcome discriminators,
+// shell), the report/classified/unavailable outcome discriminators with the full
+// structured field family, streamed session/fact observation, abort forwarding,
 // the session identifier parsed from the wrapper's stderr, and the guards that
 // stop a direct call before any program runs.
 //
@@ -137,10 +138,77 @@ if [[ -z "$request" ]]; then
   echo "qa-verifier: empty request" >&2
   exit 2
 fi
-if [[ "\${QA_STUB_MODE:-ok}" == "fail" ]]; then
-  echo "qa-verifier: pin guard refused the run: approvals bypass not permitted" >&2
-  exit 7
-fi
+MODE="\${QA_STUB_MODE:-ok}"
+case "$MODE" in
+  fail)
+    echo "qa-verifier: pin guard refused the run: approvals bypass not permitted" >&2
+    exit 7
+    ;;
+  exit127)
+    echo "qa-verifier: verifier backend not on PATH" >&2
+    exit 127
+    ;;
+  exit3)
+    echo "qa-verifier: approvals.mode is not pinned - refusing to run" >&2
+    exit 3
+    ;;
+  exit2)
+    echo "qa-verifier: empty request" >&2
+    exit 2
+    ;;
+  hang-session-partial)
+    printf 'session_id: local-stub-hang\n' >&2
+    echo "partial finding line 1"
+    echo "partial finding line 2"
+    trap 'echo "qa_verifier_class: signalled" >&2; echo "qa_verifier_signal: SIGTERM" >&2; echo "qa_verifier_elapsed_s: 1" >&2; exit 71' TERM
+    while true; do sleep 5 >/dev/null 2>&1 & wait $!; done
+    ;;
+  hang-session-partial-notrap)
+    printf 'session_id: local-stub-hang\n' >&2
+    echo "partial finding line 1"
+    echo "partial finding line 2"
+    while true; do sleep 5 >/dev/null 2>&1 & wait $!; done
+    ;;
+  fact-no-progress)
+    echo "partial finding before stall"
+    echo "qa_verifier_class: no-progress-terminated" >&2
+    echo "qa_verifier_evidence_age_s: 901" >&2
+    echo "qa_verifier_elapsed_s: 905" >&2
+    exit 70
+    ;;
+  big-partial)
+    python3 -c 'import sys; sys.stdout.write("x" * 17000000); sys.stdout.flush()'
+    echo "qa_verifier_class: no-progress-terminated" >&2
+    echo "qa_verifier_evidence_age_s: 901" >&2
+    echo "qa_verifier_elapsed_s: 905" >&2
+    echo "session_id: local-stub-big" >&2
+    exit 70
+    ;;
+  fact-dead-session)
+    echo "qa_verifier_class: dead-session" >&2
+    echo "qa_verifier_elapsed_s: 2" >&2
+    exit 74
+    ;;
+  fact-unreachable)
+    echo "qa_verifier_class: backend-unreachable" >&2
+    echo "qa_verifier_elapsed_s: 2" >&2
+    exit 72
+    ;;
+  fact-restarting)
+    echo "qa_verifier_class: backend-restarting-or-draining" >&2
+    echo "qa_verifier_elapsed_s: 2" >&2
+    exit 73
+    ;;
+  long-activity)
+    printf 'session_id: local-stub-long\n' >&2
+    for i in 1 2 3 4 5 6; do
+      echo "long activity line $i"
+      sleep 0.5
+    done
+    echo "Detailed finding 1: long activity completed."
+    exit 0
+    ;;
+esac
 sid="local-stub-0001"
 if [[ -n "$resume" ]]; then
   sid="$resume"
@@ -149,6 +217,7 @@ echo "Detailed finding 1: read the live endpoint at localhost:9090 and observed 
 echo "Detailed finding 2: the configured port 9090 differs from the declared 8080."
 echo "Request received with \${#request} characters; project=\${project:-default}."
 printf 'session_id: %s\\n' "$sid" >&2
+env | grep -E '^(QA_VERIFIER|QA_STUB_)' >> "$LOG" || true
 exit 0
 `;
 
@@ -238,6 +307,50 @@ const CONTEXT = {
   signal: undefined,
   progress: undefined,
 };
+
+function makeFakeAbortSignal() {
+  const listeners = new Set();
+  return {
+    aborted: false,
+    addEventListener(type, fn) {
+      if (type === "abort" && typeof fn === "function") listeners.add(fn);
+    },
+    removeEventListener(type, fn) {
+      listeners.delete(fn);
+    },
+    fire() {
+      this.aborted = true;
+      for (const fn of [...listeners]) fn();
+    },
+  };
+}
+
+function backendBatteryHits(text) {
+  const tokens = ["hermes", ".hermes", "gateway_state", "state.db", "agent.log", "gateway.pid", "setsid"];
+  return tokens.filter((token) => text.includes(token));
+}
+
+// Test-harness-only outer guard: bounds a hung case so the suite reports a
+// failure instead of hanging. This is never a product ceiling.
+async function settleWithHarnessGuard(promise) {
+  let timer = null;
+  const guard = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("harness-only outer guard fired")), 10000);
+  });
+  try {
+    return await Promise.race([promise, guard]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function waitForStubRunning() {
+  for (let i = 0; i < 200; i++) {
+    if (fs.existsSync(LOG)) return true;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  return false;
+}
 
 let WORK;
 let STUB_DIR;
@@ -380,6 +493,8 @@ async function main() {
     process.env.PATH = ORIGINAL_PATH;
     delete process.env.QA_STUB_LOG;
     delete process.env.QA_STUB_MODE;
+    delete process.env.QA_VERIFIER_TEST_SEAM;
+    delete process.env.QA_VERIFIER_WATCHDOG_TEST;
     fs.rmSync(WORK, { recursive: true, force: true });
   }
 
@@ -514,6 +629,13 @@ async function runCases() {
   const reportText = payloadOf(reportResult);
   const reportMeta = JSON.parse(firstLine(reportText));
   check("report: outcome is report", reportMeta.outcome === "report");
+  check("report: class is report", reportMeta.class === "report");
+  check("report: full field family present on report",
+    reportMeta.exit_code === 0 && reportMeta.signal === null
+    && Number.isInteger(reportMeta.elapsed_ms) && reportMeta.elapsed_ms >= 0
+    && reportMeta.partial === false && reportMeta.truncated === false
+    && reportMeta.evidence_age_s === null,
+    JSON.stringify(reportMeta));
   check("report: the report text equals the program's stdout exactly", remainder(reportText) === reference);
   check("report: the session id is returned in structured form", reportMeta.session_id === "local-stub-0001");
   check("report: a detailed finding is carried, not a verdict",
@@ -540,30 +662,233 @@ async function runCases() {
     JSON.parse(firstLine(payloadOf(defaultProject))).outcome === "report");
 
   // -------------------------------------------------------------------------
-  // Unavailable transport: transport-failed and transport-missing.
+  // Classified transport: residual, absent set, mapped exits, wrapper facts.
   // -------------------------------------------------------------------------
   process.env.QA_STUB_MODE = "fail";
   clearLog();
   const failedResult = await verifier.execute({ request: "1. probe\nthis is a QA session", project: PROJECT }, CONTEXT);
   const failedText = payloadOf(failedResult);
   const failedMeta = JSON.parse(firstLine(failedText));
-  check("unavailable: a failing transport returns the unavailable outcome", failedMeta.outcome === "unavailable");
-  check("unavailable: the reason is transport-failed", failedMeta.reason === "transport-failed");
-  check("unavailable: the program's exit code is reported", failedMeta.exit_code === 7);
-  check("unavailable: the diagnostic begins with the pinned declaration",
-    remainder(failedText).split("\n")[0] === "qa_verifier unavailable: transport-failed");
-  check("unavailable: the wrapper's stderr is carried",
+  check("classified: exit 7 is classified, never unavailable", failedMeta.outcome === "classified", JSON.stringify(failedMeta));
+  check("classified: exit 7 class is transport-failed", failedMeta.class === "transport-failed");
+  check("classified: exit 7 carries its exit code", failedMeta.exit_code === 7);
+  check("classified: session/exit/signal/elapsed/partial fields ride along",
+    failedMeta.session_id === null && failedMeta.signal === null
+    && Number.isInteger(failedMeta.elapsed_ms)
+    && failedMeta.partial === false && failedMeta.truncated === false
+    && failedMeta.evidence_age_s === null);
+  check("classified: the diagnostic begins with the pinned declaration",
+    remainder(failedText).split("\n")[0] === "qa_verifier classified: transport-failed");
+  check("classified: the wrapper's stderr is carried",
     failedText.includes("pin guard refused the run"));
-  check("unavailable: a failure is never dressed as a report", failedText.includes("\"outcome\":\"unavailable\""));
+  check("classified: a failure is never dressed as unavailable", !failedText.includes("\"outcome\":\"unavailable\""));
+  check("classified: a failure is never dressed as a report", failedMeta.outcome !== "report");
   delete process.env.QA_STUB_MODE;
 
   process.env.PATH = NEUTRAL_PATH;
   clearLog();
   const missingResult = await verifier.execute({ request: "1. probe\nthis is a QA session", project: PROJECT }, CONTEXT);
   const missingMeta = JSON.parse(firstLine(payloadOf(missingResult)));
-  check("unavailable: a missing program returns transport-missing", missingMeta.reason === "transport-missing");
+  check("unavailable: a missing program is wrapper-missing unavailable",
+    missingMeta.outcome === "unavailable" && missingMeta.class === "wrapper-missing");
+  check("unavailable: wrapper-missing carries reason = class", missingMeta.reason === "wrapper-missing");
   check("unavailable: a missing program reports a null exit code", missingMeta.exit_code === null);
+  check("unavailable: wrapper-missing full field family",
+    missingMeta.session_id === null && missingMeta.signal === null
+    && missingMeta.partial === false && missingMeta.truncated === false
+    && missingMeta.evidence_age_s === null && Number.isInteger(missingMeta.elapsed_ms));
+  check("unavailable: wrapper-missing diagnostic first line",
+    remainder(payloadOf(missingResult)).split("\n")[0] === "qa_verifier unavailable: wrapper-missing");
   process.env.PATH = `${STUB_DIR}:${NEUTRAL_PATH}`;
+
+  for (const [mode, wantClass, wantOutcome] of [
+    ["exit127", "backend-missing", "unavailable"],
+    ["exit3", "pin-refused", "classified"],
+    ["exit2", "usage-config-missing", "classified"],
+  ]) {
+    process.env.QA_STUB_MODE = mode;
+    clearLog();
+    const r = await verifier.execute({ request: "1. probe\nthis is a QA session", project: PROJECT }, CONTEXT);
+    const m = JSON.parse(firstLine(payloadOf(r)));
+    const wantCode = Number(mode.slice(4));
+    check(`mapping: ${mode} -> ${wantClass}`,
+      m.class === wantClass && m.outcome === wantOutcome && m.exit_code === wantCode, JSON.stringify(m));
+    if (mode === "exit127") {
+      check("mapping negative: exit 127 is never transport-failed", m.class !== "transport-failed");
+      check("mapping: backend-missing carries reason = class", m.reason === "backend-missing");
+    }
+    if (mode === "exit3") {
+      check("mapping negative: pin-refused is never unavailable", m.outcome !== "unavailable");
+    }
+    delete process.env.QA_STUB_MODE;
+  }
+
+  for (const [mode, wantClass, wantCode] of [
+    ["fact-no-progress", "no-progress-terminated", 70],
+    ["fact-dead-session", "dead-session", 74],
+    ["fact-unreachable", "backend-unreachable", 72],
+    ["fact-restarting", "backend-restarting-or-draining", 73],
+  ]) {
+    process.env.QA_STUB_MODE = mode;
+    clearLog();
+    const r = await verifier.execute({ request: "1. probe\nthis is a QA session", project: PROJECT }, CONTEXT);
+    const m = JSON.parse(firstLine(payloadOf(r)));
+    check(`fact: ${mode} -> ${wantClass} classified`,
+      m.class === wantClass && m.outcome === "classified" && m.exit_code === wantCode, JSON.stringify(m));
+    if (mode === "fact-no-progress") {
+      check("fact: evidence age carried", m.evidence_age_s === 901);
+      check("fact: partial output labelled, never report",
+        m.partial === true && m.outcome !== "report"
+        && payloadOf(r).includes("qa_verifier partial output:")
+        && payloadOf(r).includes("partial finding before stall"));
+      check("fact: classified first line for no-progress",
+        remainder(payloadOf(r)).split("\n")[0] === "qa_verifier classified: no-progress-terminated");
+    }
+    delete process.env.QA_STUB_MODE;
+  }
+
+  // Truncation teeth: >16 MiB partial is capped, labelled, never a report.
+  process.env.QA_STUB_MODE = "big-partial";
+  clearLog();
+  const bigResult = await verifier.execute({ request: "1. probe\nthis is a QA session", project: PROJECT }, CONTEXT);
+  const bigText = payloadOf(bigResult);
+  const bigMeta = JSON.parse(firstLine(bigText));
+  check("truncation: big partial is no-progress-terminated, truncated labelled",
+    bigMeta.class === "no-progress-terminated" && bigMeta.truncated === true && bigMeta.partial === true,
+    JSON.stringify(bigMeta));
+  check("truncation: payload bounded under the cap plus overhead",
+    bigText.length > 16 * 1024 * 1024 && bigText.length < 17100000, String(bigText.length));
+  check("truncation: truncation line is the final line",
+    bigText.trimEnd().endsWith("qa_verifier partial output truncated"));
+  check("truncation: session retained on big partial", bigMeta.session_id === "local-stub-big");
+  delete process.env.QA_STUB_MODE;
+
+  // Long activity completes untouched (plugin-side no-timer evidence).
+  process.env.QA_STUB_MODE = "long-activity";
+  clearLog();
+  const longResult = await verifier.execute({ request: "1. probe\nthis is a QA session", project: PROJECT }, CONTEXT);
+  const longText = payloadOf(longResult);
+  const longMeta = JSON.parse(firstLine(longText));
+  check("long-activity: report intact after multi-second activity",
+    longMeta.outcome === "report" && longMeta.class === "report"
+    && remainder(longText).includes("long activity line 6")
+    && remainder(longText).includes("long activity completed")
+    && longMeta.session_id === "local-stub-long"
+    && longMeta.elapsed_ms >= 2500,
+    JSON.stringify(longMeta));
+  delete process.env.QA_STUB_MODE;
+
+  // Abort forwarding, context.signal spelling, wrapper-fact stub (exits 71).
+  process.env.QA_STUB_MODE = "hang-session-partial";
+  clearLog();
+  const controller1 = new AbortController();
+  const pending1 = verifier.execute(
+    { request: "1. probe\nthis is a QA session", project: PROJECT },
+    { ...CONTEXT, signal: controller1.signal }
+  );
+  check("abort: hang stub running before forwarding", await waitForStubRunning());
+  controller1.abort();
+  let abortText1 = "";
+  let abortErr1 = null;
+  try {
+    abortText1 = payloadOf(await settleWithHarnessGuard(pending1));
+  } catch (err) {
+    abortErr1 = err;
+  }
+  const abortMeta1 = abortErr1 ? {} : JSON.parse(firstLine(abortText1));
+  check("abort: settles without natural exit, signalled/SIGTERM",
+    abortErr1 === null && abortMeta1.class === "signalled" && abortMeta1.signal === "SIGTERM"
+    && abortMeta1.outcome === "classified",
+    abortErr1 ? abortErr1.message : JSON.stringify(abortMeta1));
+  check("abort: session retained and partial labelled",
+    abortMeta1.session_id === "local-stub-hang" && abortMeta1.partial === true
+    && abortText1.includes("qa_verifier partial output:")
+    && abortText1.includes("partial finding line 2"));
+  delete process.env.QA_STUB_MODE;
+
+  // Abort forwarding, no-trap stub: dies by the forwarded SIGTERM itself.
+  process.env.QA_STUB_MODE = "hang-session-partial-notrap";
+  clearLog();
+  const controller2 = new AbortController();
+  const pending2 = verifier.execute(
+    { request: "1. probe\nthis is a QA session", project: PROJECT },
+    { ...CONTEXT, signal: controller2.signal }
+  );
+  check("abort notrap: hang stub running before forwarding", await waitForStubRunning());
+  controller2.abort();
+  let abortText2 = "";
+  let abortErr2 = null;
+  try {
+    abortText2 = payloadOf(await settleWithHarnessGuard(pending2));
+  } catch (err) {
+    abortErr2 = err;
+  }
+  const abortMeta2 = abortErr2 ? {} : JSON.parse(firstLine(abortText2));
+  check("abort notrap: close-signal path classifies signalled/SIGTERM",
+    abortErr2 === null && abortMeta2.class === "signalled" && abortMeta2.signal === "SIGTERM"
+    && abortMeta2.exit_code === null && abortMeta2.session_id === "local-stub-hang",
+    abortErr2 ? abortErr2.message : JSON.stringify(abortMeta2));
+  delete process.env.QA_STUB_MODE;
+
+  // Abort forwarding, V1 abort spelling (context.abort fake signal).
+  process.env.QA_STUB_MODE = "hang-session-partial-notrap";
+  clearLog();
+  const fakeSignal = makeFakeAbortSignal();
+  const pending3 = verifier.execute(
+    { request: "1. probe\nthis is a QA session", project: PROJECT },
+    { ...CONTEXT, signal: undefined, abort: fakeSignal }
+  );
+  check("abort spelling: hang stub running before forwarding", await waitForStubRunning());
+  fakeSignal.fire();
+  let abortText3 = "";
+  let abortErr3 = null;
+  try {
+    abortText3 = payloadOf(await settleWithHarnessGuard(pending3));
+  } catch (err) {
+    abortErr3 = err;
+  }
+  const abortMeta3 = abortErr3 ? {} : JSON.parse(firstLine(abortText3));
+  check("abort spelling: context.abort forwards to signalled/SIGTERM",
+    abortErr3 === null && abortMeta3.class === "signalled" && abortMeta3.signal === "SIGTERM",
+    abortErr3 ? abortErr3.message : JSON.stringify(abortMeta3));
+  delete process.env.QA_STUB_MODE;
+
+  // Pre-aborted signal: no spawn at all, classified signalled edge shape.
+  process.env.QA_STUB_MODE = "hang-session-partial-notrap";
+  clearLog();
+  const controller4 = new AbortController();
+  controller4.abort();
+  let preText = "";
+  let preErr = null;
+  try {
+    preText = payloadOf(await settleWithHarnessGuard(verifier.execute(
+      { request: "1. probe\nthis is a QA session", project: PROJECT },
+      { ...CONTEXT, signal: controller4.signal }
+    )));
+  } catch (err) {
+    preErr = err;
+  }
+  const preMeta = preErr ? {} : JSON.parse(firstLine(preText));
+  check("pre-aborted: classified signalled, null exit/signal, elapsed 0",
+    preErr === null && preMeta.class === "signalled" && preMeta.outcome === "classified"
+    && preMeta.exit_code === null && preMeta.signal === null && preMeta.elapsed_ms === 0,
+    preErr ? preErr.message : JSON.stringify(preMeta));
+  check("pre-aborted: wrapper never spawned", !fs.existsSync(LOG));
+  delete process.env.QA_STUB_MODE;
+
+  // Seam strip: plugin inputs cannot reach the wrapper test seam.
+  process.env.QA_VERIFIER_TEST_SEAM = "poll=1 window=2 grace=1";
+  process.env.QA_VERIFIER_WATCHDOG_TEST = "poll=1";
+  process.env.QA_STUB_MODE = "ok";
+  clearLog();
+  await verifier.execute({ request: "1. probe\nthis is a QA session", project: PROJECT }, CONTEXT);
+  const envRaw = fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8") : "";
+  check("seam strip: QA_STUB_MODE control reaches the child", envRaw.includes("QA_STUB_MODE=ok"));
+  check("seam strip: QA_VERIFIER_TEST_SEAM absent in child", !envRaw.includes("QA_VERIFIER_TEST_SEAM"));
+  check("seam strip: QA_VERIFIER_WATCHDOG_ keys absent in child", !envRaw.includes("QA_VERIFIER_WATCHDOG_TEST"));
+  delete process.env.QA_VERIFIER_TEST_SEAM;
+  delete process.env.QA_VERIFIER_WATCHDOG_TEST;
+  delete process.env.QA_STUB_MODE;
 
   // -------------------------------------------------------------------------
   // Restore: the four operations, the guards, and the incomplete outcome.
@@ -683,7 +1008,10 @@ async function negativeProofs() {
   fs.mkdirSync(mutDir, { recursive: true });
   const mutated = path.join(mutDir, "tools-shell.mjs");
   const source = fs.readFileSync(TOOLS_PATH, "utf8");
-  const shelled = source.replace("const EXEC_OPTIONS = {", "const EXEC_OPTIONS = { shell: true,");
+  const shelled = source.replace(
+    "const VERIFIER_SPAWN_OPTIONS = { shell: false,",
+    "const VERIFIER_SPAWN_OPTIONS = { shell: true,"
+  );
   check("negative proof: the scratch copy actually gained shell: true", shelled !== source);
   fs.writeFileSync(mutated, shelled);
 
@@ -703,20 +1031,34 @@ async function negativeProofs() {
     fs.existsSync(shellSentinel), shellRunError === null ? "" : shellRunError.message);
 
   // 2. Static scan: the shipped tool composes no shell command, reimplements
-  //    none of the provisioned policy, and copies no trees.
-  check("static: tools.js calls execFile, the array-argument form",
-    source.includes("promisify(execFile)") && source.includes("execFileAsync("));
+  //    none of the provisioned policy, copies no trees, and holds no timer or
+  //    backend reading of any kind.
+  check("static: verifier path spawns with an argv array",
+    source.includes("spawn(VERIFIER_PROGRAM"));
+  check("static: VERIFIER_SPAWN_OPTIONS pins shell false",
+    source.includes("VERIFIER_SPAWN_OPTIONS") && /shell\s*:\s*false/.test(source));
+  check("static: execFileAsync call site confined to the restore runner",
+    source.includes("promisify(execFile)")
+    && (source.match(/execFileAsync\(/g) || []).length === 1);
   check("static: tools.js names both provisioned programs",
     source.includes("qa-verifier") && source.includes("qa-restore"));
   check("static: tools.js contains no exec( call", !/(^|[^A-Za-z0-9_])exec\s*\(/.test(source));
   check("static: tools.js contains no execSync", !/execSync/.test(source));
   check("static: tools.js contains no shell: true", !/shell\s*:\s*true/.test(source));
+  check("static: tools.js contains no setTimeout (no plugin timer)", !source.includes("setTimeout"));
+  check("static: tools.js contains no spawn timeout option", !/timeout\s*:/.test(source));
   check("static: tools.js contains no pin-guard logic",
     !/pin.?guard|approvals? bypass|bypass/i.test(source));
   check("static: tools.js contains no profile or deny-list logic",
     !/deny.?list|--profile|\bprofile\b/i.test(source));
   check("static: tools.js contains no tree-copy logic",
     !/cp -r|cpSync|rm -rf|readdirSync/.test(source));
+  check("static: backend-name battery clean over tools.js",
+    backendBatteryHits(source).length === 0, backendBatteryHits(source).join(","));
+  const plantedPath = path.join(mutDir, "tools-planted.mjs");
+  fs.writeFileSync(plantedPath, `${source}\n// hermes .hermes gateway_state state.db agent.log gateway.pid setsid\n`);
+  check("static negative: backend battery bites on a planted scratch copy",
+    backendBatteryHits(fs.readFileSync(plantedPath, "utf8")).length > 0);
 
   // 3. The stubs themselves author no verdict, so a green run is not a canned
   //    "all good".

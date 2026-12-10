@@ -11,7 +11,10 @@ set -euo pipefail
 # the standing discouragement from changing the project folder and the /tmp
 # install directive. It installs two marker-owned helpers on PATH:
 #   ~/.local/bin/qa-verifier  a minimal one-shot transport (no file-mode floor;
-#                             the project folder stays writable during a call)
+#                             the project folder stays writable during a call);
+#                             bounded, classified transport (AG13): INT/TERM
+#                             forwarding to the backend child group and an
+#                             evidence-only no-progress watchdog, no ceiling
 #   ~/.local/bin/qa-restore   a narrow snapshot/compare/restore helper the QA
 #                             bridge uses for post-call project-state cleanup
 #
@@ -88,6 +91,9 @@ Usage: provisionVerifier.sh [--check [--negative]] [--dry-run] [--help|-h]
                     via file, report-only stdout (transport lines on stderr),
                     quoted-only pin guard (refuses unpinned, exit 3). A minimal
                     transport: the project folder stays writable during a call.
+                    Bounded, classified transport (AG13): INT/TERM forwarding
+                    to the backend child group and an evidence-only
+                    no-progress watchdog — no wall-clock ceiling anywhere.
     ~/.local/bin/qa-restore                      the narrow helper: snapshot /
                     compare / restore / cleanup of the project folder for the
                     bridge's post-call project-state cleanup (no general write)
@@ -109,8 +115,8 @@ Usage: provisionVerifier.sh [--check [--negative]] [--dry-run] [--help|-h]
   Options:
     --check       run the embedded 9-probe suite without reprovisioning
                   (floor-removal, discouragement/tmp, floor-refusal, pin-guard,
-                  output-contract, idempotence, wrapper-contract, restore-helper,
-                  shipping-boundary)
+                  output-contract, idempotence, wrapper-contract including
+                  bounded-call legs, restore-helper, shipping-boundary)
     --negative    only with --check: additionally run the negative proofs —
                   probe 1 reconstructs the old chmod a-w floor and shows the
                   same write is refused (proving the floor was actually
@@ -528,26 +534,495 @@ HERMES_ARGS=(-p "$PROFILE" chat)
 [[ -n "$RESUME" ]] && HERMES_ARGS+=(--resume "$RESUME")
 HERMES_ARGS+=(--oneshot -Q --query-file "$REQUEST_FILE")
 
-set +e
-hermes "${HERMES_ARGS[@]}" >"$OUT_FILE" 2>&1
-rc=$?
-set -e
+# --- Bounded, classified transport -------------------------------------------
+# The wrapper owns the backend child as a process group: INT/TERM addressed to
+# the wrapper are forwarded to that group (TERM/INT, then a grace period, then
+# KILL), and a no-progress watchdog terminates the group only when every
+# relied-on evidence kind has been stale beyond its window AND the backend
+# subtree shows no CPU progression. There is deliberately no elapsed-time
+# ceiling anywhere here: a long call backed by fresh evidence is never ended
+# for how long it has run, only for the loss of that evidence.
+POLL_S=15
+WINDOW_S=900
+GRACE_S=10
+STATUS_TTL_S=86400
+# Test-only seam (wrapper-internal; probes only). The plugin strips this key
+# from the child environment, so it is unreachable from plugin inputs:
+#   QA_VERIFIER_TEST_SEAM="poll=<int> window=<int> grace=<int>"
+if [[ -n "${QA_VERIFIER_TEST_SEAM:-}" ]]; then
+  for _seam_token in $QA_VERIFIER_TEST_SEAM; do
+    case "$_seam_token" in
+      poll=*|window=*|grace=*)
+        _seam_value="${_seam_token#*=}"
+        if [[ "$_seam_value" =~ ^[0-9]+$ ]]; then
+          case "$_seam_token" in
+            poll=*)   POLL_S="$_seam_value" ;;
+            window=*) WINDOW_S="$_seam_value" ;;
+            grace=*)  GRACE_S="$_seam_value" ;;
+          esac
+        fi
+        ;;
+    esac
+  done
+  unset _seam_token _seam_value
+fi
+
+PENDING_SIGNAL=""
+SESSION_LATCHED=""
+SESSION_EMITTED=0
+CHILD=""
+CHILD_GROUP_OK=0
+CHILD_RC=0
+STARTED_EPOCH="$(date +%s)"
+STATUS_STATE="running"
+STATUS_CLASS=""
+STATUS_SIGNAL=""
+STATUS_EVIDENCE_AGE=""
+STATUS_ELAPSED=""
+STATUS_DIR="${TMPDIR:-/tmp}/qa-verifier-status"
+STATUS_FILE=""
+STATUS_TMP=""
+SCAN_OFFSET=0
+K1_TUPLE=""
+K2_TUPLE=""
+K3_TUPLE=""
+K1_LAST="$STARTED_EPOCH"
+K2_LAST="$STARTED_EPOCH"
+K3_LAST="$STARTED_EPOCH"
+PREV_CPU_SUM=0
+CPU_SUM=0
+CPU_PROGRESS=0
+OTHER_RUNNING=0
+
+# Handlers only set a flag; the poll loop acts on it at once (the wait below
+# is interruptible). HUP/PIPE are ignored so host death cannot kill the
+# wrapper by signal and fact emission to a dead reader fails soft.
+trap 'PENDING_SIGNAL=INT' INT
+trap 'PENDING_SIGNAL=TERM' TERM
+trap '' HUP PIPE
+
+# Per-call status record: mktemp-created (collision-free), rewritten by
+# sibling temp + rename at each state change, never removed by the EXIT trap
+# (handled terminations leave it for the reader; a 24h TTL sweep at wrapper
+# start reclaims stale records, including the SIGKILL-of-wrapper residual).
+mkdir -p "$STATUS_DIR" 2>/dev/null || STATUS_DIR=""
+if [[ -n "$STATUS_DIR" ]]; then
+  _now_s="$(date +%s)"
+  for _sf in "$STATUS_DIR"/*; do
+    [[ -e "$_sf" ]] || continue
+    _mt="$(stat -c %Y "$_sf" 2>/dev/null || echo 0)"
+    if [[ "$_mt" =~ ^[0-9]+$ ]] && (( _now_s - _mt > STATUS_TTL_S )); then
+      rm -f "$_sf" 2>/dev/null || true
+    fi
+  done
+  STATUS_TMP="$STATUS_DIR/.update.$$"
+  STATUS_FILE="$(mktemp "$STATUS_DIR/record.XXXXXX" 2>/dev/null || true)"
+  trap 'rm -f "$REQUEST_FILE" "$OUT_FILE" "$OUT_FILE.body" "$STATUS_TMP"' EXIT
+fi
+
+update_status() {
+  [[ -n "$STATUS_FILE" && -n "$STATUS_DIR" && -n "$STATUS_TMP" ]] || return 0
+  local _updated
+  _updated="$(date +%s)"
+  {
+    printf 'v=1\n'
+    printf 'pid=%s\n' "$$"
+    printf 'child_pid=%s\n' "$CHILD"
+    printf 'started=%s\n' "$STARTED_EPOCH"
+    printf 'updated=%s\n' "$_updated"
+    printf 'state=%s\n' "$STATUS_STATE"
+    printf 'session_id=%s\n' "$SESSION_LATCHED"
+    printf 'class=%s\n' "$STATUS_CLASS"
+    printf 'signal=%s\n' "$STATUS_SIGNAL"
+    printf 'evidence_age_s=%s\n' "$STATUS_EVIDENCE_AGE"
+    printf 'elapsed_s=%s\n' "$STATUS_ELAPSED"
+    printf 'project=%s\n' "$PROJECT"
+    printf 'resume=%s\n' "$RESUME"
+  } > "$STATUS_TMP" 2>/dev/null || return 0
+  mv -f "$STATUS_TMP" "$STATUS_FILE" 2>/dev/null || true
+  return 0
+}
+
+latch_session() {
+  local _id="$1"
+  [[ -n "$_id" ]] || return 0
+  if [[ -z "$SESSION_LATCHED" ]]; then
+    SESSION_LATCHED="$_id"
+  fi
+  if [[ "$SESSION_EMITTED" -eq 0 && "$SESSION_LATCHED" == "$_id" ]]; then
+    SESSION_EMITTED=1
+    echo "session_id: $SESSION_LATCHED" >&2 || true
+    if [[ "$STATUS_STATE" == "running" ]]; then
+      update_status || true
+    fi
+  fi
+  return 0
+}
+
+# Channel 1: incremental scan of the merged capture for the two transport
+# spellings the backend appends (both are wrapper-internal shapes).
+scan_capture() {
+  [[ -f "$OUT_FILE" ]] || return 0
+  local _size _line
+  _size="$(stat -c %s "$OUT_FILE" 2>/dev/null || echo 0)"
+  [[ "$_size" =~ ^[0-9]+$ ]] || return 0
+  if (( _size > SCAN_OFFSET )); then
+    while IFS= read -r _line || [[ -n "${_line:-}" ]]; do
+      if [[ "$_line" =~ ^session_id:[[:space:]]*([^[:space:]]+) ]]; then
+        latch_session "${BASH_REMATCH[1]}" || true
+      elif [[ "$_line" =~ ^Session:[[:space:]]*([^[:space:]]+) ]]; then
+        latch_session "${BASH_REMATCH[1]}" || true
+      fi
+    done < <(tail -c "+$((SCAN_OFFSET + 1))" "$OUT_FILE" 2>/dev/null || true)
+    SCAN_OFFSET="$_size"
+  fi
+  return 0
+}
+
+count_other_running() {
+  OTHER_RUNNING=0
+  [[ -n "$STATUS_DIR" && -d "$STATUS_DIR" ]] || return 0
+  local _f
+  for _f in "$STATUS_DIR"/*; do
+    [[ -f "$_f" ]] || continue
+    if [[ -n "$STATUS_FILE" && "$_f" == "$STATUS_FILE" ]]; then
+      continue
+    fi
+    if grep -q '^state=running$' "$_f" 2>/dev/null; then
+      OTHER_RUNNING=$((OTHER_RUNNING + 1))
+    fi
+  done
+  return 0
+}
+
+# Channel 3 (fresh starts only, sole-call guarded): newest session row for
+# this profile created at/after launch, read-only. Any failure (no python3,
+# schema drift, locked db) disables this channel silently.
+lookup_db_session() {
+  if [[ -n "$RESUME" || -n "$SESSION_LATCHED" ]]; then
+    return 0
+  fi
+  count_other_running || true
+  if [[ "$OTHER_RUNNING" -gt 0 ]]; then
+    return 0
+  fi
+  local _db _sid
+  _db="$HOME/.hermes/profiles/$PROFILE/state.db"
+  [[ -f "$_db" ]] || return 0
+  command -v python3 >/dev/null 2>&1 || return 0
+  _sid="$(python3 -c '
+import sqlite3, sys
+try:
+    con = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True)
+    row = con.execute(
+        "SELECT id FROM sessions WHERE profile_name = ? AND started_at >= ? ORDER BY started_at DESC LIMIT 1",
+        (sys.argv[2], float(sys.argv[3])),
+    ).fetchone()
+    if row and row[0]:
+        print(row[0])
+except Exception:
+    pass
+' "$_db" "$PROFILE" "$STARTED_EPOCH" 2>/dev/null || true)"
+  _sid="$(printf '%s' "$_sid" | head -n 1)"
+  if [[ "$_sid" =~ ^[^[:space:]]+$ ]]; then
+    latch_session "$_sid" || true
+  fi
+  return 0
+}
+
+evidence_tuple() {
+  if [[ -e "$1" ]]; then
+    stat -c '%s:%Y' "$1" 2>/dev/null || echo missing
+  else
+    echo missing
+  fi
+}
+
+k3_path() {
+  if [[ -e "$HOME/.hermes/profiles/$PROFILE/state.db-wal" ]]; then
+    echo "$HOME/.hermes/profiles/$PROFILE/state.db-wal"
+  else
+    echo "$HOME/.hermes/profiles/$PROFILE/state.db"
+  fi
+}
+
+poll_evidence() {
+  local _now _t _p
+  _now="$(date +%s)"
+  _t="$(evidence_tuple "$OUT_FILE")"
+  if [[ "$_t" != "$K1_TUPLE" ]]; then
+    K1_TUPLE="$_t"; K1_LAST="$_now"
+  fi
+  _t="$(evidence_tuple "$HOME/.hermes/profiles/$PROFILE/logs/agent.log")"
+  if [[ "$_t" != "$K2_TUPLE" ]]; then
+    K2_TUPLE="$_t"; K2_LAST="$_now"
+  fi
+  _p="$(k3_path)"
+  _t="$(evidence_tuple "$_p")"
+  if [[ "$_t" != "$K3_TUPLE" ]]; then
+    K3_TUPLE="$_t"; K3_LAST="$_now"
+  fi
+  return 0
+}
+
+cpu_of_pid() {
+  local _line _rest
+  _line="$(cat "/proc/$1/stat" 2>/dev/null || true)"
+  if [[ -z "$_line" ]]; then
+    echo 0
+    return 0
+  fi
+  _rest="${_line##*) }"
+  printf '%s\n' "$_rest" | awk '{s=$12+$13; print s+0}' 2>/dev/null || echo 0
+  return 0
+}
+
+# CPU progression veto: sum utime+stime over each root's subtree (root plus
+# descendants, enumerated by a pgrep -P BFS). Unreadable entries contribute 0;
+# a computation failure can never fabricate a veto.
+compute_cpu_sum() {
+  CPU_SUM=0
+  local -a _queue=("$@")
+  local -A _seen=()
+  local _pid _c _child
+  while [[ ${#_queue[@]} -gt 0 ]]; do
+    _pid="${_queue[0]}"
+    _queue=("${_queue[@]:1}")
+    if [[ -n "${_seen[$_pid]:-}" ]]; then
+      continue
+    fi
+    _seen["$_pid"]=1
+    _c="$(cpu_of_pid "$_pid")"
+    if [[ "$_c" =~ ^[0-9]+$ ]]; then
+      CPU_SUM=$((CPU_SUM + _c))
+    fi
+    for _child in $(pgrep -P "$_pid" 2>/dev/null || true); do
+      if [[ -z "${_seen[$_child]:-}" ]]; then
+        _queue+=("$_child")
+      fi
+    done
+  done
+  return 0
+}
+
+gateway_daemon_pid() {
+  local _f
+  _f="$HOME/.hermes/gateway.pid"
+  if [[ ! -f "$_f" ]]; then
+    echo ""
+    return 0
+  fi
+  sed -n 's/.*"pid"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$_f" 2>/dev/null | head -n 1 || true
+  return 0
+}
+
+measure_cpu_progress() {
+  local -a _roots=()
+  local _gw
+  [[ -n "$CHILD" ]] && _roots+=("$CHILD")
+  _gw="$(gateway_daemon_pid)"
+  if [[ "$_gw" =~ ^[0-9]+$ ]]; then
+    _roots+=("$_gw")
+  fi
+  compute_cpu_sum "${_roots[@]}" || true
+  CPU_PROGRESS=0
+  if (( CPU_SUM > PREV_CPU_SUM )); then
+    CPU_PROGRESS=1
+  fi
+  PREV_CPU_SUM="$CPU_SUM"
+  return 0
+}
 
 # Split transport metadata from the report: the report is relayed verbatim.
 # Only the transport lines are removed — nothing the verifier wrote is touched.
-SESSION_ID="$(sed -n 's/^session_id:[[:space:]]*//p' "$OUT_FILE" | tail -n 1)"
-grep -v -e '^session_id:[[:space:]]*' -e '^↻ Resumed session ' "$OUT_FILE" | sed -e '${/^[[:space:]]*$/d}' > "$OUT_FILE.body"
+make_body() {
+  grep -v -e '^session_id:[[:space:]]*' -e '^Session:[[:space:]]*' -e '^↻ Resumed session ' "$OUT_FILE" 2>/dev/null \
+    | sed -e '${/^[[:space:]]*$/d}' > "$OUT_FILE.body" || true
+  return 0
+}
 
-if [[ -n "$SESSION_ID" ]]; then
-  echo "session_id: $SESSION_ID" >&2
+emit_facts() {
+  local _cls="$1" _sig="${2:-}" _evage="${3:-}"
+  STATUS_ELAPSED=$(( $(date +%s) - STARTED_EPOCH ))
+  echo "qa_verifier_class: $_cls" >&2 || true
+  if [[ -n "$_sig" ]]; then
+    echo "qa_verifier_signal: $_sig" >&2 || true
+  fi
+  echo "qa_verifier_elapsed_s: $STATUS_ELAPSED" >&2 || true
+  if [[ -n "$_evage" ]]; then
+    echo "qa_verifier_evidence_age_s: $_evage" >&2 || true
+    STATUS_EVIDENCE_AGE="$_evage"
+  fi
+  return 0
+}
+
+signal_group() {
+  local _sig="$1"
+  [[ -n "$CHILD" ]] || return 0
+  if [[ "$CHILD_GROUP_OK" -eq 1 ]]; then
+    kill -s "$_sig" "-$CHILD" 2>/dev/null || true
+  else
+    kill -s "$_sig" "$CHILD" 2>/dev/null || true
+  fi
+  return 0
+}
+
+# Send a signal to the child group, wait up to the grace period for the child
+# to die (a second trapped signal escalates at once), then KILL the group.
+terminate_child() {
+  local _sig="$1" _iters=0 _max _rc=0
+  PENDING_SIGNAL=""
+  signal_group "$_sig"
+  _max=$((GRACE_S * 5))
+  while kill -0 "$CHILD" 2>/dev/null; do
+    if [[ -n "$PENDING_SIGNAL" ]]; then
+      break
+    fi
+    if (( _iters >= _max )); then
+      break
+    fi
+    sleep 0.2 >/dev/null 2>&1 || true
+    _iters=$((_iters + 1))
+  done
+  if kill -0 "$CHILD" 2>/dev/null; then
+    signal_group KILL
+  fi
+  while kill -0 "$CHILD" 2>/dev/null; do
+    set +e
+    wait "$CHILD" 2>/dev/null
+    _rc=$?
+    set -e
+  done
+  CHILD_RC="$_rc"
+  return 0
+}
+
+# Evidence baselines at launch, then the supervised background launch. With
+# setsid the child leads its own process group (PGID = child pid); without it
+# group operations degrade to signalling the child pid alone. The subshell
+# `trap - INT` before exec resets the SIGINT disposition: a background launch
+# from this shell would otherwise inherit SIGINT ignored, and a forwarded
+# interrupt would be silently ignored by a default-disposition backend child
+# until the grace KILL. Exec preserves the subshell pid, so $! below is still
+# the group leader the forwarder/watchdog signal; HUP/PIPE ignore posture and
+# TERM handling are unaffected.
+K1_TUPLE="$(evidence_tuple "$OUT_FILE")"
+K2_TUPLE="$(evidence_tuple "$HOME/.hermes/profiles/$PROFILE/logs/agent.log")"
+K3_TUPLE="$(evidence_tuple "$(k3_path)")"
+update_status || true
+if [[ -n "$RESUME" ]]; then
+  latch_session "$RESUME" || true
 fi
 
+if command -v setsid >/dev/null 2>&1; then
+  ( trap - INT; exec setsid hermes "${HERMES_ARGS[@]}" ) >"$OUT_FILE" 2>&1 &
+  CHILD_GROUP_OK=1
+else
+  ( trap - INT; exec hermes "${HERMES_ARGS[@]}" ) >"$OUT_FILE" 2>&1 &
+  CHILD_GROUP_OK=0
+fi
+CHILD=$!
+update_status || true
+measure_cpu_progress || true
+
+while kill -0 "$CHILD" 2>/dev/null; do
+  if [[ -n "$PENDING_SIGNAL" ]]; then
+    _pend="$PENDING_SIGNAL"
+    case "$_pend" in
+      INT)  _sig_name="SIGINT" ;;
+      TERM) _sig_name="SIGTERM" ;;
+      *)    _pend="TERM"; _sig_name="SIGTERM" ;;
+    esac
+    terminate_child "$_pend" || true
+    scan_capture || true
+    make_body || true
+    cat "$OUT_FILE.body" || true
+    STATUS_STATE="signalled"
+    STATUS_CLASS="signalled"
+    STATUS_SIGNAL="$_sig_name"
+    emit_facts "signalled" "$_sig_name" "" || true
+    update_status || true
+    exit 71
+  fi
+
+  scan_capture || true
+  if [[ -z "$SESSION_LATCHED" ]]; then
+    lookup_db_session || true
+  fi
+  poll_evidence || true
+  measure_cpu_progress || true
+
+  _now_s="$(date +%s)"
+  _age1=$((_now_s - K1_LAST))
+  _age2=$((_now_s - K2_LAST))
+  _age3=$((_now_s - K3_LAST))
+  _stalest="$_age1"
+  if (( _age2 > _stalest )); then _stalest="$_age2"; fi
+  if (( _age3 > _stalest )); then _stalest="$_age3"; fi
+  if (( _age1 > WINDOW_S && _age2 > WINDOW_S && _age3 > WINDOW_S && CPU_PROGRESS == 0 )); then
+    terminate_child TERM || true
+    scan_capture || true
+    make_body || true
+    cat "$OUT_FILE.body" || true
+    STATUS_STATE="no-progress-terminated"
+    STATUS_CLASS="no-progress-terminated"
+    STATUS_SIGNAL=""
+    emit_facts "no-progress-terminated" "" "$_stalest" || true
+    update_status || true
+    exit 70
+  fi
+
+  if [[ -n "$PENDING_SIGNAL" ]]; then
+    continue
+  fi
+  sleep "$POLL_S" >/dev/null 2>&1 &
+  _sleep_pid=$!
+  wait "$_sleep_pid" 2>/dev/null || true
+done
+
+set +e
+wait "$CHILD" 2>/dev/null
+rc=$?
+set -e
+
+scan_capture || true
+make_body || true
+
 if [[ $rc -ne 0 ]]; then
-  echo "qa-verifier: verifier exited $rc" >&2
-  cat "$OUT_FILE.body" >&2
+  # Derived classes from wrapper-side capture/state shapes only (the capture
+  # shapes are unstable by precedent, so an unrecognised shape falls through
+  # to legacy propagation below).
+  _derived=""
+  _derived_rc=0
+  if [[ -n "$RESUME" ]] && grep -qE 'No session found matching|No previous CLI session' "$OUT_FILE" 2>/dev/null; then
+    _derived="dead-session"; _derived_rc=74
+  else
+    _gw_state="$(sed -n 's/.*"gateway_state"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$HOME/.hermes/gateway_state.json" 2>/dev/null | head -n 1 || true)"
+    if [[ -n "$_gw_state" && "$_gw_state" != "running" ]]; then
+      _derived="backend-restarting-or-draining"; _derived_rc=73
+    elif grep -q 'Gateway connection/read failed' "$OUT_FILE" 2>/dev/null; then
+      _derived="backend-unreachable"; _derived_rc=72
+    fi
+  fi
+  if [[ -n "$_derived" ]]; then
+    cat "$OUT_FILE.body" || true
+    STATUS_STATE="$_derived"
+    STATUS_CLASS="$_derived"
+    emit_facts "$_derived" "" "" || true
+    update_status || true
+    exit "$_derived_rc"
+  fi
+  echo "qa-verifier: verifier exited $rc" >&2 || true
+  cat "$OUT_FILE.body" >&2 || true
+  STATUS_STATE="failed"
+  STATUS_ELAPSED=$(( $(date +%s) - STARTED_EPOCH ))
+  update_status || true
   exit "$rc"
 fi
 
+STATUS_STATE="completed"
+STATUS_ELAPSED=$(( $(date +%s) - STARTED_EPOCH ))
+update_status || true
 cat "$OUT_FILE.body"
 WTEMPLATE
 }
@@ -1338,6 +1813,499 @@ probe_idempotence() {
   return 0
 }
 
+# --- bounded-call probe legs (AG13) -----------------------------------------
+# Scratch-HOME stub-backend harness: a stub hermes shadowed on PATH, a pinned
+# profile config copied from the real profile content, a per-leg TMPDIR (so
+# status records and wrapper temps land in scratch), and the wrapper test seam
+# shortening poll/window/grace. Every leg runs under an outer guard labelled
+# test-harness-only below (timeout(1) foreground, bounded polling in the
+# background) so a defective watchdog cannot hang the suite — never a product
+# ceiling, never cited as one.
+
+write_bounded_stub_hermes() {
+  local path="$1"
+  cat > "$path" <<'EOS'
+#!/usr/bin/env bash
+set -u
+STUB_DIR="${QA_STUB_DIR:?}"
+MODE="${QA_STUB_MODE:-hang-silent}"
+printf '%s\n' "$$" > "$STUB_DIR/stub.pid"
+hang_loop() {
+  while true; do sleep 5 >/dev/null 2>&1 & wait $!; done
+}
+case "$MODE" in
+  hang-silent)
+    trap 'printf term > "$STUB_DIR/term.marker"; exit 0' TERM
+    trap 'printf int > "$STUB_DIR/int.marker"; exit 0' INT
+    echo "Session: stub-session-hang"
+    hang_loop
+    ;;
+  session-then-hang)
+    trap 'printf term > "$STUB_DIR/term.marker"; exit 0' TERM
+    trap 'printf int > "$STUB_DIR/int.marker"; exit 0' INT
+    echo "session_id: stub-session-then-hang"
+    hang_loop
+    ;;
+  partial-then-hang)
+    trap 'printf term > "$STUB_DIR/term.marker"; exit 0' TERM
+    trap 'printf int > "$STUB_DIR/int.marker"; exit 0' INT
+    echo "partial body line 1"
+    echo "partial body line 2"
+    hang_loop
+    ;;
+  signal-default)
+    # Default-disposition shape: no handler installs anything; the process
+    # image is replaced by a plain sleep with the default SIGINT action.
+    echo "session_id: stub-signal-default-session"
+    exec sleep 300
+    ;;
+  signal-accepting)
+    # Explicit handlers: a bash trap on INT cannot be installed when the
+    # launch inherited SIGINT ignored, so this signal-accepting shape uses
+    # python handlers (it accepts TERM and INT by construction).
+    exec python3 - "$STUB_DIR" <<'PYEOF'
+import os, signal, sys, time
+d = sys.argv[1]
+def _handler(sig, _frm):
+    if sig == signal.SIGTERM:
+        open(os.path.join(d, "term.marker"), "w").write("term")
+    else:
+        open(os.path.join(d, "int.marker"), "w").write("int")
+    sys.exit(0)
+signal.signal(signal.SIGTERM, _handler)
+signal.signal(signal.SIGINT, _handler)
+print("session_id: stub-signal-session", flush=True)
+while True:
+    time.sleep(0.2)
+PYEOF
+    ;;
+  activity-output)
+    echo "session_id: stub-activity-output"
+    for i in 1 2 3 4 5 6 7; do
+      echo "activity progress $i"
+      sleep 1
+    done
+    echo "final report body line"
+    exit 0
+    ;;
+  activity-liveness)
+    echo "session_id: stub-activity-liveness"
+    mkdir -p "$HOME/.hermes/profiles/qa_verifier/logs"
+    for i in 1 2 3 4 5 6 7; do
+      printf 'tick %s\n' "$i" >> "$HOME/.hermes/profiles/qa_verifier/logs/agent.log"
+      printf 'tick %s\n' "$i" >> "$HOME/.hermes/profiles/qa_verifier/state.db-wal"
+      sleep 1
+    done
+    echo "final report body line"
+    exit 0
+    ;;
+  db-session)
+    trap 'printf term > "$STUB_DIR/term.marker"; exit 0' TERM
+    trap 'printf int > "$STUB_DIR/int.marker"; exit 0' INT
+    mkdir -p "$HOME/.hermes/profiles/qa_verifier"
+    python3 - "$HOME/.hermes/profiles/qa_verifier/state.db" <<'PYEOF'
+import sqlite3, sys, time
+con = sqlite3.connect(sys.argv[1])
+con.execute("CREATE TABLE IF NOT EXISTS sessions (id TEXT, profile_name TEXT, started_at REAL)")
+con.execute("INSERT INTO sessions (id, profile_name, started_at) VALUES (?, ?, ?)",
+            ("stub-db-session", "qa_verifier", time.time()))
+con.commit()
+con.close()
+PYEOF
+    hang_loop
+    ;;
+  fail-dead-session)
+    echo "No session found matching stub-dead-session"
+    exit 1
+    ;;
+  fail-unreachable)
+    echo "Gateway connection/read failed: stub backend unreachable"
+    exit 1
+    ;;
+  fail-restarting)
+    mkdir -p "$HOME/.hermes"
+    printf '{"gateway_state":"draining"}\n' > "$HOME/.hermes/gateway_state.json"
+    echo "gateway is draining (stub)"
+    exit 1
+    ;;
+esac
+exit 0
+EOS
+  chmod 0755 "$path" || true
+  return 0
+}
+
+bnd_setup_leg() {
+  local root="$1" name="$2"
+  BND_DIR="$root/$name"
+  BND_HOME="$BND_DIR/home"
+  BND_TMP="$BND_DIR/tmp"
+  BND_PROJ="$BND_DIR/project"
+  BND_REQ="$BND_DIR/request.txt"
+  BND_OUT="$BND_DIR/out.txt"
+  BND_ERR="$BND_DIR/err.txt"
+  mkdir -p "$BND_HOME/.hermes/profiles/qa_verifier/logs" "$BND_TMP" "$BND_PROJ" || true
+  if [[ -f "$PROFILE_DIR/config.yaml" ]]; then
+    cp "$PROFILE_DIR/config.yaml" "$BND_HOME/.hermes/profiles/qa_verifier/config.yaml" || true
+  fi
+  printf '1. bounded probe\nthis is a QA session\n' > "$BND_REQ" || true
+  : > "$BND_OUT"; : > "$BND_ERR"
+  return 0
+}
+
+# Foreground leg under timeout 30: a test-harness-only outer guard (so a
+# defective watchdog cannot hang the suite), never a product ceiling.
+bnd_run_wrapper() {
+  local mode="$1" seam="$2"
+  shift 2
+  BND_RC=0
+  timeout 30 env HOME="$BND_HOME" PATH="$BND_BIN:$BND_ORIG_PATH" TMPDIR="$BND_TMP" \
+    QA_VERIFIER_PROJECT="$BND_PROJ" QA_VERIFIER_TEST_SEAM="$seam" \
+    QA_STUB_MODE="$mode" QA_STUB_DIR="$BND_DIR" \
+    "$WRAPPER" "$@" < "$BND_REQ" > "$BND_OUT" 2> "$BND_ERR" || BND_RC=$?
+  return 0
+}
+
+# Background leg: the wrapper pid is captured directly (no timeout wrapper),
+# and the probe's own bounded polling below is the harness-only outer guard.
+bnd_launch_wrapper() {
+  local mode="$1" seam="$2"
+  env HOME="$BND_HOME" PATH="$BND_BIN:$BND_ORIG_PATH" TMPDIR="$BND_TMP" \
+    QA_VERIFIER_PROJECT="$BND_PROJ" QA_VERIFIER_TEST_SEAM="$seam" \
+    QA_STUB_MODE="$mode" QA_STUB_DIR="$BND_DIR" \
+    "$WRAPPER" < "$BND_REQ" > "$BND_OUT" 2> "$BND_ERR" &
+  BND_WPID=$!
+  return 0
+}
+
+bnd_wait_pid_dead() {
+  local pid="$1" tries="${2:-100}" i=0
+  [[ "$pid" =~ ^[0-9]+$ ]] || return 1
+  while (( i < tries )); do
+    kill -0 "$pid" 2>/dev/null || return 0
+    sleep 0.2
+    i=$((i + 1))
+  done
+  return 1
+}
+
+bnd_wait_file_contains() {
+  local file="$1" pat="$2" tries="${3:-100}" i=0
+  while (( i < tries )); do
+    if grep -qF -- "$pat" "$file" 2>/dev/null; then
+      return 0
+    fi
+    sleep 0.2
+    i=$((i + 1))
+  done
+  return 1
+}
+
+bnd_stub_pid() {
+  if [[ -f "$BND_DIR/stub.pid" ]]; then
+    cat "$BND_DIR/stub.pid" 2>/dev/null || true
+  fi
+  return 0
+}
+
+bnd_wait_wrapper_exit() {
+  local rc=0
+  [[ -n "${BND_WPID:-}" ]] || return 0
+  wait "$BND_WPID" 2>/dev/null || rc=$?
+  BND_RC="$rc"
+  return 0
+}
+
+bnd_temps_present() {
+  local hits
+  hits="$(find "$BND_TMP" -maxdepth 1 \( -name 'qa-verifier-request.*' -o -name 'qa-verifier-report.*' \) -print 2>/dev/null)"
+  [[ -n "$hits" ]]
+}
+
+bnd_cleanup_stub() {
+  local sp
+  sp="$(bnd_stub_pid)"
+  if [[ "$sp" =~ ^[0-9]+$ ]]; then
+    kill -TERM "-$sp" 2>/dev/null || kill -TERM "$sp" 2>/dev/null || true
+    if ! bnd_wait_pid_dead "$sp" 25; then
+      kill -KILL "-$sp" 2>/dev/null || kill -KILL "$sp" 2>/dev/null || true
+    fi
+  fi
+  return 0
+}
+
+probe_wrapper_contract_bounded() {
+  local scratch="$1"
+  local bok=1 bev=""
+  local broot="$scratch/bounded"
+  mkdir -p "$broot/bin" || true
+  BND_BIN="$broot/bin"
+  BND_ORIG_PATH="$PATH"
+  BND_WPID=""
+  BND_RC=0
+  write_bounded_stub_hermes "$BND_BIN/hermes" || true
+  cat > "$broot/reset-int.py" <<'PYEOF'
+import os, signal, sys
+signal.signal(signal.SIGINT, signal.SIG_DFL)
+os.execv(sys.argv[1], [sys.argv[1]])
+PYEOF
+  if [[ ! -f "$PROFILE_DIR/config.yaml" ]]; then
+    probe_fail "wrapper_contract-bounded" "real profile config missing ($PROFILE_DIR/config.yaml) — cannot stage scratch HOME"
+    return 0
+  fi
+
+  local legok lev sp dur t0 t1 exp
+
+  # (i) Early emission: session line on wrapper stderr while the stub still
+  # runs, and the running status record carries the same id.
+  bnd_setup_leg "$broot" "early"
+  bnd_launch_wrapper "session-then-hang" "poll=1 window=30 grace=1"
+  legok=1; lev=""
+  if ! bnd_wait_file_contains "$BND_ERR" "session_id: stub-session-then-hang" 100; then
+    legok=0; lev+="no early session_id on wrapper stderr while running; "
+  fi
+  sp="$(bnd_stub_pid)"
+  if [[ "$sp" =~ ^[0-9]+$ ]] && ! kill -0 "$sp" 2>/dev/null; then
+    legok=0; lev+="stub already dead at early-emission observation; "
+  fi
+  if ! grep -R -q '^state=running$' "$BND_TMP/qa-verifier-status" 2>/dev/null; then
+    legok=0; lev+="no running status record during early emission; "
+  fi
+  if ! grep -R -q '^session_id=stub-session-then-hang$' "$BND_TMP/qa-verifier-status" 2>/dev/null; then
+    legok=0; lev+="running status record lacks the session id; "
+  fi
+  kill -TERM "$BND_WPID" 2>/dev/null || true
+  bnd_wait_wrapper_exit || true
+  if [[ "$BND_RC" -ne 71 ]]; then legok=0; lev+="early-leg cleanup rc=$BND_RC want71; "; fi
+  if [[ "$legok" -eq 1 ]]; then echo "bounded leg early-session: ok"; else bev+="early-session: $lev"; bok=0; fi
+  bnd_cleanup_stub || true
+
+  # (ii) QA3 watchdog: hang-silent stub terminated on stale evidence.
+  bnd_setup_leg "$broot" "watchdog"
+  bnd_run_wrapper "hang-silent" "poll=1 window=2 grace=1"
+  legok=1; lev=""
+  if [[ "$BND_RC" -ne 70 ]]; then legok=0; lev+="watchdog rc=$BND_RC want70; "; fi
+  if ! grep -q '^qa_verifier_class: no-progress-terminated$' "$BND_ERR" 2>/dev/null; then legok=0; lev+="no no-progress fact; "; fi
+  if ! grep -q '^qa_verifier_evidence_age_s: ' "$BND_ERR" 2>/dev/null; then legok=0; lev+="no evidence-age fact; "; fi
+  if ! grep -q '^qa_verifier_elapsed_s: ' "$BND_ERR" 2>/dev/null; then legok=0; lev+="no elapsed fact; "; fi
+  if ! grep -q '^session_id: stub-session-hang$' "$BND_ERR" 2>/dev/null; then legok=0; lev+="session id lost; "; fi
+  sp="$(bnd_stub_pid)"
+  if [[ "$sp" =~ ^[0-9]+$ ]] && kill -0 "$sp" 2>/dev/null; then legok=0; lev+="stub still alive; "; fi
+  if [[ ! -f "$BND_DIR/term.marker" ]]; then legok=0; lev+="stub TERM marker absent; "; fi
+  if bnd_temps_present; then legok=0; lev+="wrapper temps remain; "; fi
+  if ! grep -R -q '^state=no-progress-terminated$' "$BND_TMP/qa-verifier-status" 2>/dev/null; then legok=0; lev+="no terminal status record; "; fi
+  if [[ "$legok" -eq 1 ]]; then echo "bounded leg watchdog: ok"; else bev+="watchdog: $lev"; bok=0; fi
+  bnd_cleanup_stub || true
+
+  # (iii) QA4 activity-output: output progress for >=3x the window completes.
+  bnd_setup_leg "$broot" "activity-output"
+  t0="$(date +%s)"
+  bnd_run_wrapper "activity-output" "poll=1 window=2 grace=1"
+  t1="$(date +%s)"; dur=$((t1 - t0))
+  legok=1; lev=""
+  if [[ "$BND_RC" -ne 0 ]]; then legok=0; lev+="activity-output rc=$BND_RC want0; "; fi
+  if (( dur < 6 )); then legok=0; lev+="activity-output duration ${dur}s < 3x window; "; fi
+  exp="$BND_DIR/expected.txt"
+  { for i in 1 2 3 4 5 6 7; do echo "activity progress $i"; done; echo "final report body line"; } > "$exp" || true
+  if ! cmp -s "$BND_OUT" "$exp"; then legok=0; lev+="activity-output stdout not byte-identical to stub body; "; fi
+  if grep -q '^qa_verifier_class:' "$BND_ERR" 2>/dev/null; then legok=0; lev+="activity-output emitted a termination fact; "; fi
+  if [[ "$legok" -eq 1 ]]; then echo "bounded leg activity-output: ok (${dur}s)"; else bev+="activity-output: $lev"; bok=0; fi
+  bnd_cleanup_stub || true
+
+  # (iii) QA4 activity-liveness: log/state progress only, no output growth.
+  bnd_setup_leg "$broot" "activity-liveness"
+  t0="$(date +%s)"
+  bnd_run_wrapper "activity-liveness" "poll=1 window=2 grace=1"
+  t1="$(date +%s)"; dur=$((t1 - t0))
+  legok=1; lev=""
+  if [[ "$BND_RC" -ne 0 ]]; then legok=0; lev+="activity-liveness rc=$BND_RC want0; "; fi
+  if (( dur < 6 )); then legok=0; lev+="activity-liveness duration ${dur}s < 3x window; "; fi
+  exp="$BND_DIR/expected.txt"
+  printf 'final report body line\n' > "$exp" || true
+  if ! cmp -s "$BND_OUT" "$exp"; then legok=0; lev+="activity-liveness stdout changed; "; fi
+  if grep -q '^qa_verifier_class:' "$BND_ERR" 2>/dev/null; then legok=0; lev+="activity-liveness emitted a termination fact; "; fi
+  if [[ "$legok" -eq 1 ]]; then echo "bounded leg activity-liveness: ok (${dur}s)"; else bev+="activity-liveness: $lev"; bok=0; fi
+  bnd_cleanup_stub || true
+
+  # (iv) QA5 partial-then-hang: partial body on stdout, facts on stderr.
+  bnd_setup_leg "$broot" "partial"
+  bnd_run_wrapper "partial-then-hang" "poll=1 window=2 grace=1"
+  legok=1; lev=""
+  if [[ "$BND_RC" -ne 70 ]]; then legok=0; lev+="partial rc=$BND_RC want70; "; fi
+  if ! grep -q '^partial body line 1$' "$BND_OUT" 2>/dev/null; then legok=0; lev+="partial body absent on stdout; "; fi
+  if ! grep -q '^qa_verifier_class: no-progress-terminated$' "$BND_ERR" 2>/dev/null; then legok=0; lev+="partial lacks class fact; "; fi
+  if ! grep -q '^qa_verifier_evidence_age_s: ' "$BND_ERR" 2>/dev/null; then legok=0; lev+="partial lacks evidence-age fact; "; fi
+  if [[ "$legok" -eq 1 ]]; then echo "bounded leg partial-then-hang: ok"; else bev+="partial-then-hang: $lev"; bok=0; fi
+  bnd_cleanup_stub || true
+
+  # (iv) QA5 session-then-hang: session retained, never rc 0.
+  bnd_setup_leg "$broot" "session-hang"
+  bnd_run_wrapper "session-then-hang" "poll=1 window=2 grace=1"
+  legok=1; lev=""
+  if [[ "$BND_RC" -eq 0 ]]; then legok=0; lev+="session-hang returned rc 0; "; fi
+  if [[ "$BND_RC" -ne 70 ]]; then legok=0; lev+="session-hang rc=$BND_RC want70; "; fi
+  if ! grep -q '^session_id: stub-session-then-hang$' "$BND_ERR" 2>/dev/null; then legok=0; lev+="session id lost across termination; "; fi
+  if [[ "$legok" -eq 1 ]]; then echo "bounded leg session-then-hang: ok"; else bev+="session-then-hang: $lev"; bok=0; fi
+  bnd_cleanup_stub || true
+
+  # (v) QA6 signal forwarding: TERM to the wrapper pid alone.
+  bnd_setup_leg "$broot" "signal-term"
+  bnd_launch_wrapper "signal-accepting" "poll=1 window=30 grace=1"
+  legok=1; lev=""
+  _j=0
+  while [[ ! -f "$BND_DIR/stub.pid" ]] && (( _j < 100 )); do sleep 0.2; _j=$((_j + 1)); done
+  sleep 0.5
+  kill -TERM "$BND_WPID" 2>/dev/null || true
+  bnd_wait_wrapper_exit || true
+  if [[ "$BND_RC" -ne 71 ]]; then legok=0; lev+="term leg rc=$BND_RC want71; "; fi
+  if [[ ! -f "$BND_DIR/term.marker" ]]; then legok=0; lev+="stub TERM marker absent (not forwarded); "; fi
+  if [[ -f "$BND_DIR/int.marker" ]]; then legok=0; lev+="stub INT marker present on TERM leg; "; fi
+  if ! grep -q '^qa_verifier_signal: SIGTERM$' "$BND_ERR" 2>/dev/null; then legok=0; lev+="no SIGTERM signal fact; "; fi
+  sp="$(bnd_stub_pid)"
+  if [[ "$sp" =~ ^[0-9]+$ ]] && kill -0 "$sp" 2>/dev/null; then legok=0; lev+="stub orphaned alive; "; fi
+  if [[ "$legok" -eq 1 ]]; then echo "bounded leg signal-term: ok"; else bev+="signal-term: $lev"; bok=0; fi
+  bnd_cleanup_stub || true
+
+  # (v) QA6 signal forwarding: INT to the wrapper pid alone, against a
+  # DEFAULT-disposition stub (signal-default: plain sleep, no handlers). A
+  # background launch from this script would leave SIGINT ignored on entry
+  # (which bash then cannot trap), so the harness resets it before exec —
+  # the same default disposition a direct spawn gives the wrapper. The seam
+  # grace is the product 10s here, so wrapper exit well under 5s proves the
+  # forwarded INT itself killed the child promptly, not the grace KILL.
+  bnd_setup_leg "$broot" "signal-int"
+  env HOME="$BND_HOME" PATH="$BND_BIN:$BND_ORIG_PATH" TMPDIR="$BND_TMP" \
+    QA_VERIFIER_PROJECT="$BND_PROJ" QA_VERIFIER_TEST_SEAM="poll=1 window=30 grace=10" \
+    QA_STUB_MODE="signal-default" QA_STUB_DIR="$BND_DIR" \
+    python3 "$broot/reset-int.py" "$WRAPPER" < "$BND_REQ" > "$BND_OUT" 2> "$BND_ERR" &
+  BND_WPID=$!
+  legok=1; lev=""
+  sleep 1
+  sp="$(bnd_stub_pid)"
+  _pgid="$(ps -o pgid= -p "$sp" 2>/dev/null || true)"
+  _pgid="${_pgid//[[:space:]]/}"
+  if [[ "$_pgid" != "$sp" ]]; then legok=0; lev+="stub pgid $_pgid != stub pid $sp (not group leader); "; fi
+  if ! grep -R -q "^child_pid=$sp\$" "$BND_TMP/qa-verifier-status" 2>/dev/null; then legok=0; lev+="status record child_pid is not the stub pid; "; fi
+  local _int_t0 _int_t1 _int_dur_ms
+  _int_t0="$(date +%s%3N)"
+  kill -INT "$BND_WPID" 2>/dev/null || true
+  bnd_wait_wrapper_exit || true
+  _int_t1="$(date +%s%3N)"
+  _int_dur_ms=$((_int_t1 - _int_t0))
+  if [[ "$BND_RC" -ne 71 ]]; then legok=0; lev+="int leg rc=$BND_RC want71; "; fi
+  if (( _int_dur_ms >= 5000 )); then legok=0; lev+="INT took ${_int_dur_ms}ms to end the wrapper (want <<10s grace; forwarded INT ignored until KILL?); "; fi
+  if ! grep -q '^qa_verifier_signal: SIGINT$' "$BND_ERR" 2>/dev/null; then legok=0; lev+="no SIGINT signal fact; "; fi
+  if ! grep -q '^session_id: stub-signal-default-session$' "$BND_ERR" 2>/dev/null; then legok=0; lev+="default-stub session id lost; "; fi
+  sp="$(bnd_stub_pid)"
+  if [[ "$sp" =~ ^[0-9]+$ ]] && kill -0 "$sp" 2>/dev/null; then legok=0; lev+="stub orphaned alive; "; fi
+  if [[ "$legok" -eq 1 ]]; then echo "bounded leg signal-int: ok (INT forwarded to default-disposition child, wrapper exit in ${_int_dur_ms}ms vs 10000ms grace)"; else bev+="signal-int: $lev"; bok=0; fi
+  bnd_cleanup_stub || true
+
+  # Early session via the profile session-store channel (db-session stub
+  # emits no session line; the wrapper must surface the row id while running).
+  bnd_setup_leg "$broot" "db-session"
+  bnd_launch_wrapper "db-session" "poll=1 window=30 grace=1"
+  legok=1; lev=""
+  if ! bnd_wait_file_contains "$BND_ERR" "session_id: stub-db-session" 100; then
+    legok=0; lev+="session-store channel never surfaced the id; "
+  fi
+  sp="$(bnd_stub_pid)"
+  if [[ "$sp" =~ ^[0-9]+$ ]] && ! kill -0 "$sp" 2>/dev/null; then
+    legok=0; lev+="db-session stub already dead at observation; "
+  fi
+  _cap="$(find "$BND_TMP" -maxdepth 1 -name 'qa-verifier-report.*' -print 2>/dev/null | head -n 1)"
+  if [[ -n "$_cap" ]] && grep -q 'stub-db-session' "$_cap" 2>/dev/null; then
+    legok=0; lev+="session id came from the capture, not the store channel; "
+  fi
+  kill -TERM "$BND_WPID" 2>/dev/null || true
+  bnd_wait_wrapper_exit || true
+  if [[ "$legok" -eq 1 ]]; then echo "bounded leg db-session: ok"; else bev+="db-session: $lev"; bok=0; fi
+  bnd_cleanup_stub || true
+
+  # Derived classes at natural backend failure (wrapper-side shapes only).
+  bnd_setup_leg "$broot" "derived-dead"
+  bnd_run_wrapper "fail-dead-session" "poll=1 window=30 grace=1" --resume stub-dead-session
+  legok=1; lev=""
+  if [[ "$BND_RC" -ne 74 ]]; then legok=0; lev+="dead-session rc=$BND_RC want74; "; fi
+  if ! grep -q '^qa_verifier_class: dead-session$' "$BND_ERR" 2>/dev/null; then legok=0; lev+="no dead-session fact; "; fi
+  if [[ "$legok" -eq 1 ]]; then echo "bounded leg derived-dead-session: ok"; else bev+="derived-dead-session: $lev"; bok=0; fi
+
+  bnd_setup_leg "$broot" "derived-unreachable"
+  bnd_run_wrapper "fail-unreachable" "poll=1 window=30 grace=1"
+  legok=1; lev=""
+  if [[ "$BND_RC" -ne 72 ]]; then legok=0; lev+="unreachable rc=$BND_RC want72; "; fi
+  if ! grep -q '^qa_verifier_class: backend-unreachable$' "$BND_ERR" 2>/dev/null; then legok=0; lev+="no backend-unreachable fact; "; fi
+  if [[ "$legok" -eq 1 ]]; then echo "bounded leg derived-unreachable: ok"; else bev+="derived-unreachable: $lev"; bok=0; fi
+
+  bnd_setup_leg "$broot" "derived-restarting"
+  bnd_run_wrapper "fail-restarting" "poll=1 window=30 grace=1"
+  legok=1; lev=""
+  if [[ "$BND_RC" -ne 73 ]]; then legok=0; lev+="restarting rc=$BND_RC want73; "; fi
+  if ! grep -q '^qa_verifier_class: backend-restarting-or-draining$' "$BND_ERR" 2>/dev/null; then legok=0; lev+="no restarting fact; "; fi
+  if [[ "$legok" -eq 1 ]]; then echo "bounded leg derived-restarting: ok"; else bev+="derived-restarting: $lev"; bok=0; fi
+
+  # (vi) QA6 host-death: middleman above the wrapper is killed; the wrapper
+  # watchdog still terminates the wedged stub.
+  bnd_setup_leg "$broot" "host-death"
+  (
+    env HOME="$BND_HOME" PATH="$BND_BIN:$BND_ORIG_PATH" TMPDIR="$BND_TMP" \
+      QA_VERIFIER_PROJECT="$BND_PROJ" QA_VERIFIER_TEST_SEAM="poll=1 window=3 grace=1" \
+      QA_STUB_MODE="hang-silent" QA_STUB_DIR="$BND_DIR" \
+      "$WRAPPER" < "$BND_REQ" > "$BND_OUT" 2> "$BND_ERR" &
+    printf '%s\n' "$!" > "$BND_DIR/wrapper.pid"
+    wait "$!" 2>/dev/null || true
+  ) &
+  local _midpid=$!
+  legok=1; lev=""
+  local _wpid="" _i=0
+  while (( _i < 100 )); do
+    [[ -f "$BND_DIR/wrapper.pid" && -f "$BND_DIR/stub.pid" ]] && break
+    sleep 0.2; _i=$((_i + 1))
+  done
+  _wpid="$(cat "$BND_DIR/wrapper.pid" 2>/dev/null || true)"
+  sp="$(bnd_stub_pid)"
+  if [[ ! "$_wpid" =~ ^[0-9]+$ || ! "$sp" =~ ^[0-9]+$ ]]; then
+    legok=0; lev+="host-death launch never produced wrapper/stub pids; "
+  else
+    kill -TERM "$_midpid" 2>/dev/null || true
+    if ! bnd_wait_pid_dead "$sp" 150; then legok=0; lev+="stub alive after host death (watchdog did not run); "; fi
+    if ! bnd_wait_pid_dead "$_wpid" 50; then legok=0; lev+="wrapper alive after watchdog termination; "; fi
+    if ! grep -q '^qa_verifier_class: no-progress-terminated$' "$BND_ERR" 2>/dev/null; then legok=0; lev+="no watchdog fact after host death; "; fi
+  fi
+  if [[ "$legok" -eq 1 ]]; then echo "bounded leg host-death: ok"; else bev+="host-death: $lev"; bok=0; fi
+  bnd_cleanup_stub || true
+  kill -TERM "$_midpid" 2>/dev/null || true
+
+  # (vii) QA6 SIGKILL residual: only the stated residual is asserted.
+  bnd_setup_leg "$broot" "sigkill"
+  bnd_launch_wrapper "signal-accepting" "poll=1 window=30 grace=1"
+  legok=1; lev=""
+  sleep 1
+  sp="$(bnd_stub_pid)"
+  kill -9 "$BND_WPID" 2>/dev/null || true
+  bnd_wait_wrapper_exit || true
+  sleep 0.3
+  if ! grep -R -q '^state=running$' "$BND_TMP/qa-verifier-status" 2>/dev/null; then
+    legok=0; lev+="no surviving running status record; "
+  fi
+  if ! grep -R -q '^session_id=stub-signal-session$' "$BND_TMP/qa-verifier-status" 2>/dev/null; then
+    legok=0; lev+="surviving record lacks the session id; "
+  fi
+  if ! bnd_temps_present; then legok=0; lev+="wrapper temps were cleaned (residual misstated); "; fi
+  if [[ "$sp" =~ ^[0-9]+$ ]] && ! kill -0 "$sp" 2>/dev/null; then
+    legok=0; lev+="stub died with the SIGKILLed wrapper (residual misstated); "
+  fi
+  if [[ "$legok" -eq 1 ]]; then echo "bounded leg sigkill-residual: ok"; else bev+="sigkill-residual: $lev"; bok=0; fi
+  bnd_cleanup_stub || true
+
+  if [[ "$bok" -eq 1 ]]; then
+    probe_pass "wrapper_contract-bounded" "bounded-call legs green (early session, watchdog, activity x2, partial/session hang, TERM/INT forwarding, session-store channel, derived classes, host-death, SIGKILL residual) under harness-only outer guards"
+  else
+    probe_fail "wrapper_contract-bounded" "$bev"
+  fi
+  return 0
+}
+
 # probe 7 — wrapper_contract: stdout exactly the report (no session_id line,
 # no resume banner), stderr carries session_id; --resume follow-up stdout again
 # clean (banner-leak regression). The interrupted-call mode-restore leg was
@@ -1357,6 +2325,7 @@ probe_wrapper_contract() {
   run_wrapper "$scratch" "$req" "$out" "$err" || rc=$?
   if [[ "$rc" -ne 0 ]]; then
     probe_fail "wrapper_contract" "first invocation exited $rc; stderr: $(cat "$err" 2>/dev/null || true)"
+    probe_wrapper_contract_bounded "$scratch"
     return 0
   fi
   report="$(cat "$out" 2>/dev/null || true)"
@@ -1408,6 +2377,7 @@ probe_wrapper_contract() {
   else
     probe_fail "wrapper_contract" "$ev"
   fi
+  probe_wrapper_contract_bounded "$scratch"
   return 0
 }
 
