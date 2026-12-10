@@ -50,11 +50,10 @@ fail() {
 
 SHIPPED="$FIXTURE_ROOT/shipped"
 [[ -d "$SHIPPED/$VARIANT" ]] || fail "variant $VARIANT missing from the fixture"
-[[ -d "$SHIPPED/opencode_agentic" ]] || fail "first variant tree missing from the fixture"
-[[ -d "$SHIPPED/opencode_v2" ]] || fail "second orchestrated variant tree missing from the fixture"
+[[ -d "$SHIPPED/opencode_v2" ]] || fail "OpenCode variant tree missing from the fixture"
 [[ -d "$SHIPPED/pi" ]] || fail "declared-gap variant tree missing from the fixture"
 
-AG="$SHIPPED/opencode_agentic"
+AG="$SHIPPED/opencode_v2"
 V2="$SHIPPED/opencode_v2"
 PI="$SHIPPED/pi"
 
@@ -68,33 +67,26 @@ QA_V2="$V2/qa.md"
 for q in "$QA_AG"; do
   [[ -f "$q" ]] || fail "the qa role prompt is not shipped: $q"
   grep -qx 'mode: subagent' "$q" || fail "the qa role is not a subagent: $q"
-  for tool in read glob grep; do
-    grep -qx "  $tool: \"allow\"" "$q" || fail "the qa role cannot $tool: $q"
-  done
-  # Authoring write and edit stay a single deny-all entry each.
-  for tool in write edit; do
-    grep -qx "  $tool:" "$q" || fail "the qa role has no $tool block: $q"
-    [[ "$(sed -n "/^  $tool:$/,/^  [a-z]/p" "$q" | grep -cE '^    "\*": "deny"')" -eq 1 ]] ||
-      fail "the qa role's $tool is not a single deny-all entry: $q"
-  done
-  for tool in task webfetch websearch; do
-    grep -qx "  $tool: \"deny\"" "$q" || fail "the qa role holds a $tool grant it must not: $q"
-  done
-  # Narrow command grants: wildcard deny plus BOTH the verifier command and
-  # the narrow cleanup helper — never a general write power.
-  grep -qx '  bash:' "$q" || fail "the qa role has no bash grant block: $q"
-  grep -qxF '    "*": "deny"' "$q" || fail "the qa role's bash block lacks the wildcard deny: $q"
-  grep -qF '    "qa-verifier *": "allow"' "$q" ||
-    fail "the qa role's bash block lacks the narrow verifier-command grant: $q"
-  grep -qF '    "qa-restore *": "allow"' "$q" ||
-    fail "the qa role's bash block lacks the narrow cleanup-helper grant: $q"
+  # Native V2 permission list: read/glob/grep allowed; write, edit, subagent,
+  # webfetch and websearch denied; shell deny-all with both scoped tools allowed
+  # and neither shell helper granted. Never a general write power.
+  grep -qx 'permissions:' "$q" || fail "the qa role lacks native V2 permissions: $q"
+  grep -qE '^[[:space:]]*permission:' "$q" && fail "the qa role still carries the first-track permission map: $q"
+  grep -qF 'temperature' "$q" && fail "the qa role still carries the inert sampling field: $q"
+  grep -qF 'qa-verifier *' "$q" && fail "the qa role still grants the verifier shell command: $q"
+  grep -qF 'qa-restore *' "$q" && fail "the qa role still grants the cleanup shell command: $q"
+  grep -qx '  - action: qa_verifier' "$q" || fail "the qa role lacks the qa_verifier tool allow: $q"
+  grep -qx '  - action: qa_restore' "$q" || fail "the qa role lacks the qa_restore tool allow: $q"
+  grep -qx '  - action: shell' "$q" || fail "the qa role lacks the shell deny entry: $q"
+  [[ "$(grep -cx '  - action: shell' "$q")" -eq 1 ]] || fail "the qa role has more than one shell entry: $q"
+  [[ "$(awk '/^  - action: shell$/{s=1;next} s && /^  - action:/{exit} s && /^    effect:/{print $2; exit}' "$q")" == 'deny' ]] || fail "the qa role's shell entry is not deny: $q"
   # The post-call cleanup section, with its four ordered parts and settled rules.
   grep -qxF '## Post-call project-state cleanup' "$q" ||
     fail "the qa role prompt lacks the post-call cleanup section: $q"
   for marker in \
     'four ordered parts' \
     '**Snapshot**' '**Compare**' '**List**' '**Restore**' \
-    'qa-restore snapshot' 'qa-restore compare' 'qa-restore restore' 'qa-restore cleanup' \
+    '`qa_restore` tool' "tool's \`snapshot\` operation" 'call `qa_restore` with `compare`' 'call `qa_restore` with `restore`' 'with `cleanup` to remove the snapshot' \
     'There is no keep set' \
     'not a version-control-state check' \
     'tracked, untracked and ignored entries alike' \
@@ -130,11 +122,10 @@ for q in "$QA_AG"; do
     grep -qF "$marker" "$q" || fail "the qa role lost an inherited marker: $marker"
   done
 done
-[[ -r "$QA_V2" ]] || fail "the V2 seed does not carry a readable qa.md: $QA_V2"
-# AG11: the V2 seed's qa prompt carries the converted native-permission content —
-# shell is deny-all, both tools are allowed, and the cleanup section names the
-# tool and its four operations. Silent on success: a new echo line would force a
-# golden edit.
+[[ -r "$QA_V2" ]] || fail "the OpenCode tree does not carry a readable qa.md: $QA_V2"
+# AG11: the qa prompt carries the converted native-permission content — shell is
+# deny-all, both tools are allowed, and the cleanup section names the tool and
+# its four operations.
 grep -qx 'permissions:' "$QA_V2" || fail "the V2 qa prompt lacks native V2 permissions: $QA_V2"
 grep -qE '^[[:space:]]*permission:' "$QA_V2" && fail "the V2 qa prompt still carries the first-track permission map: $QA_V2"
 grep -qF 'temperature' "$QA_V2" && fail "the V2 qa prompt still carries the inert sampling field: $QA_V2"
@@ -492,9 +483,8 @@ grep -q 'snapshot/compare/list/restore' <<<"$TRACE" || fail "the trace lacks the
 # --- Leg 10: both variants, scrubbed env, identical outcomes. ---------------
 # The summary is variant-independent by construction (all shipped trees are
 # read regardless of VARIANT); the harness's t1 proves cross-variant identity
-# under a scrubbed environment. V2 is a deployable seed, not a parity member:
-# its prompt may diverge, so only its presence and readability are asserted.
-[[ -r "$QA_V2" ]] || fail "the V2 seed does not carry a readable qa.md: $QA_V2"
+# under a scrubbed environment.
+[[ -r "$QA_V2" ]] || fail "the OpenCode tree does not carry a readable qa.md: $QA_V2"
 
 # The pinned fixture is untouched by any of the above.
 [[ -z "$(cd "$FIXTURE_ROOT/toy" && sha256sum -c "$FIXTURE_ROOT/PIN.hashes" 2>&1 | grep -v ': OK$')" ]] ||
@@ -504,13 +494,13 @@ grep -q 'snapshot/compare/list/restore' <<<"$TRACE" || fail "the trace lacks the
 # 3. Fixed, deterministic success output (no timestamps, no paths, no hashes).
 # ---------------------------------------------------------------------------
 echo "AG09 Verifier containment without the floor Mature-age exercise"
-echo "qa1-shipped-prompts: parity-pair qa.md carries write/edit deny-all, task/webfetch/websearch deny, wildcard bash deny plus qa-verifier and qa-restore grants; cleanup section with four parts, no keep set, full snapshot and named outcome; never-writes absolute re-scoped additively with pinned markers byte-stable; V2 seed present and readable; pi tree clean"
+echo "qa1-shipped-prompts: the OpenCode qa.md carries native V2 permissions (shell deny-all, both scoped tools allowed, no helper shell grant); cleanup section with four parts, no keep set, full snapshot and named outcome; never-writes absolute re-scoped additively with pinned markers byte-stable; pi tree clean"
 echo "qa2-tmp-directive: directed install landed build/ and *-egg-info/ under /tmp with none in the project; removing the directive lands them in the project and the exercise reports the defect"
 echo "qa3-baseline-ignored: untracked ignored artifact invisible to version-control state was detected, listed and restored by the full content snapshot; a version-control-only check misses it and goes red"
 echo "qa4-modified-deleted: a modified tracked file and a deleted tracked file were both restored from the content snapshot; the verifier's detailed finding reached the orchestrator byte-identical in substance with no softening"
 echo "qa5-no-keep-set: a harmless extra file and a changed mode were both reverted with no legitimate change kept; the authoring request was declined and the write/edit authoring denies stayed intact"
 echo "qa6-incomplete: an unwritable path produced the named project-state cleanup incomplete outcome with the outstanding differences, options and a clear call to action to the orchestrator; the orchestrator decided and the bridge never contacted the human"
-echo "qa7-two-variants: the V2 seed is present and readable and the scrubbed-env harness proves variant-independent outcomes; no repository-private harness path in either prompt"
+echo "qa7-two-variants: the OpenCode tree is present and readable and the scrubbed-env harness proves variant-independent outcomes; no repository-private harness path in either prompt"
 echo "qa8-floor-removal: the verifier's tool-shell write into the project folder succeeds and the wrapper emits no mode manifest, write-bit stripping or restore routine; the reconstructed chmod a-w floor still refuses the same write"
 echo "qa9-deny-floor: the deny-list floor in the verifier's own profile still refuses a known mutating command before any approvals bypass; the /tmp directive never re-permits a denied command"
 echo "qa10-pin-guard: the quoted approvals pin still fails closed on bare word, boolean false, missing key and missing file while accepting the quoted spelling"

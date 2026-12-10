@@ -2,20 +2,24 @@
 set -euo pipefail
 
 # ---------------------------------------------------------------------------
-# CQ01/CQ06/CQ07: robust, transactional deployment of the whole agent system.
+# CQ01/CQ06/CQ07/CQ08: robust, transactional deployment of the whole agent system.
 #
-# Three deployable tracks (CQ07): the default deploys the orchestrated opencode
-# agents (opencode_agentic) + opencode.jsonc; v2 deploys the transitory
-# OpenCode V2 trial tree (opencode_v2) + its own opencode_v2.jsonc, installed
-# under the conventional OpenCode configuration name (opencode.jsonc), and the
-# QA tools plugin (opencode_v2_plugin) beside it; pi deploys the pi package and
-# no OpenCode configuration. Skills always deploy to .agents/skills. V1 remains
-# the default and v2 is opt-in.
+# Two deployable tracks (CQ08): the default deploys the orchestrated OpenCode
+# agents (opencode_v2) + its configuration opencode_v2.jsonc, installed under
+# the conventional OpenCode configuration name (opencode.jsonc), and the QA
+# tools plugin (opencode_v2_plugin) beside it; pi deploys the pi package and no
+# OpenCode configuration. Skills always deploy to .agents/skills.
 #
-# UC01: the default V1 install carries `researcher.md` through the existing
-# opencode_agentic directory target (no separate file target, no count change).
-# The pi package and the transitory V2 seed gain no researcher: pi has no
-# web-fetch capability and V2 is a seed, not a parity obligation.
+# UC01: the default OpenCode install carries `researcher.md` through the
+# existing opencode_v2 directory target (no separate file target, no count
+# change). The pi package gains no researcher: pi has no web-fetch capability,
+# recorded as a declared gap.
+#
+# Copy-only, no purge (CQ01 contract): the script copies the selected variant
+# into the shared paths and never deletes files left by an earlier install. A
+# machine that previously installed the retired V1 tree may therefore still
+# show stale V1 files at its destinations after this install; the script does
+# not remove them.
 #
 # - Runs under set -euo pipefail.
 # - Validates CLI args before any work.
@@ -43,23 +47,18 @@ VARIANT=""
 
 print_help() {
   cat <<'EOF'
-Usage: deployAgentSystem.sh [--dry-run] [--project <dir>] [v2|pi]
+Usage: deployAgentSystem.sh [--dry-run] [--project <dir>] [pi]
   Deploys this repo's agent system to XDG user dirs (or, with --project, into <dir>).
 
   Tracks (positional, optional):
-    (default)   deploy V1, the orchestrated opencode agents (opencode_agentic)
-                and the shared OpenCode configuration (opencode.jsonc)
-    v2          deploy the transitory OpenCode V2 trial tree (opencode_v2), its
-                own OpenCode configuration (opencode_v2.jsonc), and the QA tools
-                plugin (opencode_v2_plugin)
+    (default)   deploy the orchestrated OpenCode agents (opencode_v2), the
+                OpenCode configuration (opencode_v2.jsonc) installed under the
+                conventional name (opencode.jsonc), and the QA tools plugin
+                (opencode_v2_plugin)
     pi          deploy the pi package and shared skills (no OpenCode configuration)
 
-  Both opencode tracks install their configuration under the conventional
-  OpenCode name (opencode.jsonc). V1 remains the default track: v2 is a
-  transitory, opt-in trial install for a machine that tests V2 while another
-  keeps V1 — an interim track, not a third lasting variant, and not a claim
-  that V2 is complete. Replacing V1 with V2 and retiring V1 is a follow-up
-  decision, not part of this install.
+  The default OpenCode install receives its configuration as opencode.jsonc;
+  pi receives no OpenCode configuration.
 
   Options:
     --project <dir>   deploy into project <dir> instead of user config
@@ -69,6 +68,9 @@ Usage: deployAgentSystem.sh [--dry-run] [--project <dir>] [v2|pi]
   Skills (./skills) are always deployed to .agents/skills — the cross-harness
   Agent Skills location shared by opencode, pi, Codex, Cursor, and Copilot.
   Deployment is atomic: on any verification failure the previous state is restored.
+  The script copies the selected variant and does not purge files left by an
+  earlier install, so a machine that previously used an older install may keep
+  stale files at its destinations.
 EOF
 }
 
@@ -101,7 +103,7 @@ while [[ $# -gt 0 ]]; do
       fi
       shift 2
       ;;
-    v2|pi)
+    pi)
       if [[ -n "$VARIANT" ]]; then
         echo "error: only one variant may be specified: $1" >&2
         exit 2
@@ -136,8 +138,8 @@ else
   add_target ./skills "$HOME/.agents/skills" dir
 fi
 
-# Configuration file: source-selected per OpenCode track (NOT pi — pi is not opencode).
-# Both OpenCode tracks install under the conventional name opencode.jsonc.
+# Configuration file: the OpenCode track receives its configuration; pi gets none.
+# The OpenCode configuration installs under the conventional name opencode.jsonc.
 if [[ -n "$PROJECT_DIR" ]]; then
   OPENCODE_CFG_DIR="$PROJECT_DIR/.opencode"
 else
@@ -146,11 +148,8 @@ fi
 case "$VARIANT" in
   pi)
     ;;
-  v2)
-    add_target ./opencode_v2.jsonc "$OPENCODE_CFG_DIR" file opencode.jsonc
-    ;;
   *)
-    add_target ./opencode.jsonc "$OPENCODE_CFG_DIR" file opencode.jsonc
+    add_target ./opencode_v2.jsonc "$OPENCODE_CFG_DIR" file opencode.jsonc
     ;;
 esac
 
@@ -168,12 +167,9 @@ case "$VARIANT" in
       add_target ./pi "$HOME/.pi" dir
     fi
     ;;
-  v2)
+  *)
     add_target ./opencode_v2 "$OPENCODE_AGENTS_DIR" dir
     add_target ./opencode_v2_plugin "$OPENCODE_CFG_DIR/plugins/qa-tools" dir
-    ;;
-  *)
-    add_target ./opencode_agentic "$OPENCODE_AGENTS_DIR" dir
     ;;
 esac
 

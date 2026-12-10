@@ -55,10 +55,10 @@ fail() {
 
 SHIPPED="$FIXTURE_ROOT/shipped"
 [[ -d "$SHIPPED/$VARIANT" ]] || fail "variant $VARIANT missing from the fixture"
-[[ -d "$SHIPPED/opencode_agentic" ]] || fail "first variant tree missing from the fixture"
+[[ -d "$SHIPPED/opencode_v2" ]] || fail "first variant tree missing from the fixture"
 [[ -d "$SHIPPED/pi" ]] || fail "second variant tree missing from the fixture"
 
-AG="$SHIPPED/opencode_agentic"
+AG="$SHIPPED/opencode_v2"
 PI="$SHIPPED/pi"
 
 RUNNERS=("make *" "npm run test *" "npm test *" "node *" "pytest *" "go test *" "cargo test *")

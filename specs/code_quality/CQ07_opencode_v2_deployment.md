@@ -5,6 +5,7 @@ maturity: 9
 modified_date: 2026-11-19
 approaches: [atomic-state-changes, skills-location, runtime-idiom-parity, meta-managed-separation, spec-semantics]
 implemented_git_tag: specs/code_quality/CQ07_opencode_v2_deployment.md/implemented
+superseded: true
 ---
 
 # OpenCode V2 deployment track
@@ -115,6 +116,10 @@ None.
 ### Supersedes (if applicable)
 
 - [CQ06_agentic_default_deployment](./CQ06_agentic_default_deployment.md) — partially supersedes the variant-set, destination-mapping, and help-text portion only. CQ06's retirement of the non-orchestrated tree, its renamed deployment script, and its frozen-fixture migration remain in force. CQ06 is marked `superseded: true` and cites this spec under `## Superseded by`; its transactional and migration guarantees are inherited, not replaced.
+
+### Superseded by (if applicable)
+
+- [CQ08_opencode_v1_retirement](./CQ08_opencode_v1_retirement.md) — supersedes this spec's V1-default, transitory-V2, `v2`-opt-in, parity-set, help, and living-document-framing surface only. CQ07's transactional deployment contract, configuration ownership, plugin target, and deployment mechanics remain in force and are inherited unchanged.
 
 ### Constrained by (if applicable)
 

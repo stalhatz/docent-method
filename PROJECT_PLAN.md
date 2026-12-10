@@ -1,5 +1,5 @@
 ---
-modified_date: 2026-11-17
+modified_date: 2026-12-09
 approaches: [atomic-state-changes, skills-location, runtime-idiom-parity, planning-document-layers]
 ---
 
@@ -7,11 +7,11 @@ approaches: [atomic-state-changes, skills-location, runtime-idiom-parity, planni
 
 ## Objective hierarchy
 
-_Why do we want this?_ This repo is a portable agentic development system that is **agentic by default**: orchestration is first-class, and the same role-separated team runs in each of its two runtime variants (VISION), while a separate transitory V2 deployment track exists for trialling the next runtime release without changing the method's two-variant promise. Its own executable assets are the first thing any adopter touches, and they have been undermining the product promise: a deployment script that silently copied nothing (**repaired — CQ01 implemented**; its default-variant mapping was re-scoped by CQ06 and is extended by CQ07's transitory V2 track) and a documented `npm test` that failed out of the box (**repaired — CQ02 implemented**). At the same time, the planning machinery is operational — `roadmaps/` now carries two roadmaps — so the project has a layer that sequences this repair work and everything after it.
+_Why do we want this?_ This repo is a portable agentic development system that is **agentic by default**: orchestration is first-class, and the same role-separated team runs in each of its two runtime variants (VISION): `opencode_v2/` and `pi/`. Its own executable assets are the first thing any adopter touches, and they have been undermining the product promise: a deployment script that silently copied nothing (**repaired — CQ01 implemented**; its mapping was re-scoped by CQ06 and CQ07 and by CQ08's retirement of the former V1 tree) and a documented `npm test` that failed out of the box (**repaired — CQ02 implemented**). At the same time, the planning machinery is operational — `roadmaps/` now carries two roadmaps — so the project has a layer that sequences this repair work and everything after it.
 
 _What are we trying to achieve?_ Two strands, in order of leverage:
 
-1. **Restore trust in the system's own executable assets** (RM01 — code quality & maintainability): the deploy script becomes truthful, `npm test` works out of the box, the extension is hardened against its known findings, and the prompt duplication across `opencode_agentic/` and `pi/prompts/` is single-sourced so two-variant rollouts stop being the repo's top maintenance risk. A transitory V2 deployment track copies the V1 role set as a seed whose divergence belongs to a follow-up spec, so the parity pair remains two.
+1. **Restore trust in the system's own executable assets** (RM01 — code quality & maintainability): the deploy script becomes truthful, `npm test` works out of the box, the extension is hardened against its known findings, and the prompt duplication across `opencode_v2/` and `pi/prompts/` is single-sourced so two-variant rollouts stop being the repo's top maintenance risk. The parity pair is `opencode_v2/` and `pi/`.
 2. **Make the planning machinery operational** — partly fulfilled 2026-09-04: the machinery now carries two roadmaps (RM01 active; RM02 roadmapped via the accepted document-coherence roadmap, sequenced in its own file). The next sequencing act is executing RM02. **DM01** (discovery moments) landed implemented 2026-09-10 outside roadmaps — deliberately not part of RM02 — so capabilities keep shipping through a roadmapped pipeline rather than accumulating unsequenced.
 
 ### Assumptions & constraints
@@ -19,9 +19,9 @@ _What are we trying to achieve?_ Two strands, in order of leverage:
 - Solo maintainer; **no CI**; git is the sole history mechanism (VISION working rules — no changelogs).
 - No hard deadline; horizon of roughly two months from the RM01 kickoff (2026-08-31), extended to mid-November 2026 by this plan's best-effort calendar projections over RM02's dependency sequence (projections are observability, never commitments — VISION principle 6).
 - **CQ04's mechanism is reopened (2026-09-16).** Its Poetry + Python + Jinja2 generator was the user-approved repo-internal tool when the mechanism was decided (2026-08-27); VISION's new **Capability sourcing** working rule now makes it a required first step to check rung (a) — whether either runtime already provides prompt composition or inheritance — and rung (b), a maintained plugin, before the shipped-code generator is kept (decision D3). It remains repo-internal, maintenance-only, never shipped to or installed in managed projects, with the generated prompt markdown committed.
-- **Variant parity** must survive CQ04 — a capability exists only when present in both runtime variants, each realised in its runtime's native idiom (see [runtime-idiom-parity](approaches/runtime-idiom-parity.md)). Parity is owed over the two runtime variants; the transitory V2 seed is a declared-gap track, not a parity obligation.
+- **Variant parity** must survive CQ04 — a capability exists only when present in both runtime variants, each realised in its runtime's native idiom (see [runtime-idiom-parity](approaches/runtime-idiom-parity.md)). Parity is owed over the two runtime variants, `opencode_v2/` and `pi/`.
 - VISION.md is a **preliminary draft** (not yet ratified); this plan projects against it and may need revision if ratification changes the hierarchy.
-- The `approaches/` layer exists (since 2026-08-28) and constrains this plan via three horizontal principles — **atomic state changes**, **skills location**, and, since 2026-09-16, **runtime-idiom parity** (all declared in the frontmatter). CQ01 was the first implementation of the deployment principles; runtime-idiom parity now governs the two-variant surface and capability sourcing, while the transitory V2 deployment track sits outside that parity claim.
+- The `approaches/` layer exists (since 2026-08-28) and constrains this plan via three horizontal principles — **atomic state changes**, **skills location**, and, since 2026-09-16, **runtime-idiom parity** (all declared in the frontmatter). CQ01 was the first implementation of the deployment principles; runtime-idiom parity now governs the two-variant surface (`opencode_v2/`, `pi/`) and capability sourcing.
 
 ## Roadmaps
 
@@ -42,7 +42,7 @@ Dependencies within RM01: **CQ02 done** (its runnable-harness prerequisite for C
 
 ### RM02 — document coherence (active-candidate: roadmapped, not yet started; accepted 2026-09-04; first bars open 2026-09-07)
 
-[roadmaps/RM02_document_coherence.md](roadmaps/RM02_document_coherence.md) carries five specs as stubs (DC01–DC05) and hosts **EL01** (project event log — a deferred stub, deliberately scoped beyond coherence). Its selected scenario A: DC01 → DC02 → DC04 → DC03 (after CQ04) → DC05. DC03's rollout is now **two-variant** (`opencode_agentic/`, `pi/prompts/`). The plan does not redescribe the roadmap's content (VISION principle 4) — read it there.
+[roadmaps/RM02_document_coherence.md](roadmaps/RM02_document_coherence.md) carries five specs as stubs (DC01–DC05) and hosts **EL01** (project event log — a deferred stub, deliberately scoped beyond coherence). Its selected scenario A: DC01 → DC02 → DC04 → DC03 (after CQ04) → DC05. DC03's rollout is now **two-variant** (`opencode_v2/`, `pi/prompts/`). The plan does not redescribe the roadmap's content (VISION principle 4) — read it there.
 
 With D2 resolved, the old "document coherence & discovery" candidate **splits**: the coherence strand is this roadmap; **DM01** (discovery moments) is explicitly *not* part of RM02 (the roadmap's relationship section says so) — it remains un-roadmapped by design, implemented 2026-09-10 outside any roadmap, and it now **supersedes MC01** (flag-and-moment governance replaces directory-existence gating). **SO01** (spec directory organization) likewise stays an un-roadmapped convention stub.
 
@@ -111,7 +111,7 @@ This serves the vision directly: the "portable, installable" promise is repaired
 
 **Progress (2026-09-04):** the document-coherence roadmap was **accepted** as RM02 — superseding the old DC01 stub; six stubs created (DC01–DC05 plus EL01, hosted and deferred). VISION principle 3 was amended the same day to its advisory-machinery form; the roadmap's assumptions cite it. CQ01 status unchanged — implemented, QA-passed. **CQ02 is implemented and verified 66/66** — `npm test` works out of the box with zero knobs — so **M1's both halves are achieved** (deploy script via CQ01 2026-08-30 + `npm test` via CQ02 2026-09-04); the scenario's next spec is CQ03.
 
-**Progress (2026-09-16):** VISION was repositioned to **agentic by default** and trimmed to **two variants** (`opencode_agentic/`, `pi/`); the "nothing installed" positioning was retired; **MC01 is superseded by DM01**; **CQ04's mechanism is reopened** for Capability-sourcing rung (a); the `variant-scope` approach theme was replaced by **runtime-idiom parity**; and three specs were created — **CQ06** (agentic-by-default deployment), **PI01** (pi method parity), **DO02** (front-door repositioning). This plan has been re-synced to those facts; its sequence is unchanged, with two proposals (D5 and the DC03 gating tension) recorded for the user.
+**Progress (2026-09-16):** VISION was repositioned to **agentic by default** and trimmed to **two variants** (`opencode_agentic/`, now `opencode_v2/`; `pi/`); the "nothing installed" positioning was retired; **MC01 is superseded by DM01**; **CQ04's mechanism is reopened** for Capability-sourcing rung (a); the `variant-scope` approach theme was replaced by **runtime-idiom parity**; and three specs were created — **CQ06** (agentic-by-default deployment), **PI01** (pi method parity), **DO02** (front-door repositioning). This plan has been re-synced to those facts; its sequence is unchanged, with two proposals (D5 and the DC03 gating tension) recorded for the user.
 
 ### Milestones
 

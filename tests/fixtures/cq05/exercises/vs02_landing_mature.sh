@@ -46,12 +46,12 @@ SHIPPED="$FIXTURE_ROOT/shipped"
 # 1. Shipped-prompt assertions (read from all shipped trees regardless of
 #    VARIANT, so the emitted summary is variant-independent).
 # ---------------------------------------------------------------------------
-VER_AG="$SHIPPED/opencode_agentic/versionner.md"
+VER_AG="$SHIPPED/opencode_v2/versionner.md"
 VER_PI="$SHIPPED/pi/prompts/versionner.md"
-OR_AG="$SHIPPED/opencode_agentic/orchestrator.md"
+OR_AG="$SHIPPED/opencode_v2/orchestrator.md"
 OR_PI="$SHIPPED/pi/prompts/orchestrator.md"
 SKILL="$SHIPPED/skills/non-interactive-session/SKILL.md"
-SC_AG="$SHIPPED/opencode_agentic/sessionchild.md"
+SC_AG="$SHIPPED/opencode_v2/sessionchild.md"
 SC_PI="$SHIPPED/pi/prompts/sessionchild.md"
 
 landing_block() { sed -n '/^## Landing (squash merge)$/,$p' "$1"; }
@@ -101,7 +101,7 @@ for v in "$VER_AG" "$VER_PI"; do
 done
 # The two added blocks are byte-identical across the trees.
 [[ "$(landing_block "$VER_AG")" == "$(landing_block "$VER_PI")" ]] ||
-  fail "landing blocks differ between opencode_agentic and pi versionners"
+  fail "landing blocks differ between opencode_v2 and pi versionners"
 
 # Orchestrator duties x2: entry beat, landing bump authoring, conflict orders,
 # safety net re-targeted; direct beats verbatim; typo gone; the added blocks
@@ -140,15 +140,15 @@ done
 # user-run line verbatim in the declared-gap tree. Not a weakened check: the
 # harness t7 reverts OR_AG to the user-run line and requires this exercise red.
 grep -qxF '12. Run the autonomous QA path: delegate QA work to the `qa` bridge, act on its relayed report, and enter the human-in-the-loop path only for exceptions.' "$OR_AG" ||
-  fail "step-12 autonomous QA line absent from opencode_agentic orchestrator"
+  fail "step-12 autonomous QA line absent from opencode_v2 orchestrator"
 grep -qxF '12. The user should then be able to run an interactive E2E test in order to QA' "$OR_PI" ||
   fail "step-12 user-run line not verbatim in pi orchestrator"
 [[ "$(version_contract_block "$OR_AG")" == "$(version_contract_block "$OR_PI")" ]] ||
-  fail "version-contract blocks differ between opencode_agentic and pi orchestrators"
+  fail "version-contract blocks differ between opencode_v2 and pi orchestrators"
 [[ "$(entry_beat_line "$OR_AG")" == "$(entry_beat_line "$OR_PI")" ]] ||
-  fail "entry-beat line differs between opencode_agentic and pi orchestrators"
+  fail "entry-beat line differs between opencode_v2 and pi orchestrators"
 [[ "$(step15_line "$OR_AG")" == "$(step15_line "$OR_PI")" ]] ||
-  fail "step-15 landing line differs between opencode_agentic and pi orchestrators"
+  fail "step-15 landing line differs between opencode_v2 and pi orchestrators"
 
 # Skill accept beat: squash-operative with the quoted --no-ff re-scope, the
 # ns/ grammar and terminal marks intact, the prohibitions holding.
@@ -172,16 +172,16 @@ BLM_COUNT="$(grep -rlF 'branch list is the mandate' "$SHIPPED" 2>/dev/null | wc 
 # Denials intact: the builders keep their single-path fact and their RGR line;
 # the sessionchild mode references are renamed; no session-commit reference is
 # left in the shipped prompts or the skill.
-for b in "$SHIPPED/opencode_agentic/builder.md" "$SHIPPED/pi/prompts/builder.md"; do
+for b in "$SHIPPED/opencode_v2/builder.md" "$SHIPPED/pi/prompts/builder.md"; do
   grep -qF 'Red-Green-Refactor unit/integration only' "$b" || fail "builder RGR line absent from $b"
 done
-grep -qF '"git commit *": deny' "$SHIPPED/opencode_agentic/builder.md" ||
-  fail "opencode_agentic builder lost the git commit deny"
+grep -qF '"git commit *": deny' "$SHIPPED/opencode_v2/builder.md" ||
+  fail "opencode_v2 builder lost the git commit deny"
 for sc in "$SC_AG" "$SC_PI"; do
   [[ -f "$sc" ]] || fail "sessionchild prompt missing: $sc"
   grep -qF 'versionner **branch-commit** mode' "$sc" || fail "sessionchild mode reference not renamed: $sc"
 done
-grep -rqF 'session-commit' "$SHIPPED/opencode_agentic" "$SHIPPED/pi/prompts" "$SHIPPED/skills" &&
+grep -rqF 'session-commit' "$SHIPPED/opencode_v2" "$SHIPPED/pi/prompts" "$SHIPPED/skills" &&
   fail "a session-commit reference is left in the shipped prompts or skill"
 
 # ---------------------------------------------------------------------------
@@ -898,10 +898,10 @@ done < <(git -C "$PROJ" log --format=%H --grep='by squash merge.' main)
 # 3. Fixed, deterministic success output (no timestamps, no paths, no hashes).
 # ---------------------------------------------------------------------------
 echo "VS02 spec branch landing Mature-age exercise"
-echo "role-duties: landing + branch-commit mode present x2 (opencode_agentic, pi), added blocks byte-identical; former name retired"
+echo "role-duties: landing + branch-commit mode present x2 (opencode_v2, pi), added blocks byte-identical; former name retired"
 echo "orchestrator-duties: present x2 (spec/<CODE> entry beat, landing bump authoring, conflict orders, safety net re-targeted); VISION/Roadmap direct beats + step-12 verbatim"
 echo "skill-accept: squash-operative with the quoted --no-ff re-scope; ns/ grammar, NS-TERMINAL, NS-STATUS intact; prohibitions hold; branch-list mandate single"
-echo "builder: opencode_agentic git commit * deny intact, single commit path"
+echo "builder: opencode_v2 git commit * deny intact, single commit path"
 echo "sessionchild: mode reference renamed x2; no session-commit reference left in the shipped prompts or skill"
 echo "beat1: spec/AA01 cut from main; main unchanged across all branch-side activity (beats 2-5)"
 echo "beat2: three branch commits inert -> version unmoved, no marker, no implementation tag on branch history"

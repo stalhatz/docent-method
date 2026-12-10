@@ -34,7 +34,7 @@ resolve_loader() {
     echo "cq03 stub: loader override is not a directory inside the fixture: ${CQ05_LOADER_DIR:-}" >&2
     return 2
   fi
-  for cand in "$FIXTURE_ROOT/shipped/pi" "$FIXTURE_ROOT/shipped/opencode_agentic"; do
+  for cand in "$FIXTURE_ROOT/shipped/pi" "$FIXTURE_ROOT/shipped/opencode_v2"; do
     if [[ -d "$cand" ]]; then
       echo "$cand"
       return 0

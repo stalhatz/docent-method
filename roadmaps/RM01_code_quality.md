@@ -1,5 +1,5 @@
 ---
-modified_date: 2026-09-16
+modified_date: 2026-12-09
 approaches: [atomic-state-changes, skills-location, planning-document-layers, runtime-idiom-parity]
 ---
 
@@ -7,7 +7,7 @@ approaches: [atomic-state-changes, skills-location, planning-document-layers, ru
 
 ## Long‑term ambition
 
-This repo is a portable agentic development system that ships role prompts, skills, and deployment tooling — and its own executable code is the first thing a user touches when adopting it. A deployment script that silently copies nothing and a documented `npm test` that fails out of the box directly contradict the promise of a working, installable workflow. Conversely, the prompt duplication between `opencode_agentic/` and `pi/prompts/` is the single largest maintenance risk in the repo: AP01 and MC01 both had to roll out to every variant by hand, and hand-maintaining the copies already produced semantic drift while a third tree still existed — nothing in the current layout prevents it recurring between the remaining two.
+This repo is a portable agentic development system that ships role prompts, skills, and deployment tooling — and its own executable code is the first thing a user touches when adopting it. A deployment script that silently copies nothing and a documented `npm test` that fails out of the box directly contradict the promise of a working, installable workflow. Conversely, the prompt duplication between `opencode_v2/` and `pi/prompts/` is the single largest maintenance risk in the repo: AP01 and MC01 both had to roll out to every variant by hand, and hand-maintaining the copies already produced semantic drift while a third tree still existed — nothing in the current layout prevents it recurring between the remaining two.
 
 What we are trying to achieve, in order of leverage:
 
@@ -55,7 +55,7 @@ This roadmap's sequencing is calendarized — best-effort projections, observabi
 
 ### CQ01 — Deployment script robustness — implemented (2026-08-30)
 - **Status:** implemented and QA-passed — integration suite [`tests/test_deployAgentSystem.sh`](../tests/test_deployAgentSystem.sh), 9 test groups / 54 assertions, 54/54 green (2026-08-30). Implemented at commit 2415b1a (tagged `specs/code_quality/CQ01_deployment_script_robustness.md/implemented`). The implementation conforms to the two approaches captured along the way: [atomic state changes](../approaches/atomic-state-changes.md) and [skills location](../approaches/skills-location.md) (declared in this roadmap's frontmatter).
-- **Value:** fixed a real, user-visible failure (`./opencode.jsonc` was never deployed; the script lied about it — bug introduced in commit 44c7604, now fixed). The repo's "deploy me" story is restored.
+- **Value:** fixed a real, user-visible failure (the repository-root OpenCode configuration was never deployed; the script lied about it — bug introduced in commit 44c7604, now fixed). The repo's "deploy me" story is restored.
 - **Risk:** was trivial; realized trivially — bug provenance known, fix test-covered.
 - **Effort / worthiness:** ~half a day budgeted; the delivered superset took ≈3 days (2026-08-28 → 08-30). Worth it.
 - **Maintainability:** strict mode + truthful counts + snapshot/rollback make future edits fail loudly (or roll back) instead of silently.
@@ -93,14 +93,14 @@ This roadmap's sequencing is calendarized — best-effort projections, observabi
 
 - `pyproject.toml` — project metadata; sole dependency `jinja2`.
 - `generate.py` — the manifest (which templates render to which variant paths) and the render loop; `--check` mode diffs freshly generated output against the committed files (drift detection, usable locally and in any future CI).
-- `templates/` — a tree of **base templates** with `{% block %}` slots for the shared prompt body, **per-variant child templates** (`opencode_agentic`, `pi`) expressing only their deltas (e.g. `mode: subagent` vs `primary`, frontmatter shapes, pi's frontmatter-less headers), and **shared partials** for reused fragments.
-- **Canonical variant: `opencode_agentic/` is the single source of truth** (fullest variant); `pi/prompts/` is the Jinja2 child expressing only its deltas.
+- `templates/` — a tree of **base templates** with `{% block %}` slots for the shared prompt body, **per-variant child templates** (`opencode_v2`, `pi`) expressing only their deltas (e.g. `mode: subagent` vs `primary`, frontmatter shapes, pi's frontmatter-less headers), and **shared partials** for reused fragments.
+- **Canonical variant: `opencode_v2/` is the single source of truth** (fullest variant); `pi/prompts/` is the Jinja2 child expressing only its deltas.
 - **Generated files are committed** — the repo still ships plain markdown; managed projects are unaffected.
 - This tool is an ordinary bottom-rung application of VISION's **Capability sourcing** ladder (see the constraints above), valid only if CQ04's rung-(a) re-check shows neither runtime already provides prompt composition or inheritance.
 
 **Staging (internal to the spec):**
 
-1. **Audit** — reconcile the two prompt trees per prompt kind against `opencode_agentic/` as canonical: settle the wording, frontmatter, and section drift between `opencode_agentic/` and `pi/prompts/`. The divergences observed while the third tree existed (a missing section, changed step-7 semantics) are historical — git holds them, and the retired tree no longer needs reconciliation.
+1. **Audit** — reconcile the two prompt trees per prompt kind against `opencode_v2/` as canonical: settle the wording, frontmatter, and section drift between `opencode_v2/` and `pi/prompts/`. The divergences observed while the third tree existed (a missing section, changed step-7 semantics) are historical — git holds them, and the retired tree no longer needs reconciliation.
 2. **Restructure** — author base templates + child templates + partials; generate and commit both variants; delete the now-redundant manual sync notes.
 3. **Verify** — `--check` is clean; a working-tree diff shows no unintended semantic changes; **DM01's flag-and-moment governance is preserved verbatim**.
 

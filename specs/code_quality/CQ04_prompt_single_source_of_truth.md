@@ -2,7 +2,7 @@
 code: CQ04
 size: big
 maturity: 3
-modified_date: 2026-09-16
+modified_date: 2026-12-09
 approaches: [meta-managed-separation, runtime-idiom-parity, opt-in-skills]
 ---
 
@@ -14,7 +14,7 @@ The system encodes one development method as agent role prompts, and it ships th
 
 ## Current state
 
-The `opencode_agentic/` and `pi/prompts/` trees hold near-duplicate prompt files (`approach.md`, `builder.md`, `debugger.md`, `orchestrator.md`, `planner.md`, `projectplanner.md`, `roadmap.md`, `spec.md`, `versionner.md`, plus the session-child prompt introduced by non-interactive sessions). Hand-maintaining the copies has already produced semantic drift while a third tree still existed, and nothing in the current layout prevents it recurring between the remaining two. The conceptual neighbor is the [document coherence roadmap](../../roadmaps/RM02_document_coherence.md) — this is a document-coherence problem for the prompt layer specifically. Preserves the behaviours of two implemented specs: DM01's flag-and-moment discovery governance and AP01's approaches directives must survive unchanged (semantics unchanged, only storage changes).
+The `opencode_v2/` and `pi/prompts/` trees hold near-duplicate prompt files (`approach.md`, `builder.md`, `debugger.md`, `orchestrator.md`, `planner.md`, `projectplanner.md`, `roadmap.md`, `spec.md`, `versionner.md`, plus the session-child prompt introduced by non-interactive sessions). Hand-maintaining the copies has already produced semantic drift while a third tree still existed, and nothing in the current layout prevents it recurring between the remaining two. The conceptual neighbor is the [document coherence roadmap](../../roadmaps/RM02_document_coherence.md) — this is a document-coherence problem for the prompt layer specifically. Preserves the behaviours of two implemented specs: DM01's flag-and-moment discovery governance and AP01's approaches directives must survive unchanged (semantics unchanged, only storage changes).
 
 ## Target state
 
@@ -26,7 +26,7 @@ A Poetry + Python + Jinja2 generator, repo-internal only (kept only if the first
 - `generate.py` — manifest + render loop, with a `--check` mode that diffs generated output against the committed files (drift detection);
 - `templates/` tree — base templates with `{% block %}` slots, per-variant child templates expressing only their deltas, shared partials.
 
-**Canonical source:** `opencode_agentic/` (the fullest tree); `pi/prompts/` is the single Jinja2 child, expressing only its deltas.
+**Canonical source:** `opencode_v2/` (the fullest tree); `pi/prompts/` is the single Jinja2 child, expressing only its deltas.
 
 **Constraints:** DM01's implemented flag-and-moment governance and AP01's approaches directives must be preserved exactly. Variant parity, read through the [Runtime Idiom Parity](../../approaches/runtime-idiom-parity.md) theme over the two runtime variants, must hold.
 

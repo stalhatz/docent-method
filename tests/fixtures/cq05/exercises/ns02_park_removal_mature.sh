@@ -40,7 +40,7 @@ SHIPPED="$FIXTURE_ROOT/shipped"
 # 1. Four shipped surfaces, read from fixed paths regardless of VARIANT so the
 #    emitted summary is variant-independent.
 # ---------------------------------------------------------------------------
-CHILD_AG="$SHIPPED/opencode_agentic/sessionchild.md"
+CHILD_AG="$SHIPPED/opencode_v2/sessionchild.md"
 CHILD_V2="$SHIPPED/opencode_v2/sessionchild.md"
 CHILD_PI="$SHIPPED/pi/prompts/sessionchild.md"
 SKILL="$SHIPPED/skills/non-interactive-session/SKILL.md"
@@ -97,7 +97,7 @@ done
 #     marker, and no variant tree carries a second skill directory.
 copies="$(grep -rlF -- 'branch list is the mandate' "$SHIPPED" 2>/dev/null | wc -l)"
 [[ "$copies" -eq 1 ]] || fail "shared skill not a single copy ($copies files carry the marker)"
-for d in "$SHIPPED/opencode" "$SHIPPED/opencode_agentic" "$SHIPPED/opencode_v2" "$SHIPPED/pi"; do
+for d in "$SHIPPED/opencode_v2" "$SHIPPED/pi"; do
   [[ ! -e "$d/non-interactive-session" ]] || fail "second skill copy under $(basename "$d")"
 done
 
@@ -311,10 +311,10 @@ done
 # 6. Fixed, deterministic success output (no timestamps, no paths, no hashes).
 # ---------------------------------------------------------------------------
 echo "NS02 park condition removal Mature-age exercise"
-echo "children: exactly-two count in 3 trees (opencode_agentic, opencode_v2, pi)"
-echo "children: removed amendment bullet absent in 3 trees"
-echo "children: two surviving bullets verbatim in 3 trees"
-echo "children: surrounding sentences byte-stable in 3 trees"
+echo "children: exactly-two count in 2 trees (opencode_v2, pi)"
+echo "children: removed amendment bullet absent in 2 trees"
+echo "children: two surviving bullets verbatim in 2 trees"
+echo "children: surrounding sentences byte-stable in 2 trees"
 echo "skill: major-oversight park sentence absent from shared procedure"
 echo "skill: section 5 paragraph byte-stable (criterion + return-report duty); park mechanism in section 4"
 echo "skill: single shared copy; sections 1-4 and 6-7 headings present"

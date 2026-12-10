@@ -1,5 +1,5 @@
 ---
-modified_date: 2026-11-17
+modified_date: 2026-12-09
 approaches: [runtime-idiom-parity, skills-location, opt-in-skills]
 ---
 
@@ -13,14 +13,14 @@ The same method runs natively and cheaply on every variant: each capability is s
 
 ## Current state
 
-- The variant set is the two orchestrator-bearing trees, `opencode_agentic/` and `pi/`, and a transitory V2 deployment track (`opencode_v2/` plus its own repository-root configuration, CQ07) reuses the OpenCode destinations without joining the parity set. The non-agentic `opencode/` tree is retired by CQ06 (implemented; partially superseded by CQ07).
+- The variant set is the two orchestrator-bearing trees, `opencode_v2/` and `pi/`. The OpenCode tree is `opencode_v2/`, installed with its own configuration (`opencode_v2.jsonc`, landing as `opencode.jsonc`) and the QA tools plugin at the plugin destination. The non-agentic `opencode/` tree is retired by CQ06, and the former V1 tree (`opencode_agentic/`) was retired by CQ08, which promoted V2 to the default and sole OpenCode variant.
 - Skills deploy once to the cross-harness `.agents/skills` location and are portable to other readers (Codex, Cursor, Copilot) with no parity owed.
 - pi method parity (PI01, stub) names the gaps: no in-process subagents, so orchestration must be automatic in pi's idiom; no machine-readable agent catalogue; per-gap sourcing undecided. NS01's `pi -p` spawn precedent is the only proven pi-native orchestration shape, and it lives inside one capability.
 - CQ04's rung-(a) recheck (does either runtime provide prompt composition or inheritance?) is open; its outcome constrains any future sourcing claims.
 
 ## Assumptions & constraints
 
-- **Variant set = two.** Parity is measured over `opencode_agentic/` and `pi/` only. Other `.agents/skills` readers get portable skills per [skills-location](../approaches/skills-location.md); they are not owed roles, workflows, or artifacts. Stretching the set to *parity* (opencode v2 joining as a supported parity variant, emerging harnesses as supported variants) is a future user decision, not a commitment here — V2 now exists only as a transitory deployable track, and the rest are research watchpoints below.
+- **Variant set = two.** Parity is measured over `opencode_v2/` and `pi/` only. Other `.agents/skills` readers get portable skills per [skills-location](../approaches/skills-location.md); they are not owed roles, workflows, or artifacts. Stretching the set to *parity* (emerging harnesses as supported variants) is a future user decision, not a commitment here — the rest are research watchpoints below.
 - **Exploit ≠ clone** ([runtime-idiom-parity](../approaches/runtime-idiom-parity.md)): plan mode, to-dos, MCP are not manufactured for pi; no feature-list parity.
 - **Efficiency within idiom.** The cheap port that bends a runtime into another's shape is rejected; each variant realises the method in its native idiom.
 - **Directives over gates** (VISION): harness features (hooks, gates, CI-style checks) are never turned into enforcement machinery.
@@ -45,7 +45,7 @@ No new specs yet — research first. Inscription is many-to-many: a spec inscrib
 Conducted in the roadmap document and discussion, before any spec is stubbed:
 
 1. **Provision survey.** What do the two harnesses already provide that the method could source from — prompt composition/inheritance, subagent or session spawn, agent/catalogue advertisement, permission enforcement, skill loading? Per-gap rung recorded; descent to plugin/shipped code only on shown failure of the higher rung.
-2. **Watchpoints (no commitments).** pi plugins, opencode v2, emerging harnesses: tracked for provisions that would change a rung decision or justify a variant-set stretch. A watchpoint becomes roadmap scope only by explicit user decision.
+2. **Watchpoints (no commitments).** pi plugins, emerging harnesses: tracked for provisions that would change a rung decision or justify a variant-set stretch. A watchpoint becomes roadmap scope only by explicit user decision.
 3. **Spec-formation rule.** A research finding becomes a stub spec only when it names a testable unit of change with an owner, an observable surface or pass/fail verdict, and a rung justification.
 
 ## Provision comparison (research in progress)
@@ -56,7 +56,7 @@ This comparison records one fact per row (harness + status + statement) so that 
 
 | Harness | Status | Statement |
 |---|---|---|
-| opencode | known | Frontmatter shape (`description`, `mode: primary`, `color`, `temperature`, `permission:` blocks with per-tool allow/deny incl. bash glob lists) carries per-role deltas, e.g. `opencode_agentic/orchestrator.md` L1–23 |
+| opencode | known | Frontmatter shape (`description`, `mode: primary`, `color`, `temperature`, `permission:` blocks with per-tool allow/deny incl. bash glob lists) carries per-role deltas, e.g. `opencode_v2/orchestrator.md` L1–23 |
 | opencode | open | Whether opencode v2 provides any built-in prompt composition, include/partial, or inheritance mechanism beyond frontmatter + subagent dispatch |
 | pi | known | Frontmatter-less headers (only `description`), e.g. `pi/prompts/orchestrator.md` L1–3; prompt deltas (dropped mode/temperature/colour, no webfetch) are hand-maintained per PI01 |
 | pi | open | Whether pi exposes any template composition, extension-contributed prompt assembly, or `--prompt-template` composition beyond single-file load |
@@ -125,12 +125,12 @@ Sourcing question: is there any per-harness skill-loading delta the method must 
 
 | Harness | Status | Statement |
 |---|---|---|
-| opencode | known | Deployment script installs the orchestrated tree + `opencode.jsonc` as the default mapping (two-variant install: orchestrated default, `pi`); mapping tables documented in CQ01/CQ06; a transitory V2 track installs `opencode_v2/` and its own configuration under the same OpenCode destinations, the configuration landing as `opencode.jsonc` (CQ07) |
-| opencode | open | Whether opencode v2 changes install locations, config names, or variant conventions the mappings assume — answered for the transitory track, which reuses the same destinations and configuration name; the V2-native idiom and provisions stay open |
+| opencode | known | Deployment script installs the OpenCode tree (`opencode_v2/`), its configuration (`opencode_v2.jsonc`, landing as `opencode.jsonc`) and the QA tools plugin at the plugin destination as the default mapping; `pi` installs the pi package + shared skills with no OpenCode configuration. Mapping tables documented in CQ01/CQ06/CQ07/CQ08 |
+| opencode | open | Whether a future V2-native prompt/permission conversion changes the single OpenCode track's conventions; the V2-native idiom and provisions stay open (separate follow-up) |
 | pi | known | `pi` mapping installs the pi package + shared skills and deliberately no `opencode.jsonc` (CQ06) |
 | pi | open | Whether pi's packaging/install story (`pi install`, manifest shape, global vs. local) is changing in ways that affect the `pi` mapping or the portability contract (CQ02 chain) |
 
-Sourcing question: do the mappings stay as CQ06/CQ07 scope them (the transitory V2 track reusing the OpenCode destinations), or does either harness move underneath (pi packaging, a future V2-native idiom) — and who detects that drift?
+Sourcing question: do the mappings stay as CQ06/CQ07/CQ08 scope them (the single OpenCode track installing `opencode_v2/` + its configuration + the QA tools plugin), or does either harness move underneath (pi packaging, a future V2-native idiom) — and who detects that drift?
 
 ### Staleness / drift-detection hooks (anything the harness offers for coherence or parity checks)
 

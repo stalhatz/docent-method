@@ -4,7 +4,7 @@
 
 ## What this is
 
-A portable **agentic development system**: a set of role-separated agent prompts and analysis skills that turn an LLM coding assistant into a disciplined development team. The same methodology is encoded for multiple runtimes ("variants"): `opencode_agentic/` and `pi/`.
+A portable **agentic development system**: a set of role-separated agent prompts and analysis skills that turn an LLM coding assistant into a disciplined development team. The same methodology is encoded for multiple runtimes ("variants"): `opencode_v2/` and `pi/`.
 
 It is an **applied exploration, worked on in the open**, and the system develops itself: its own specs, plans, and implementation are produced by the roles it ships, dogfooding the method rather than describing it. That posture shapes what the documents are allowed to claim. The runtimes this system targets move fast, and things break; parity across variants is therefore a mechanical process we strive for and sometimes cannot achieve, so a declared gap recorded honestly is a legitimate state and a partial rollout described as parity is not.
 

@@ -38,9 +38,9 @@ SHIPPED="$FIXTURE_ROOT/shipped"
 # 1. Shipped-prompt assertions (read from all shipped trees regardless of
 #    VARIANT, so the emitted summary is variant-independent).
 # ---------------------------------------------------------------------------
-VER_AG="$SHIPPED/opencode_agentic/versionner.md"
+VER_AG="$SHIPPED/opencode_v2/versionner.md"
 VER_PI="$SHIPPED/pi/prompts/versionner.md"
-OR_AG="$SHIPPED/opencode_agentic/orchestrator.md"
+OR_AG="$SHIPPED/opencode_v2/orchestrator.md"
 OR_PI="$SHIPPED/pi/prompts/orchestrator.md"
 
 # Role contract x2: the version bump policy and the preserved freeze markers.
@@ -83,8 +83,8 @@ for o in "$OR_AG" "$OR_PI"; do
   grep -qF 'verionner' "$o" && fail "orchestrator still carries the verionner typo: $o"
 done
 # No fallback commit route: the builders keep their deny; the role is the path.
-grep -qF '"git commit *": deny' "$SHIPPED/opencode_agentic/builder.md" ||
-  fail "opencode_agentic builder lost the git commit deny"
+grep -qF '"git commit *": deny' "$SHIPPED/opencode_v2/builder.md" ||
+  fail "opencode_v2 builder lost the git commit deny"
 
 # ---------------------------------------------------------------------------
 # 2. Real managed-project material: seed projects, real git, walk the QA beats.
@@ -391,9 +391,9 @@ git -C "$PROJ" log -1 --format=%B | grep -qF 'does not freeze' ||
 echo "VS01 versionner commit contract Mature-age exercise"
 echo "role-contract: versionner x2 carry the bump contract (CONTRIBUTING.md read, feat->minor, ordinary->patch, breaking never automatic, never edits the version file)"
 echo "freeze-preserved: implemented_git_tag and git tag <spec_path>/implemented markers present x2"
-echo "session-exemption: present x2 (opencode_agentic, pi)"
-echo "coordinator-duties: present x2 (opencode_agentic, pi) with hardened closing beat, version-file/CONTRIBUTING.md ownership, safety net"
-echo "builder: opencode_agentic git commit * deny intact, single commit path"
+echo "session-exemption: present x2 (opencode_v2, pi)"
+echo "coordinator-duties: present x2 (opencode_v2, pi) with hardened closing beat, version-file/CONTRIBUTING.md ownership, safety net"
+echo "builder: opencode_v2 git commit * deny intact, single commit path"
 echo "beat1: freeze preserved -> the spec names tag specs/vsx1/implemented; the tag commit carries the marked spec"
 echo "beat2: correction moves the marker -> tag moved to the new commit; superseded commit left unmarked"
 echo "beat3: feat -> minor; 1.2.3 -> 1.3.0 (major and patch unmoved); role reports artifact=VERSION component=minor"

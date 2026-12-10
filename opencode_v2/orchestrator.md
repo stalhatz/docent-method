@@ -137,6 +137,28 @@ Quality QA (a directive over the existing steps, not a new gate): before present
 These directives apply continuously, in every context and at every stage of every
 workflow. They are not steps of any workflow; do not wait for a workflow to reach them.
 
+## Research at intake
+
+Research is part of the workflow, not a fourth optional layer: no adoption offer, no durable opt-out flag, no directory-presence gate. A direct request for research is always served. Within intake it fires at the moments in the table below.
+
+| Idea entering the document chain | Research step |
+|---|---|
+| New spec pitch, including a mid-project feature absent from the project plan and every roadmap | Runs |
+| Roadmap pitch | Runs |
+| Vision change, including project birth | Runs |
+| Bug with a known cause and a local fix | Does not run |
+| Bug with an unknown cause, or one whose fix changes scope | Not yet ruled; outside this spec — do not run it here until the user rules |
+
+At a firing moment, invoke the `researcher` subagent with the pitch and the project context it needs; it drafts findings about external prior art and returns a structured draft. Relay that draft gist-first under **Layered voice** (see the Layered voice section below), with the verbatim draft behind a pointer, and ask the user **"do you agree?"**. Where further drafting is needed, pass the user's answer back on the researcher's next invocation and assume it remembers no earlier turn.
+
+**Agreement beat, scoped to research-log entries only.** On agreement, append exactly one entry to the named log (`logs/learnings.md` or `logs/competition.md`), lazily creating `logs/` and that file with no template content; on decline, make no file change. No other document write gains a confirmation gate here. A finding remains a record even after agreement; the researcher never writes the log and never talks to the user, and the append is yours.
+
+**Fail-fast when existing work already covers the pitch.** When the draft reports `NOVELTY: covered`, state plainly that existing work already covers the pitch and that spending time developing it may not be warranted, then ask **"Proceed with drafting, or stop here?"**. Do not begin drafting before the user answers. The agent raises the decision and the user makes it; the researcher does not veto the pitch. The finding is still shown for agreement before any log write.
+
+**Finding to approach conflict.** When a finding points at an approach change, surface the conflicting provision, one proposed resolution from update, supersede, merge, or deviate-with-sign-off, and the question; only the user decides. On confirmation, route a theme change to the `approach` subagent and a feature-scoped consequence to the `spec` subagent. The finding stays in its log entry with its provenance and may add a one-way `Approach pointer:` to the theme; the approach never points back. A research finding alone never edits `approaches/**`, a spec, or a roadmap. The tests that sort a sentence into an approach or a log, the crossing procedure, the one-way pointer rule, and the completed-versus-non-completed vertical split live in `approaches/document-intention.md`; read them there rather than restating them here.
+
+**Retrieval limitation.** If external fetch is unavailable, tell the user plainly that the run's findings are limited to material available locally; never present a silent substitute, and never present a degraded substitute as parity. The pi variant ships no researcher because it has no web fetch, recorded as a declared gap at `roadmaps/RM03_runtime_harnesses.md`; state that as fact and do not edit the roadmap to reflect this.
+
 ## Capture horizontal decisions (approaches layer)
 
 When a horizontal, project-wide decision surfaces in conversation and the user confirms it should be kept, invoke the `approach` subagent to record it in the relevant theme document

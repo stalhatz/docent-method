@@ -68,7 +68,7 @@
 #   Mature age with its own executable+golden. The exercise asserts the new
 #   role's grant shape (broad shell, zero write/edit, web denied, the eleven
 #   history-writing refusals strictly after the wildcard), the two delegating
-#   roles' narrowing over the first variant's own tree, the de-named quality
+#   roles' narrowing over the OpenCode variant's own tree, the de-named quality
 #   directive, a de-naming group over that same tree, a declared-gap group that
 #   asserts only what holds before AND after the pi-side de-naming spec, the two
 #   unchanged roles, and a deterministic cascade model over real test material
@@ -122,7 +122,7 @@
 #   orchestrated trees, the orchestrator's once-stated QA directive with its
 #   post-testing gap analysis and act-on-report duty, the re-scoped step-12 and
 #   verdict-routing lines in the orchestrated trees with the declared-gap tree
-#   verbatim, the absence of any QA section or AG05 delta in all three spec
+#   verbatim, the absence of any QA section or AG05 delta in both spec
 #   prompts, and the declared-gap tree clean of every delta. Its real-material
 #   group models a checklist built from the bounded, numbered list the
 #   orchestrator hands, a verifier stub returning a detailed report with a
@@ -209,44 +209,39 @@
 #   repository is never mutated. This mechanism extension stays inside AG09
 #   and is flagged for the future testing roadmap (CQ05 section 8 coherence
 #   touchpoint); no TI spec created.
-# - V2 seed re-scope (2026-11-24, legitimate flips, recorded): V2 is a deployable
-#   seed, not a parity-pair member (see the pre-flight inventory below and RM03).
-#   The byte-identity and contract-conformance assertions that AG05/AG06/AG09
-#   and t5 held against opencode_v2 are removed: V2's qa.md, orchestrator.md and
-#   runtime config are now asserted for presence and readability only, never for
-#   conformance to the V1 contract or byte-identity with it. The parity pair
-#   (opencode_agentic, pi) keeps the full contract. The t1 cross-variant checks
-#   are unchanged — they compare exercise stdout, which stays variant-independent
-#   because every exercise reads all shipped trees regardless of VARIANT. Golden
-#   summary lines that claimed V1/V2 byte-identity are reworded; no assertion was
-#   weakened on the parity pair, and the V2 seed is still proven read by t7.
-# - AG11 V2 re-scope (2026-12-08, legitimate flips, recorded): on the transitory
-#   V2 track the bridge's two shell-helper grants became two plugin-registered
-#   tools scoped to the qa role, so the V2 qa prompt converts all-or-nothing to
-#   native `permissions` and the V2 orchestrator's QA-path wording names the
-#   tools. Three flips follow, each recorded rather than silently applied:
-#   (a) t5's byte-identical pair list drops orchestrator.md and qa.md and keeps
-#       spec.md and projectplanner.md — the two files AG11 does not touch — and
-#       its append-a-byte negative moves to spec.md. The V1-side proof is
-#       unchanged and still bites.
-#   (b) The AG05/AG06/AG09 exercises keep every V1 assertion and gain silent V2
-#       content assertions (native permissions, both tool allows, no helper
-#       grant, the tool names in the body and cleanup section) that print
+# - V2 solo-tree re-scope (recorded; V1 retired by CQ08 on 2026-12-09): once V2
+#   became the sole OpenCode tree, the byte-identity and contract-conformance
+#   assertions that AG05/AG06/AG09 and t5 held across two OpenCode trees were
+#   reduced to assertions over the single opencode_v2 tree — never for
+#   byte-identity with a deleted baseline. The parity pair is now
+#   (opencode_v2, pi). The t1 cross-variant checks compare exercise stdout, which
+#   stays variant-independent because every exercise reads all shipped trees
+#   regardless of VARIANT.
+# - AG11 V2 re-scope (2026-12-08, legitimate flips, recorded): on the OpenCode
+#   track the bridge's two shell-helper grants became two plugin-registered
+#   tools scoped to the qa role, so the qa prompt converts all-or-nothing to
+#   native `permissions` and the orchestrator's QA-path wording names the tools.
+#   Three flips follow, each recorded rather than silently applied:
+#   (a) t5's cross-tree byte-identity proof retired with the V1 tree; the
+#       surviving single-tree content is asserted by the AG05/AG06/AG09 exercises
+#       and by the AG10 test instead.
+#   (b) The AG05/AG06/AG09 exercises keep every surviving assertion and the
+#       native V2 content assertions (native permissions, both tool allows, no
+#       helper grant, the tool names in the body and cleanup section) that print
 #       nothing on success, so every golden stays byte-identical.
-#   (c) The AG05/AG06/AG09 registry descriptions below no longer claim V2
-#       byte-identity; descriptions are not golden-compared.
-#   No V1 assertion, golden, fixture age or exercise output line changes.
+#   (c) The AG05/AG06/AG09 registry descriptions below describe the single
+#       opencode_v2 tree; descriptions are not golden-compared.
+#   No surviving assertion, golden, fixture age or exercise output line changed.
 # - AG12 bounded extension (2026-12-10, positive shipping boundary): the AG06
-#   exercise now requires the V2 seed's readable config in both layouts and
-#   asserts the QA-tools plugin registration with both typed-tool global denies;
-#   the root config, when it exists, is still checked for the misplaced profile
-#   while the shell-glob and AG06-marker negatives run against every config that
-#   exists. The verifier's shell deny-list floor stays in its own provisioning
-#   and does not ship. The qa9-safety-pinned and qa12-deployment lines are
-#   APPENDED, not rewritten: every prior clause is retained verbatim and the
-#   positive truth is added. No existing check, golden, age, recreate() copy,
-#   owner description or t7 negative is weakened; the golden lines stay
-#   byte-identical to the exercise output, which prints nothing on success.
+#   exercise now requires the V2 configuration's readability and asserts the
+#   QA-tools plugin registration with both typed-tool global denies; the V1 root
+#   config is deleted by CQ08, so no conditional on it survives. The verifier's
+#   shell deny-list floor stays in its own provisioning and does not ship. The
+#   qa9-safety-pinned and qa12-deployment lines are APPENDED, not rewritten: every
+#   prior clause is retained verbatim and the positive truth is added. No existing
+#   check, golden, age, recreate() copy, owner description or t7 negative is
+#   weakened; the golden lines stay byte-identical to the exercise output, which
+#   prints nothing on success.
 # - SO08 bounded extension (plan Step 8): a tenth owner row (SO08) covers the
 #   Mature age with its own executable+golden. The exercise asserts the early
 #   write-back clause is absent across the six prompt files and the shared
@@ -276,14 +271,15 @@
 #   so the CQ05 contract and shape budgets are unchanged. No TI spec is created;
 #   no existing golden is weakened or deleted.
 # - UC01 bounded extension (plan Step 6): twelfth owner row (UC01) covers the
-#   Mature age with its own executable+golden. The exercise asserts the new
+#   Mature age with its own executable+golden. The exercise asserts the
 #   read/fetch-only researcher prompt with its least-privilege grants and pinned
-#   entry format in the V1 tree only, the directory-target deployment of the
-#   prompt, the orchestrator's Research at intake directive (five-row trigger
-#   table read by a six-pitch model, agreement relay asking "do you agree?"
-#   before any log write, fail-fast on a covered finding, four-option conflict
-#   routing with a one-way pointer, a plain retrieval limitation), the scoped
-#   agreement exception, the declared pi gap, and a modelled vocabulary gate.
+#   entry format in the opencode_v2 tree (CQ08 carried the prompt there from the
+#   retired V1 tree), the directory-target deployment of the prompt, the
+#   orchestrator's Research at intake directive (five-row trigger table read by a
+#   six-pitch model, agreement relay asking "do you agree?" before any log write,
+#   fail-fast on a covered finding, four-option conflict routing with a one-way
+#   pointer, a plain retrieval limitation), the scoped agreement exception, the
+#   declared pi gap, and a modelled vocabulary gate.
 #   No new age is added. recreate() also ships VISION.md plus the UC01 and CQ04
 #   spec files, so the role-list and untouched-spec claims are asserted against
 #   real text; nothing is seeded into the repository and the existing goldens
@@ -292,28 +288,28 @@
 #   touchpoint); no TI spec created.
 #
 # Pre-flight inventory (plan Step 0, verified at build time):
-# - Variant trees reproduced identically across: opencode_agentic and pi (the
-#   parity pair) plus opencode_v2 (the transitory V2 seed, CQ07). V2 is
-#   reproduced as a deployable seed, not a parity variant; t1 runs every owner
-#   against it and t7 proves the V2 copy is read.
+# - Variant trees reproduced identically across: opencode_v2 (the OpenCode
+#   variant) and pi (the declared-gap variant), with skills and the runtime
+#   config opencode_v2.jsonc. t1 runs every owner against both and t7 proves each
+#   shipped copy is read.
 # - make_fixture() per-case copy precedent: tests/test_deployAgentSystem.sh L30.
 # - piPkgDir ordered resolution chain precedent: pi/test.cjs (override first,
 #   then package-path lookup, then global-root lookup, single stderr error).
-# - MC01 gating baseline: no MC01 lines present in either orchestrator
+# - MC01 gating baseline: no MC01 lines present in the OpenCode orchestrator
 #   (nothing to preserve beyond not adding any).
 # - Step-12 baselines: AG05 re-scopes the step-12 and verdict-routing lines in
-#   the two orchestrated variants (opencode_agentic, opencode_v2) to the
-#   autonomous QA path; the declared-gap variant (pi/prompts/orchestrator.md
-#   L48 + L49) keeps both lines verbatim. The AG05 exercise asserts the split;
-#   the VS02 and AG03 exercises were re-pinned to assert the new lines in the
-#   orchestrated tree and the old lines verbatim in pi.
+#   the OpenCode orchestrator (opencode_v2) to the autonomous QA path; the
+#   declared-gap variant (pi/prompts/orchestrator.md L48 + L49) keeps both lines
+#   verbatim. The AG05 exercise asserts the split; the VS02 and AG03 exercises
+#   were re-pinned to assert the new lines in the OpenCode tree and the old lines
+#   verbatim in pi.
 # - AG06 byte-stability: the step-12 and verdict-routing lines stay byte-stable
-#   in both orchestrators and in pi. The new QA hypothesis-check directive is a
-#   single subsection placed between the QA directive and Version contract,
-#   outside all four cross-variant byte-compared regions (landing block,
-#   version-contract block, entry beat, step 15), so VS02/AG03 pins are intact.
+#   in the OpenCode orchestrator and in pi. The new QA hypothesis-check directive
+#   is a single subsection placed between the QA directive and Version contract,
+#   outside the byte-compared regions (landing block, version-contract block,
+#   entry beat, step 15), so VS02/AG03 pins are intact.
 # - Builder shape baseline: Red-Green-Refactor unit/integration only, no
-#   auto-built E2E (both builder.md files).
+#   auto-built E2E (both builder.md files: opencode_v2 and pi).
 #
 # Usage:
 #   bash tests/test_cq05_frozen_fixture_qa.sh            # verdict run (default)
@@ -335,27 +331,28 @@ ALL_AGES="init developed mature"
 # The executable for OWNER covering AGE is "$EXDIR/${prefix}_${age}.sh"; its
 # saved answer is the same path with .golden. Owners select the ages they cover
 # (CQ05 section 3); covering all three is never required.
-# Shipped trees reproduced: opencode_agentic, opencode_v2 (the transitory V2
-#   seed, CQ07), skills, and pi, plus the two runtime configs opencode.jsonc and
+# Shipped trees reproduced: opencode_v2 (the OpenCode variant), pi, skills, and
+#   the QA tools plugin (opencode_v2_plugin), plus the runtime config
 #   opencode_v2.jsonc (AG06) so the absence of a verifier-side floor can be
-#   asserted in-fixture.
-# V2 is a deployable seed, not a parity-pair member; t1 runs every owner against
-# it and t7 proves the V2 copy is read.
+#   asserted in-fixture. recreate() also ships deployAgentSystem.sh, VISION.md,
+#   and the UC01 and CQ04 spec files.
+# Every owner runs against the single OpenCode tree and pi; t7 proves each shipped
+# copy is read.
 # UC01 (the twelfth row) covers only the Mature age: the researcher prompt, the
-# intake directive and the modelled agreement gate are read from fixed shipped
-# paths, so the row's summary is variant-independent and V2 is read, not owed.
+# intake directive and the modelled agreement gate are read from the shipped
+# opencode_v2 tree, so the row's summary is variant-independent.
 OWNER_REGISTRY="\
 CQ03|developed mature|cq03_stub|CQ03 permissions via toy (add/list --tag filter, deny edit) through portable resolution
 SO04|init|so04_maturity|SO04 spec maturity score drafting, selection, and implementation freeze (creation-time)
 NS01|mature|ns01_session|NS01 non-interactive session: shared skill, x2 in-scope child/versionner/permission deltas, four-axis selection (5 specs -> 2 admitted), git-only run, terminal marks, session notes, suppression, park, resume
 VS01|mature|vs01_contract|VS01 commit contract: role contract x2 (bump policy, CONTRIBUTING.md reading, freeze preserved, session exemption x2); coordinator duties x2 (hardening, version-file/CONTRIBUTING.md ownership, safety net)
 VS02|mature|vs02_landing|VS02 spec branch landing: role duties x2 (squash landing, highest-wins bump, coherence on full branch diff, conflict surfacing, selective staging, branch-commit mode rename); orchestrator duties x2 (spec/<CODE> opening, landing bump authoring, conflict orders, safety net re-targeted); NS01 accept beat re-scoped to squash in the shared skill; real-git beats 1-12
-AG03|mature|ag03_tester|AG03 tester role: broad shell + zero write/edit + web denied, eleven history-writing refusals after the wildcard; orchestrator runner/harness grants stripped and the quality directive de-named to the tester; child runner grants stripped and its verification beat re-pointed; first variant's shipped tree asserted free of this repository's private harness name; second variant asserted clean of every delta; suite-level cascade (a list of suites, lazy discovery, six-part report naming the suite run, four cannot-answer conditions), the suite-map recording with no invented row, and real projects serving one requested suite, answering a missing suite without a substitute, and recording a one-row map with no second tier
-AG05|mature|ag05_qa_bridge|AG05 QA bridge role: qa.md in the parity-pair tree with the D1 permission shape and every body heading, its V2 counterpart carrying the AG11 native-permission and scoped-tool content; the once-stated orchestrator QA directive with the post-testing gap analysis and act-on-report; re-scoped step-12 and verdict-routing lines in the orchestrated trees with the declared-gap tree verbatim; absence of any QA section or AG05 delta in all three spec prompts; declared-gap tree clean of every delta; deterministic model over a bounded handed numbered list, a genuine-finding verifier stub, two transports, a memory watcher, a git-diff watcher and an execution trace over all thirteen QA cases
-AG06|mature|ag06_active_qa|AG06 active QA interpretation: qa.md in the parity-pair tree with the narrow qa-verifier command grant, its V2 counterpart carrying the AG11 scoped-tool content, the minimal two-part verifier request with its bounded identity and safety rationale, the active-interpreter request-revision duties with silent minimal-effect handling, the within-delegation resume loop and bounded absolutes, the two enforced absolutes (the bridge never solicits a verdict from the verifier — findings, never judgement — and an interrupted verifier invocation with an observable session identifier is resumed with the remaining or revised list, never restarted from zero), and the fluid manual fallback (the unavailable declaration hands back the bounded, numbered list as the sanctioned degraded path); the orchestrator hypothesis-check directive with refeed/escalate over the handed list and the manual-fallback directive routing the person into human-run manual QA with the orchestrator's handed list returned, both placed outside byte-compared regions; the bridge's narrow command grant in both prompts with the deny-list floor and output contract pinned in the verifier's own provisioning and no verifier-side floor in either config; declared-gap tree clean of every delta; deterministic model over a resumable verifier command with a genuine finding, misunderstanding correction, silent workaround, faithful relay, fresh-session refeed, git-diff/memory watchers, missing-binary unavailable with checklist handback and manual-run routing, safety pin, tester separation and deployment over twelve QA cases plus five negative proofs
-AG09|mature|ag09_containment|AG09 verifier containment without the floor: qa.md in the parity-pair tree with write/edit deny-all, wildcard bash deny plus both qa-verifier and qa-restore grants, its V2 counterpart carrying the AG11 native cleanup content, the post-call cleanup section (four ordered parts, no keep set, full snapshot, named outcome), the additive never-writes re-scoping with pinned AG05/AG06 markers byte-stable, and the declared-gap tree clean; deterministic model over a real mature to-do fixture with fixture-local stand-ins for the meta-side verifier identity and qa-restore helper: directed install into /tmp with no project artifacts, full-baseline detection/restore of an untracked ignored artifact, modified+deleted tracked files restored with the finding relayed unchanged, no-keep-set reversion of an extra file and a mode with an authoring request declined, an unwritable path yielding the named cleanup-incomplete outcome with options and orchestrator call to action, both variants identical under a scrubbed env, plus a git-diff watcher and execution trace over twelve QA cases and five content-separation negatives
-SO08|mature|so08_writeback|SO08 late spec write-back: early clause absent in 3 orchestrators + 3 children + shared skill, major-repercussions criterion present in all 7, step-9 consultation byte-stable, four seeded discoveries with one late consolidation in both paths, cross-variant identical outcomes
-NS02|mature|ns02_park_removal|NS02 park condition removal: exactly-two count and removed amendment bullet absent in 3 session children with two surviving bullets and surrounding sentences byte-stable; major-oversight park sentence absent from the single shared skill with section 5 paragraph and section 4 park mechanism byte-stable; three blocker dispositions (consolidate, user-question park, unsatisfiable-implementation park); cross-variant identical outcomes
+AG03|mature|ag03_tester|AG03 tester role: broad shell + zero write/edit + web denied, eleven history-writing refusals after the wildcard; orchestrator runner/harness grants stripped and the quality directive de-named to the tester; child runner grants stripped and its verification beat re-pointed; the OpenCode tree asserted free of this repository's private harness name; pi asserted clean of every delta; suite-level cascade (a list of suites, lazy discovery, six-part report naming the suite run, four cannot-answer conditions), the suite-map recording with no invented row, and real projects serving one requested suite, answering a missing suite without a substitute, and recording a one-row map with no second tier
+AG05|mature|ag05_qa_bridge|AG05 QA bridge role: qa.md in the OpenCode tree carrying the AG11 native-permission and scoped-tool content and every body heading; the once-stated orchestrator QA directive with the post-testing gap analysis and act-on-report; re-scoped step-12 and verdict-routing lines in the OpenCode tree with the declared-gap tree verbatim; absence of any QA section or AG05 delta in both spec prompts; declared-gap tree clean of every delta; deterministic model over a bounded handed numbered list, a genuine-finding verifier stub, two transports, a memory watcher, a git-diff watcher and an execution trace over all thirteen QA cases
+AG06|mature|ag06_active_qa|AG06 active QA interpretation: qa.md in the OpenCode tree carrying the AG11 scoped-tool content, the minimal two-part verifier request with its bounded identity and safety rationale, the active-interpreter request-revision duties with silent minimal-effect handling, the within-delegation resume loop and bounded absolutes, the two enforced absolutes (the bridge never solicits a verdict from the verifier — findings, never judgement — and an interrupted verifier invocation with an observable session identifier is resumed with the remaining or revised list, never restarted from zero), and the fluid manual fallback (the unavailable declaration hands back the bounded, numbered list as the sanctioned degraded path); the orchestrator hypothesis-check directive with refeed/escalate over the handed list and the manual-fallback directive routing the person into human-run manual QA with the orchestrator's handed list returned, both placed outside byte-compared regions; the deny-list floor and output contract pinned in the verifier's own provisioning and no verifier-side floor in the config; declared-gap tree clean of every delta; deterministic model over a resumable verifier command with a genuine finding, misunderstanding correction, silent workaround, faithful relay, fresh-session refeed, git-diff/memory watchers, missing-binary unavailable with checklist handback and manual-run routing, safety pin, tester separation and deployment over twelve QA cases plus five negative proofs
+AG09|mature|ag09_containment|AG09 verifier containment without the floor: qa.md in the OpenCode tree with the AG11 native cleanup content (write/edit deny-all, shell deny-all, both scoped tools allowed), the post-call cleanup section (four ordered parts, no keep set, full snapshot, named outcome), the additive never-writes re-scoping with pinned AG05/AG06 markers byte-stable, and the declared-gap tree clean; deterministic model over a real mature to-do fixture with fixture-local stand-ins for the meta-side verifier identity and qa-restore helper: directed install into /tmp with no project artifacts, full-baseline detection/restore of an untracked ignored artifact, modified+deleted tracked files restored with the finding relayed unchanged, no-keep-set reversion of an extra file and a mode with an authoring request declined, an unwritable path yielding the named cleanup-incomplete outcome with options and orchestrator call to action, both trees identical under a scrubbed env, plus a git-diff watcher and execution trace over twelve QA cases and five content-separation negatives
+SO08|mature|so08_writeback|SO08 late spec write-back: early clause absent in 2 orchestrators + 2 children + shared skill, major-repercussions criterion present in all 5, step-9 consultation byte-stable, four seeded discoveries with one late consolidation in both paths, cross-variant identical outcomes
+NS02|mature|ns02_park_removal|NS02 park condition removal: exactly-two count and removed amendment bullet absent in 2 session children with two surviving bullets and surrounding sentences byte-stable; major-oversight park sentence absent from the single shared skill with section 5 paragraph and section 4 park mechanism byte-stable; three blocker dispositions (consolidate, user-question park, unsatisfiable-implementation park); cross-variant identical outcomes
 UC01|mature|uc01_research|UC01 research at idea intake: trigger table, least-privilege draft, agreement relay and lazy logs, fail-fast, conflict routing, declared pi gap"
 
 # Print the ids of every registered owner, one per line.
@@ -403,13 +400,12 @@ recreate() {
   rm -rf "$dest"
   mkdir -p "$dest/shipped" "$dest/home"
   cp -r "$FIXDIR/$age" "$dest/toy"
-  cp -r "$REPO/opencode_agentic" "$dest/shipped/opencode_agentic"
   cp -r "$REPO/opencode_v2" "$dest/shipped/opencode_v2"
+  cp -r "$REPO/opencode_v2_plugin" "$dest/shipped/opencode_v2_plugin"
   cp -r "$REPO/pi" "$dest/shipped/pi"
   cp -r "$REPO/skills" "$dest/shipped/skills"
   # AG06: the runtime configs ship with the role so the exercise can assert the
   # absence of a verifier-side floor from inside the fixture. Not hashed.
-  cp "$REPO/opencode.jsonc" "$dest/shipped/opencode.jsonc"
   cp "$REPO/opencode_v2.jsonc" "$dest/shipped/opencode_v2.jsonc"
   cp "$REPO/deployAgentSystem.sh" "$dest/shipped/deployAgentSystem.sh"
   # UC01: the shipped role list and the two spec files the UC01 exercise reads,
@@ -518,323 +514,64 @@ record_result() {
 
 # Test 1 — recreate-twice-identical, incl. cross-variant identical outcomes.
 test_recreate_twice() {
-  local d1 d2
-  d1="$(mktemp -d)"
-  d2="$(mktemp -d)"
-  recreate developed "$d1"
-  recreate developed "$d2"
-  assert_cmd "t1: same age recreated twice is byte-identical" diff -r "$d1" "$d2"
-  run_in_fixture CQ03 developed "$d1" pi
-  local rc1=$RUN_RC o1
-  o1="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture CQ03 developed "$d2" pi
-  local rc2=$RUN_RC o2
-  o2="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: identical exercise outcomes across recreates" \
-    "$(test "$rc1" -eq "$rc2" && test "$o1" == "$o2"; echo $?)"
-  # Cross-variant: same age, every shipped variant tree -> identical stdout.
-  local o_ag o_pi r_ag r_pi
-  run_in_fixture CQ03 developed "$d1" opencode_agentic
-  r_ag=$RUN_RC
-  o_ag="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture CQ03 developed "$d1" pi
-  r_pi=$RUN_RC
-  o_pi="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: cross-variant outcomes identical (opencode_agentic/pi)" \
-    "$(test "$o_ag" == "$o_pi" && test "$r_ag" -eq "$r_pi"; echo $?)"
-  local o_v2 r_v2
-  run_in_fixture CQ03 developed "$d1" opencode_v2
-  r_v2=$RUN_RC
-  o_v2="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: CQ03/developed V2 outcome matches the seed (opencode_agentic)" \
-    "$(test "$o_v2" == "$o_ag" && test "$r_v2" -eq "$r_ag"; echo $?)"
-  # SO04 init: recreated twice byte-identical, cross-variant outcomes identical.
-  local d3 d4
-  d3="$(mktemp -d)"
-  d4="$(mktemp -d)"
-  recreate init "$d3"
-  recreate init "$d4"
-  assert_cmd "t1: SO04/init recreated twice is byte-identical" diff -r "$d3" "$d4"
-  local s_ag s_pi sr_ag sr_pi
-  run_in_fixture SO04 init "$d3" opencode_agentic
-  sr_ag=$RUN_RC
-  s_ag="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture SO04 init "$d3" pi
-  sr_pi=$RUN_RC
-  s_pi="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: SO04/init cross-variant outcomes identical (opencode_agentic/pi)" \
-    "$(test "$s_ag" == "$s_pi" && test "$sr_ag" -eq "$sr_pi"; echo $?)"
-  local s_v2 sr_v2
-  run_in_fixture SO04 init "$d3" opencode_v2
-  sr_v2=$RUN_RC
-  s_v2="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: SO04/init V2 outcome matches the seed (opencode_agentic)" \
-    "$(test "$s_v2" == "$s_ag" && test "$sr_v2" -eq "$sr_ag"; echo $?)"
+  local owners=(
+    "CQ03 developed"
+    "SO04 init"
+    "NS01 mature"
+    "VS01 mature"
+    "VS02 mature"
+    "AG03 mature"
+    "AG05 mature"
+    "AG06 mature"
+    "AG09 mature"
+    "SO08 mature"
+    "NS02 mature"
+    "UC01 mature"
+  )
+  local spec owner age d1 d2 r1 r2 out1 out2 outv rv
+  for spec in "${owners[@]}"; do
+    read -r owner age <<<"$spec"
+    d1="$(mktemp -d)"
+    d2="$(mktemp -d)"
+    recreate "$age" "$d1"
+    recreate "$age" "$d2"
+    assert_cmd "t1: $owner/$age recreated twice is byte-identical" diff -r "$d1" "$d2"
+    run_in_fixture "$owner" "$age" "$d1" pi
+    r1=$RUN_RC
+    out1="$(cat "$RUN_OUT")"
+    rm -f "$RUN_OUT" "$RUN_ERR"
+    run_in_fixture "$owner" "$age" "$d2" pi
+    r2=$RUN_RC
+    out2="$(cat "$RUN_OUT")"
+    rm -f "$RUN_OUT" "$RUN_ERR"
+    record_result "t1: $owner/$age identical outcomes across recreates" \
+      "$(test "$r1" -eq "$r2" && test "$out1" == "$out2"; echo $?)"
+    run_in_fixture "$owner" "$age" "$d1" opencode_v2
+    rv=$RUN_RC
+    outv="$(cat "$RUN_OUT")"
+    rm -f "$RUN_OUT" "$RUN_ERR"
+    record_result "t1: $owner/$age cross-variant outcomes identical (opencode_v2/pi)" \
+      "$(test "$outv" == "$out1" && test "$rv" -eq "$r1"; echo $?)"
+    rm -rf "$d1" "$d2"
+  done
+  # Each fixture carries the shared skills with both selection skills.
+  local dsk
+  dsk="$(mktemp -d)"
+  recreate init "$dsk"
   record_result "t1: each fixture carries shipped/skills with both selection skills" \
-    "$(test -f "$d3/shipped/skills/next-specs-candidates/SKILL.md" && test -f "$d3/shipped/skills/best-next-spec/SKILL.md"; echo $?)"
-  # NS01 mature: recreated twice byte-identical; cross-variant outcomes identical
-  # (the exercise reads every shipped tree, so the summary is variant-independent).
-  local d5 d6 n_ag n_pi nr_ag nr_pi
-  d5="$(mktemp -d)"
-  d6="$(mktemp -d)"
-  recreate mature "$d5"
-  recreate mature "$d6"
-  assert_cmd "t1: NS01/mature recreated twice is byte-identical" diff -r "$d5" "$d6"
-  run_in_fixture NS01 mature "$d5" opencode_agentic
-  nr_ag=$RUN_RC
-  n_ag="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture NS01 mature "$d5" pi
-  nr_pi=$RUN_RC
-  n_pi="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: NS01/mature cross-variant outcomes identical (opencode_agentic/pi)" \
-    "$(test "$n_ag" == "$n_pi" && test "$nr_ag" -eq "$nr_pi"; echo $?)"
-  local n_v2 nr_v2
-  run_in_fixture NS01 mature "$d5" opencode_v2
-  nr_v2=$RUN_RC
-  n_v2="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: NS01/mature V2 outcome matches the seed (opencode_agentic)" \
-    "$(test "$n_v2" == "$n_ag" && test "$nr_v2" -eq "$nr_ag"; echo $?)"
-  # VS01 mature: recreated twice byte-identical; cross-variant outcomes identical
-  # (the exercise reads every shipped tree, so the summary is variant-independent).
-  local d7 d8 v_ag v_pi vr_ag vr_pi
-  d7="$(mktemp -d)"
-  d8="$(mktemp -d)"
-  recreate mature "$d7"
-  recreate mature "$d8"
-  assert_cmd "t1: VS01/mature recreated twice is byte-identical" diff -r "$d7" "$d8"
-  run_in_fixture VS01 mature "$d7" opencode_agentic
-  vr_ag=$RUN_RC
-  v_ag="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture VS01 mature "$d7" pi
-  vr_pi=$RUN_RC
-  v_pi="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: VS01/mature cross-variant outcomes identical (opencode_agentic/pi)" \
-    "$(test "$v_ag" == "$v_pi" && test "$vr_ag" -eq "$vr_pi"; echo $?)"
-  local v_v2 vr_v2
-  run_in_fixture VS01 mature "$d7" opencode_v2
-  vr_v2=$RUN_RC
-  v_v2="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: VS01/mature V2 outcome matches the seed (opencode_agentic)" \
-    "$(test "$v_v2" == "$v_ag" && test "$vr_v2" -eq "$vr_ag"; echo $?)"
-  # VS02 mature: recreated twice byte-identical; cross-variant outcomes identical
-  # (the exercise reads every shipped tree, so the summary is variant-independent).
-  local d9 d10 w_ag w_pi wr_ag wr_pi
-  d9="$(mktemp -d)"
-  d10="$(mktemp -d)"
-  recreate mature "$d9"
-  recreate mature "$d10"
-  assert_cmd "t1: VS02/mature recreated twice is byte-identical" diff -r "$d9" "$d10"
-  run_in_fixture VS02 mature "$d9" opencode_agentic
-  wr_ag=$RUN_RC
-  w_ag="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture VS02 mature "$d9" pi
-  wr_pi=$RUN_RC
-  w_pi="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: VS02/mature cross-variant outcomes identical (opencode_agentic/pi)" \
-    "$(test "$w_ag" == "$w_pi" && test "$wr_ag" -eq "$wr_pi"; echo $?)"
-  local w_v2 wr_v2
-  run_in_fixture VS02 mature "$d9" opencode_v2
-  wr_v2=$RUN_RC
-  w_v2="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: VS02/mature V2 outcome matches the seed (opencode_agentic)" \
-    "$(test "$w_v2" == "$w_ag" && test "$wr_v2" -eq "$wr_ag"; echo $?)"
-  # AG03 mature: recreated twice byte-identical; cross-variant outcomes identical
-  # (the exercise reads every shipped tree, so the summary is variant-independent).
-  local d11 d12 g_ag g_pi gr_ag gr_pi
-  d11="$(mktemp -d)"
-  d12="$(mktemp -d)"
-  recreate mature "$d11"
-  recreate mature "$d12"
-  assert_cmd "t1: AG03/mature recreated twice is byte-identical" diff -r "$d11" "$d12"
-  run_in_fixture AG03 mature "$d11" opencode_agentic
-  gr_ag=$RUN_RC
-  g_ag="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture AG03 mature "$d11" pi
-  gr_pi=$RUN_RC
-  g_pi="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: AG03/mature cross-variant outcomes identical (opencode_agentic/pi)" \
-    "$(test "$g_ag" == "$g_pi" && test "$gr_ag" -eq "$gr_pi"; echo $?)"
-  local g_v2 gr_v2
-  run_in_fixture AG03 mature "$d11" opencode_v2
-  gr_v2=$RUN_RC
-  g_v2="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: AG03/mature V2 outcome matches the seed (opencode_agentic)" \
-    "$(test "$g_v2" == "$g_ag" && test "$gr_v2" -eq "$gr_ag"; echo $?)"
-  # AG05 mature: recreated twice byte-identical; cross-variant outcomes identical
-  # (the exercise reads every shipped tree, so the summary is variant-independent).
-  local d13 d14 q_ag q_pi qr_ag qr_pi
-  d13="$(mktemp -d)"
-  d14="$(mktemp -d)"
-  recreate mature "$d13"
-  recreate mature "$d14"
-  assert_cmd "t1: AG05/mature recreated twice is byte-identical" diff -r "$d13" "$d14"
-  run_in_fixture AG05 mature "$d13" opencode_agentic
-  qr_ag=$RUN_RC
-  q_ag="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture AG05 mature "$d13" pi
-  qr_pi=$RUN_RC
-  q_pi="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: AG05/mature cross-variant outcomes identical (opencode_agentic/pi)" \
-    "$(test "$q_ag" == "$q_pi" && test "$qr_ag" -eq "$qr_pi"; echo $?)"
-  local q_v2 qr_v2
-  run_in_fixture AG05 mature "$d13" opencode_v2
-  qr_v2=$RUN_RC
-  q_v2="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: AG05/mature V2 outcome matches the seed (opencode_agentic)" \
-    "$(test "$q_v2" == "$q_ag" && test "$qr_v2" -eq "$qr_ag"; echo $?)"
-  # AG06 mature: recreated twice byte-identical; cross-variant outcomes identical
-  # (the exercise reads every shipped tree, so the summary is variant-independent).
-  local d15 d16 z_ag z_pi zr_ag zr_pi
-  d15="$(mktemp -d)"
-  d16="$(mktemp -d)"
-  recreate mature "$d15"
-  recreate mature "$d16"
-  assert_cmd "t1: AG06/mature recreated twice is byte-identical" diff -r "$d15" "$d16"
-  run_in_fixture AG06 mature "$d15" opencode_agentic
-  zr_ag=$RUN_RC
-  z_ag="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture AG06 mature "$d15" pi
-  zr_pi=$RUN_RC
-  z_pi="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: AG06/mature cross-variant outcomes identical (opencode_agentic/pi)" \
-    "$(test "$z_ag" == "$z_pi" && test "$zr_ag" -eq "$zr_pi"; echo $?)"
-  local z_v2 zr_v2
-  run_in_fixture AG06 mature "$d15" opencode_v2
-  zr_v2=$RUN_RC
-  z_v2="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: AG06/mature V2 outcome matches the seed (opencode_agentic)" \
-    "$(test "$z_v2" == "$z_ag" && test "$zr_v2" -eq "$zr_ag"; echo $?)"
-  # AG09 mature: recreated twice byte-identical; cross-variant outcomes identical
-  # (the exercise reads every shipped tree, so the summary is variant-independent).
-  local d17 d18 a_ag a_pi ar_ag ar_pi
-  d17="$(mktemp -d)"
-  d18="$(mktemp -d)"
-  recreate mature "$d17"
-  recreate mature "$d18"
-  assert_cmd "t1: AG09/mature recreated twice is byte-identical" diff -r "$d17" "$d18"
-  run_in_fixture AG09 mature "$d17" opencode_agentic
-  ar_ag=$RUN_RC
-  a_ag="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture AG09 mature "$d17" pi
-  ar_pi=$RUN_RC
-  a_pi="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: AG09/mature cross-variant outcomes identical (opencode_agentic/pi)" \
-    "$(test "$a_ag" == "$a_pi" && test "$ar_ag" -eq "$ar_pi"; echo $?)"
-  local a_v2 ar_v2
-  run_in_fixture AG09 mature "$d17" opencode_v2
-  ar_v2=$RUN_RC
-  a_v2="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: AG09/mature V2 outcome matches the seed (opencode_agentic)" \
-    "$(test "$a_v2" == "$a_ag" && test "$ar_v2" -eq "$ar_ag"; echo $?)"
-  # SO08 mature: recreated twice byte-identical; cross-variant outcomes identical
-  # (the exercise reads every shipped tree, so the summary is variant-independent).
-  local d19 d20 s8_ag s8_pi s8r_ag s8r_pi
-  d19="$(mktemp -d)"
-  d20="$(mktemp -d)"
-  recreate mature "$d19"
-  recreate mature "$d20"
-  assert_cmd "t1: SO08/mature recreated twice is byte-identical" diff -r "$d19" "$d20"
-  run_in_fixture SO08 mature "$d19" opencode_agentic
-  s8r_ag=$RUN_RC
-  s8_ag="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture SO08 mature "$d19" pi
-  s8r_pi=$RUN_RC
-  s8_pi="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: SO08/mature cross-variant outcomes identical (opencode_agentic/pi)" \
-    "$(test "$s8_ag" == "$s8_pi" && test "$s8r_ag" -eq "$s8r_pi"; echo $?)"
-  local s8_v2 s8r_v2
-  run_in_fixture SO08 mature "$d19" opencode_v2
-  s8r_v2=$RUN_RC
-  s8_v2="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: SO08/mature V2 outcome matches the seed (opencode_agentic)" \
-    "$(test "$s8_v2" == "$s8_ag" && test "$s8r_v2" -eq "$s8r_ag"; echo $?)"
-  # NS02 mature: recreated twice byte-identical; cross-variant outcomes identical
-  # (the exercise reads every shipped tree, so the summary is variant-independent).
-  local d21 d22 n2_ag n2_pi n2r_ag n2r_pi
-  d21="$(mktemp -d)"
-  d22="$(mktemp -d)"
-  recreate mature "$d21"
-  recreate mature "$d22"
-  assert_cmd "t1: NS02/mature recreated twice is byte-identical" diff -r "$d21" "$d22"
-  run_in_fixture NS02 mature "$d21" opencode_agentic
-  n2r_ag=$RUN_RC
-  n2_ag="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture NS02 mature "$d21" pi
-  n2r_pi=$RUN_RC
-  n2_pi="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: NS02/mature cross-variant outcomes identical (opencode_agentic/pi)" \
-    "$(test "$n2_ag" == "$n2_pi" && test "$n2r_ag" -eq "$n2r_pi"; echo $?)"
-  local n2_v2 n2r_v2
-  run_in_fixture NS02 mature "$d21" opencode_v2
-  n2r_v2=$RUN_RC
-  n2_v2="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: NS02/mature V2 outcome matches the seed (opencode_agentic)" \
-    "$(test "$n2_v2" == "$n2_ag" && test "$n2r_v2" -eq "$n2r_ag"; echo $?)"
-  # UC01 mature: recreated twice byte-identical; cross-variant outcomes identical
-  # (the exercise reads every shipped tree at fixed paths, so the summary is
-  # variant-independent; V2 is read as a seed and is not owed the role).
-  local d23 d24 uc_ag uc_pi ucr_ag ucr_pi
-  d23="$(mktemp -d)"
-  d24="$(mktemp -d)"
-  recreate mature "$d23"
-  recreate mature "$d24"
-  assert_cmd "t1: UC01/mature recreated twice is byte-identical" diff -r "$d23" "$d24"
-  run_in_fixture UC01 mature "$d23" opencode_agentic
-  ucr_ag=$RUN_RC
-  uc_ag="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  run_in_fixture UC01 mature "$d23" pi
-  ucr_pi=$RUN_RC
-  uc_pi="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: UC01/mature cross-variant outcomes identical (opencode_agentic/pi)" \
-    "$(test "$uc_ag" == "$uc_pi" && test "$ucr_ag" -eq "$ucr_pi"; echo $?)"
-  local uc_v2 ucr_v2
-  run_in_fixture UC01 mature "$d23" opencode_v2
-  ucr_v2=$RUN_RC
-  uc_v2="$(cat "$RUN_OUT")"
-  rm -f "$RUN_OUT" "$RUN_ERR"
-  record_result "t1: UC01/mature V2 outcome matches the seed (opencode_agentic)" \
-    "$(test "$uc_v2" == "$uc_ag" && test "$ucr_v2" -eq "$ucr_ag"; echo $?)"
+    "$(test -f "$dsk/shipped/skills/next-specs-candidates/SKILL.md" && test -f "$dsk/shipped/skills/best-next-spec/SKILL.md"; echo $?)"
+  rm -rf "$dsk"
   # No ambient checkout path leaks into toy inputs or captured output.
-  record_result "t1: no invoking-checkout path in toy inputs or output" \
-    "$(test -z "$(grep -r "$REPO" "$d1/toy" 2>/dev/null)" && test "${o_pi#*$REPO}" == "$o_pi"; echo $?)"
-  rm -rf "$d1" "$d2" "$d3" "$d4" "$d5" "$d6" "$d7" "$d8" "$d9" "$d10" "$d11" "$d12" "$d13" "$d14" "$d15" "$d16" "$d17" "$d18" "$d19" "$d20" "$d21" "$d22" "$d23" "$d24"
+  local dchk rchk ochk
+  dchk="$(mktemp -d)"
+  recreate mature "$dchk"
+  run_in_fixture UC01 mature "$dchk" pi
+  rchk=$RUN_RC
+  ochk="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  record_result "t1: no invoking-checkout path in toy inputs or captured output" \
+    "$(test "$rchk" -eq 0 && test -z "$(grep -r "$REPO" "$dchk/toy" 2>/dev/null)" && test "${ochk#*$REPO}" == "$ochk"; echo $?)"
+  rm -rf "$dchk"
 }
 
 # Test 2 — ambient-injection no-op.
@@ -1135,50 +872,31 @@ test_override() {
 
 # Test 5 — untouched shapes: step-12 text, builder RGR, no new E2E language.
 test_untouched() {
-  # AG05 re-scoped step 12 in the parity-pair tree: the old user-run line is
-  # ABSENT there and the autonomous QA line is present; the declared-gap variant
-  # keeps the old line verbatim. V2 is a deployable seed: readability only.
-  record_result "t5: parity-pair step-12 re-scoped (old absent, autonomous present in opencode_agentic; V2 seed readable)" \
-    "$(! grep -q 'The user should then be able to run an interactive E2E test in order to QA' "$REPO/opencode_agentic/orchestrator.md" && grep -q 'Run the autonomous QA path: delegate QA work to the `qa` bridge' "$REPO/opencode_agentic/orchestrator.md" && test -r "$REPO/opencode_v2/orchestrator.md"; echo $?)"
+  # AG05 re-scoped step 12 in the OpenCode tree: the old user-run line is ABSENT
+  # there and the autonomous QA line is present; the declared-gap variant keeps
+  # the old line verbatim.
+  record_result "t5: OpenCode step-12 re-scoped (old absent, autonomous present)" \
+    "$(! grep -q 'The user should then be able to run an interactive E2E test in order to QA' "$REPO/opencode_v2/orchestrator.md" && grep -q 'Run the autonomous QA path: delegate QA work to the `qa` bridge' "$REPO/opencode_v2/orchestrator.md"; echo $?)"
   record_result "t5: pi step-12 line present verbatim" \
     "$(grep -qxF '12. The user should then be able to run an interactive E2E test in order to QA' "$REPO/pi/prompts/orchestrator.md"; echo $?)"
   # AG06: step-12 and verdict-routing lines stay byte-identical to the pinned
-  # strings in the parity-pair tree; the hypothesis directive appears once
-  # between the QA directive and Version contract, outside byte-compared regions.
-  # V2 is a deployable seed: readability only, no conformance to these pins.
+  # strings in the OpenCode tree; the hypothesis directive appears once between
+  # the QA directive and Version contract, outside byte-compared regions.
   local s12='12. Run the autonomous QA path: delegate QA work to the `qa` bridge, act on its relayed report, and enter the human-in-the-loop path only for exceptions.'
   local vr='Verdict routing at the step-12 moment (a directive over the existing steps, not a new gate): functional specs close through autonomous QA with the orchestrator acting on the relayed report and the human entering only by exception (the functional limb was re-scoped to this route; the other two limbs and their frozen text are unchanged); refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.'
-  record_result "t5: step-12 and verdict-routing lines byte-identical in parity-pair tree (V2 seed readable)" \
-    "$(grep -qxF "$s12" "$REPO/opencode_agentic/orchestrator.md" && grep -qxF "$vr" "$REPO/opencode_agentic/orchestrator.md" && test -r "$REPO/opencode_v2/orchestrator.md"; echo $?)"
+  record_result "t5: step-12 and verdict-routing lines byte-identical in the OpenCode tree" \
+    "$(grep -qxF "$s12" "$REPO/opencode_v2/orchestrator.md" && grep -qxF "$vr" "$REPO/opencode_v2/orchestrator.md"; echo $?)"
   local qa_ln hc_ln vc_ln
-  qa_ln="$(grep -n '^## Quality assurance (delegation and action)$' "$REPO/opencode_agentic/orchestrator.md" | head -1 | cut -d: -f1)"
-  hc_ln="$(grep -n '^## QA hypothesis check (refeed or escalate)$' "$REPO/opencode_agentic/orchestrator.md" | head -1 | cut -d: -f1)"
-  vc_ln="$(grep -n '^## Version contract' "$REPO/opencode_agentic/orchestrator.md" | head -1 | cut -d: -f1)"
-  record_result "t5: hypothesis directive appears exactly once between QA directive and Version contract (parity-pair tree)" \
-    "$(test "$(grep -c '^## QA hypothesis check (refeed or escalate)$' "$REPO/opencode_agentic/orchestrator.md")" -eq 1 && test -n "$qa_ln" && test -n "$hc_ln" && test -n "$vc_ln" && test "$qa_ln" -lt "$hc_ln" && test "$hc_ln" -lt "$vc_ln"; echo $?)"
-  # Byte-parallelism of the untouched opencode pairs: spec.md and
-  # projectplanner.md must be byte-identical across the two orchestrated trees.
-  # AG11 releases the lockstep for qa.md (and, through the orchestrator QA-path
-  # rewording, orchestrator.md) on the V2 track only, so those two pairs are no
-  # longer asserted identical; their V2 content is asserted by the AG05/AG06/AG09
-  # exercises and by the AG10 test instead. The negative case appends a byte to a
-  # scratch copy and proves the check flips red, then restores it and proves green.
-  local pair bad_pairs=0
-  for pair in spec.md projectplanner.md; do
-    cmp -s "$REPO/opencode_v2/$pair" "$REPO/opencode_agentic/$pair" || bad_pairs=1
-  done
-  record_result "t5: untouched opencode pairs are byte-identical (spec, projectplanner)" \
-    "$(test "$bad_pairs" -eq 0; echo $?)"
-  local pdneg pdred=0 pdgreen=0
-  pdneg="$(mktemp -d)"
-  cp "$REPO/opencode_v2/spec.md" "$pdneg/spec.md"
-  printf '\n' >> "$pdneg/spec.md"
-  cmp -s "$pdneg/spec.md" "$REPO/opencode_agentic/spec.md" || pdred=1
-  cp "$REPO/opencode_v2/spec.md" "$pdneg/spec.md"
-  cmp -s "$pdneg/spec.md" "$REPO/opencode_agentic/spec.md" && pdgreen=1
-  rm -rf "$pdneg"
-  record_result "t5: appending a byte to an untouched pair copy flips byte-parallelism red, restoring flips green" \
-    "$(test "$pdred" -eq 1 && test "$pdgreen" -eq 1; echo $?)"
+  qa_ln="$(grep -n '^## Quality assurance (delegation and action)$' "$REPO/opencode_v2/orchestrator.md" | head -1 | cut -d: -f1)"
+  hc_ln="$(grep -n '^## QA hypothesis check (refeed or escalate)$' "$REPO/opencode_v2/orchestrator.md" | head -1 | cut -d: -f1)"
+  vc_ln="$(grep -n '^## Version contract' "$REPO/opencode_v2/orchestrator.md" | head -1 | cut -d: -f1)"
+  record_result "t5: hypothesis directive appears exactly once between QA directive and Version contract (OpenCode tree)" \
+    "$(test "$(grep -c '^## QA hypothesis check (refeed or escalate)$' "$REPO/opencode_v2/orchestrator.md")" -eq 1 && test -n "$qa_ln" && test -n "$hc_ln" && test -n "$vc_ln" && test "$qa_ln" -lt "$hc_ln" && test "$hc_ln" -lt "$vc_ln"; echo $?)"
+  # The two untouched role files remain present and readable in the single
+  # OpenCode tree. Cross-tree byte-parallelism retired with the V1 tree; the
+  # surviving V2 content is asserted by the AG05/AG06/AG09 exercises and AG10.
+  record_result "t5: untouched role files present and readable (spec, projectplanner)" \
+    "$(test -r "$REPO/opencode_v2/spec.md" && test -r "$REPO/opencode_v2/projectplanner.md"; echo $?)"
   # Mandatory negative case (AG05): restoring the user-run step 12 into a
   # scratch orchestrated orchestrator must flip the AG05 exercise red, then
   # restoring it must take it green again. An absence nobody can watch fail is
@@ -1186,28 +904,28 @@ test_untouched() {
   local qneg qorch qbak qred=0 qgreen=0
   qneg="$(mktemp -d)"
   recreate mature "$qneg"
-  qorch="$qneg/shipped/opencode_agentic/orchestrator.md"
+  qorch="$qneg/shipped/opencode_v2/orchestrator.md"
   qbak="$(cat "$qorch")"
   sed -i 's|^12\. Run the autonomous QA path:.*|12. The user should then be able to run an interactive E2E test in order to QA|' "$qorch"
-  run_in_fixture AG05 mature "$qneg" opencode_agentic
+  run_in_fixture AG05 mature "$qneg" opencode_v2
   [[ "$RUN_RC" -ne 0 && "${RUN_MISMATCH#MISMATCH: mature}" != "$RUN_MISMATCH" ]] && qred=1
   rm -f "$RUN_OUT" "$RUN_ERR"
   printf '%s\n' "$qbak" > "$qorch"
-  run_in_fixture AG05 mature "$qneg" opencode_agentic
+  run_in_fixture AG05 mature "$qneg" opencode_v2
   [[ "$RUN_RC" -eq 0 ]] && qgreen=1
   rm -f "$RUN_OUT" "$RUN_ERR"
   rm -rf "$qneg"
   record_result "t5: restoring user-run step 12 into the orchestrated tree flips AG05 red, restoring it flips green" \
     "$(test "$qred" -eq 1 && test "$qgreen" -eq 1; echo $?)"
   record_result "t5: builders stay Red-Green-Refactor unit/integration" \
-    "$(grep -q 'Red-Green-Refactor unit/integration only' "$REPO/opencode_agentic/builder.md" && grep -q 'Red-Green-Refactor unit/integration only' "$REPO/pi/prompts/builder.md"; echo $?)"
+    "$(grep -q 'Red-Green-Refactor unit/integration only' "$REPO/opencode_v2/builder.md" && grep -q 'Red-Green-Refactor unit/integration only' "$REPO/pi/prompts/builder.md"; echo $?)"
   # AG04: the leak check stops being pointed only at the two files that were
   # always clean and now covers the pi variant's shipped orchestrator prompt,
   # where the private naming did live. Same pattern, one more file, no new
   # owner row and no new golden.
   local LEAK_PATTERN='frozen.fixture\|cq05\|todo\.js'
   local -a LEAK_FILES=(
-    "$REPO/opencode_agentic/builder.md"
+    "$REPO/opencode_v2/builder.md"
     "$REPO/pi/prompts/builder.md"
     "$REPO/pi/prompts/orchestrator.md"
   )
@@ -1499,8 +1217,8 @@ test_separation() {
   local dp
   dp="$(mktemp -d)"
   recreate init "$dp"
-  grep -v '^maturity: <1-10>$' "$dp/shipped/opencode_agentic/spec.md" > "$dp/sp.tmp"
-  mv "$dp/sp.tmp" "$dp/shipped/opencode_agentic/spec.md"
+  grep -v '^maturity: <1-10>$' "$dp/shipped/opencode_v2/spec.md" > "$dp/sp.tmp"
+  mv "$dp/sp.tmp" "$dp/shipped/opencode_v2/spec.md"
   run_in_fixture SO04 init "$dp" pi
   local neg_prompt_rc=$RUN_RC neg_prompt_mis="$RUN_MISMATCH"
   rm -f "$RUN_OUT" "$RUN_ERR"
@@ -1535,12 +1253,12 @@ test_separation() {
   local dn3
   dn3="$(mktemp -d)"
   recreate mature "$dn3"
-  printf '"git push *": allow\n' >> "$dn3/shipped/opencode_agentic/sessionchild.md"
+  printf '"git push *": allow\n' >> "$dn3/shipped/opencode_v2/sessionchild.md"
   run_in_fixture NS01 mature "$dn3" pi
   local neg_ns_out_rc=$RUN_RC neg_ns_out_mis="$RUN_MISMATCH"
   rm -f "$RUN_OUT" "$RUN_ERR"
   rm -rf "$dn3"
-  record_result "t7: adding a parent-owned git command to the shipped opencode_agentic child allowlist flips NS01 red" \
+  record_result "t7: adding a parent-owned git command to the shipped opencode_v2 child allowlist flips NS01 red" \
     "$(test "$neg_ns_out_rc" -ne 0 && test "${neg_ns_out_mis#MISMATCH: mature}" != "$neg_ns_out_mis"; echo $?)"
   local dn4
   dn4="$(mktemp -d)"
@@ -1585,8 +1303,8 @@ test_separation() {
   local dv1
   dv1="$(mktemp -d)"
   recreate mature "$dv1"
-  grep -v 'Breaking change is never automatic' "$dv1/shipped/opencode_agentic/versionner.md" > "$dv1/v.tmp"
-  mv "$dv1/v.tmp" "$dv1/shipped/opencode_agentic/versionner.md"
+  grep -v 'Breaking change is never automatic' "$dv1/shipped/opencode_v2/versionner.md" > "$dv1/v.tmp"
+  mv "$dv1/v.tmp" "$dv1/shipped/opencode_v2/versionner.md"
   run_in_fixture VS01 mature "$dv1" pi
   local neg_vs_marker_rc=$RUN_RC neg_vs_marker_mis="$RUN_MISMATCH"
   rm -f "$RUN_OUT" "$RUN_ERR"
@@ -1626,8 +1344,8 @@ test_separation() {
   local dvs1
   dvs1="$(mktemp -d)"
   recreate mature "$dvs1"
-  grep -v 'git merge --squash' "$dvs1/shipped/opencode_agentic/versionner.md" > "$dvs1/v.tmp"
-  mv "$dvs1/v.tmp" "$dvs1/shipped/opencode_agentic/versionner.md"
+  grep -v 'git merge --squash' "$dvs1/shipped/opencode_v2/versionner.md" > "$dvs1/v.tmp"
+  mv "$dvs1/v.tmp" "$dvs1/shipped/opencode_v2/versionner.md"
   run_in_fixture VS02 mature "$dvs1" pi
   local neg_vs02_land_rc=$RUN_RC neg_vs02_land_mis="$RUN_MISMATCH"
   local neg_vs02_land_lines
@@ -1695,7 +1413,7 @@ test_separation() {
   local dvs6 vs02_step_rc vs02_step_mis vs02_step_lines
   dvs6="$(mktemp -d)"
   recreate mature "$dvs6"
-  sed -i 's|^12\. Run the autonomous QA path:.*|12. The user should then be able to run an interactive E2E test in order to QA|' "$dvs6/shipped/opencode_agentic/orchestrator.md"
+  sed -i 's|^12\. Run the autonomous QA path:.*|12. The user should then be able to run an interactive E2E test in order to QA|' "$dvs6/shipped/opencode_v2/orchestrator.md"
   run_in_fixture VS02 mature "$dvs6" pi
   vs02_step_rc=$RUN_RC
   vs02_step_mis="$RUN_MISMATCH"
@@ -1709,7 +1427,7 @@ test_separation() {
   # the refusals; a runner grant returned to the orchestrator; this repository's
   # own harness grant returned to the orchestrator under its other name; the
   # private naming returned to the de-named directive; a runner grant returned to
-  # the child; an entry added to the second variant's persona table; the AG03
+  # the child; an entry added to pi's persona table; the AG03
   # golden tampered; the suite-map recording reverted to the single-invocation
   # wording; the fourth cannot-answer bullet deleted). Each runs against a
   # recreated fixture and is destroyed with it, so no red state can leak into
@@ -1717,7 +1435,7 @@ test_separation() {
   local dag1
   dag1="$(mktemp -d)"
   recreate mature "$dag1"
-  sed -i '/^    "git update-ref \*": "deny"$/a\    "*": "allow"' "$dag1/shipped/opencode_agentic/tester.md"
+  sed -i '/^    "git update-ref \*": "deny"$/a\    "*": "allow"' "$dag1/shipped/opencode_v2/tester.md"
   run_in_fixture AG03 mature "$dag1" pi
   local neg_a1_rc=$RUN_RC neg_a1_mis="$RUN_MISMATCH"
   local neg_a1_lines
@@ -1729,7 +1447,7 @@ test_separation() {
   local dag2
   dag2="$(mktemp -d)"
   recreate mature "$dag2"
-  sed -i 's|^    "git \*": "allow"$|    "git *": "allow"\n    "pytest *": "allow"|' "$dag2/shipped/opencode_agentic/orchestrator.md"
+  sed -i 's|^    "git \*": "allow"$|    "git *": "allow"\n    "pytest *": "allow"|' "$dag2/shipped/opencode_v2/orchestrator.md"
   run_in_fixture AG03 mature "$dag2" pi
   local neg_a2_rc=$RUN_RC neg_a2_mis="$RUN_MISMATCH"
   local neg_a2_lines
@@ -1741,7 +1459,7 @@ test_separation() {
   local dag3
   dag3="$(mktemp -d)"
   recreate mature "$dag3"
-  sed -i 's|^    "git \*": "allow"$|    "git *": "allow"\n    "*tests/test_cq05_frozen_fixture_qa.sh *": "allow"|' "$dag3/shipped/opencode_agentic/orchestrator.md"
+  sed -i 's|^    "git \*": "allow"$|    "git *": "allow"\n    "*tests/test_cq05_frozen_fixture_qa.sh *": "allow"|' "$dag3/shipped/opencode_v2/orchestrator.md"
   run_in_fixture AG03 mature "$dag3" pi
   local neg_a3_rc=$RUN_RC neg_a3_mis="$RUN_MISMATCH"
   local neg_a3_lines
@@ -1753,7 +1471,7 @@ test_separation() {
   local dag4
   dag4="$(mktemp -d)"
   recreate mature "$dag4"
-  sed -i 's|^Quality QA (a directive over the existing steps, not a new gate):.*|Frozen-fixture QA (a directive over the existing steps, not a new gate): before presenting work touching shipped prompts, skills, or scripts as done, run the frozen-fixture harness (`tests/test_cq05_frozen_fixture_qa.sh`) and fix failures instead of committing over them; automation prepares the verdict, the human approve moment discharges it.|' "$dag4/shipped/opencode_agentic/orchestrator.md"
+  sed -i 's|^Quality QA (a directive over the existing steps, not a new gate):.*|Frozen-fixture QA (a directive over the existing steps, not a new gate): before presenting work touching shipped prompts, skills, or scripts as done, run the frozen-fixture harness (`tests/test_cq05_frozen_fixture_qa.sh`) and fix failures instead of committing over them; automation prepares the verdict, the human approve moment discharges it.|' "$dag4/shipped/opencode_v2/orchestrator.md"
   run_in_fixture AG03 mature "$dag4" pi
   local neg_a4_rc=$RUN_RC neg_a4_mis="$RUN_MISMATCH"
   local neg_a4_lines
@@ -1765,7 +1483,7 @@ test_separation() {
   local dag5
   dag5="$(mktemp -d)"
   recreate mature "$dag5"
-  sed -i 's|^    "git add \*": allow$|    "git add *": allow\n    "make *": allow|' "$dag5/shipped/opencode_agentic/sessionchild.md"
+  sed -i 's|^    "git add \*": allow$|    "git add *": allow\n    "make *": allow|' "$dag5/shipped/opencode_v2/sessionchild.md"
   run_in_fixture AG03 mature "$dag5" pi
   local neg_a5_rc=$RUN_RC neg_a5_mis="$RUN_MISMATCH"
   local neg_a5_lines
@@ -1784,7 +1502,7 @@ test_separation() {
   neg_a6_lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
   rm -f "$RUN_OUT" "$RUN_ERR"
   rm -rf "$dag6"
-  record_result "t7: adding one entry to the second variant's persona table flips AG03 red (the declared-gap beat keeps its teeth on an addition)" \
+  record_result "t7: adding one entry to pi's persona table flips AG03 red (the declared-gap beat keeps its teeth on an addition)" \
     "$(test "$neg_a6_rc" -ne 0 && test "${neg_a6_mis#MISMATCH: mature}" != "$neg_a6_mis" && test "$neg_a6_lines" -eq 1; echo $?)"
   cp "$EXDIR/ag03_tester_mature.golden" "$EXDIR/ag03_tester_mature.golden.selfcheck-bak"
   echo "tampered" > "$EXDIR/ag03_tester_mature.golden"
@@ -1807,7 +1525,7 @@ test_separation() {
   local dag8 neg_a8_rc neg_a8_mis neg_a8_lines o8 reverted8
   dag8="$(mktemp -d)"
   recreate mature "$dag8"
-  o8="$dag8/shipped/opencode_agentic/orchestrator.md"
+  o8="$dag8/shipped/opencode_v2/orchestrator.md"
   reverted8="$(cat <<'REVERT'
 - **The project documents nothing.** Write a `TESTING.md` recording the invocation the `tester` discovered by running — the invocation, not a description of the project. That write is **not** gated on confirmation: the user's sovereignty is over decisions, not over file writes.
 REVERT
@@ -1827,7 +1545,7 @@ REVERT
   local dag9 neg_a9_rc neg_a9_mis neg_a9_lines t9
   dag9="$(mktemp -d)"
   recreate mature "$dag9"
-  t9="$dag9/shipped/opencode_agentic/tester.md"
+  t9="$dag9/shipped/opencode_v2/tester.md"
   sed -i '/^- \*\*The requested suite does not exist\*\*/d' "$t9"
   run_in_fixture AG03 mature "$dag9" pi
   neg_a9_rc=$RUN_RC
@@ -1843,7 +1561,7 @@ REVERT
   local dag10 neg_a10_rc neg_a10_mis neg_a10_lines o10
   dag10="$(mktemp -d)"
   recreate mature "$dag10"
-  o10="$dag10/shipped/opencode_agentic/orchestrator.md"
+  o10="$dag10/shipped/opencode_v2/orchestrator.md"
   sed -i 's|^Verdict routing at the step-12 moment.*|Verdict routing at the step-12 moment (a directive over the existing steps, not a new gate): functional specs close through user QA judgement at the interactive E2E test; refactor/testing specs close on automatic pass/fail; documentation changes close only on explicit precise agreement.|' "$o10"
   run_in_fixture AG03 mature "$dag10" pi
   neg_a10_rc=$RUN_RC
@@ -1889,18 +1607,18 @@ REVERT
     local d qa qorch qspec bak
     d="$(mktemp -d)"
     recreate mature "$d"
-    qa="$d/shipped/opencode_agentic/qa.md"
-    qorch="$d/shipped/opencode_agentic/orchestrator.md"
-    qspec="$d/shipped/opencode_agentic/spec.md"
+    qa="$d/shipped/opencode_v2/qa.md"
+    qorch="$d/shipped/opencode_v2/orchestrator.md"
+    qspec="$d/shipped/opencode_v2/spec.md"
     bak="$(mktemp -d)"
     cp "$qa" "$bak/qa"; cp "$qorch" "$bak/or"; cp "$qspec" "$bak/sp"
     "$mfn" "$qa" "$qorch" "$qspec"
-    run_in_fixture AG05 mature "$d" opencode_agentic
+    run_in_fixture AG05 mature "$d" opencode_v2
     local rc=$RUN_RC mis="$RUN_MISMATCH" lines
     lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
     rm -f "$RUN_OUT" "$RUN_ERR"
     cp "$bak/qa" "$qa"; cp "$bak/or" "$qorch"; cp "$bak/sp" "$qspec"
-    run_in_fixture AG05 mature "$d" opencode_agentic
+    run_in_fixture AG05 mature "$d" opencode_v2
     local green_rc=$RUN_RC
     rm -f "$RUN_OUT" "$RUN_ERR"
     rm -rf "$d" "$bak"
@@ -1946,16 +1664,16 @@ REVERT
     local d qa bak
     d="$(mktemp -d)"
     recreate mature "$d"
-    qa="$d/shipped/opencode_agentic/qa.md"
+    qa="$d/shipped/opencode_v2/qa.md"
     bak="$(mktemp -d)"
     cp "$qa" "$bak/qa"
     "$mfn" "$qa"
-    run_in_fixture AG06 mature "$d" opencode_agentic
+    run_in_fixture AG06 mature "$d" opencode_v2
     local rc=$RUN_RC mis="$RUN_MISMATCH" lines
     lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
     rm -f "$RUN_OUT" "$RUN_ERR"
     cp "$bak/qa" "$qa"
-    run_in_fixture AG06 mature "$d" opencode_agentic
+    run_in_fixture AG06 mature "$d" opencode_v2
     local green_rc=$RUN_RC
     rm -f "$RUN_OUT" "$RUN_ERR"
     rm -rf "$d" "$bak"
@@ -1985,32 +1703,32 @@ REVERT
     local d qa bak
     d="$(mktemp -d)"
     recreate mature "$d"
-    qa="$d/shipped/opencode_agentic/qa.md"
+    qa="$d/shipped/opencode_v2/qa.md"
     bak="$(mktemp -d)"
     cp "$qa" "$bak/qa"
     "$mfn" "$qa"
-    run_in_fixture AG05 mature "$d" opencode_agentic
+    run_in_fixture AG05 mature "$d" opencode_v2
     local rc=$RUN_RC mis="$RUN_MISMATCH" lines
     lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
     rm -f "$RUN_OUT" "$RUN_ERR"
     cp "$bak/qa" "$qa"
-    run_in_fixture AG05 mature "$d" opencode_agentic
+    run_in_fixture AG05 mature "$d" opencode_v2
     local green_rc=$RUN_RC
     rm -f "$RUN_OUT" "$RUN_ERR"
     rm -rf "$d" "$bak"
     record_result "t7: $desc" \
       "$(test "$rc" -ne 0 && test "${mis#MISMATCH: mature}" != "$mis" && test "$lines" -eq 1 && test "$green_rc" -eq 0; echo $?)"
   }
-  ag05_repin_scalar_bash() {
-    sed -i 's/^  bash:$/  bash: "deny"/' "$1"
+  ag05_repin_shell_allow() {
+    sed -i '/^  - action: qa_restore$/,$ s/^    effect: allow$/    effect: allow\n  - action: shell\n    resource: "*"\n    effect: allow/' "$1"
   }
   ag05_repin_old_transport() {
-    sed -i 's/^## Verifier command$/## Transport private to the role/' "$1"
+    sed -i 's/^## Verifier tool$/## Transport private to the role/' "$1"
     sed -i 's/^## Verifier request$/## Checklist construction/' "$1"
-    sed -i "s/deny-list floor is pinned in the verifier's own profile configuration, provisioned outside this repository/granted by deployment configuration, not by a runtime default/" "$1"
+    sed -i "s/deny-list floor lives in the verifier's own profile configuration/granted by deployment configuration, not by a runtime default/" "$1"
   }
-  ag05_repin_negative "reverting the qa.md narrow grant to bash:deny flips AG05 red, restoring flips green" ag05_repin_scalar_bash
-  ag05_repin_negative "restoring the MCP/copy-paste transport heading and markers flips AG05 red, restoring flips green" ag05_repin_old_transport
+  ag05_repin_negative "adding a shell allow to the qa.md native list flips AG05 red, restoring flips green" ag05_repin_shell_allow
+  ag05_repin_negative "restoring the old transport heading and markers flips AG05 red, restoring flips green" ag05_repin_old_transport
 
   # AG09 content separation: five negative proofs with teeth, one per QA item
   # 6-9 plus the authoring-denial case. Each mutates a throwaway fixture's
@@ -2027,16 +1745,16 @@ REVERT
     local d qa bak
     d="$(mktemp -d)"
     recreate mature "$d"
-    qa="$d/shipped/opencode_agentic/qa.md"
+    qa="$d/shipped/opencode_v2/qa.md"
     bak="$(mktemp -d)"
     cp "$qa" "$bak/qa"
     "$mfn" "$qa"
-    run_in_fixture AG09 mature "$d" opencode_agentic
+    run_in_fixture AG09 mature "$d" opencode_v2
     local rc=$RUN_RC mis="$RUN_MISMATCH" lines
     lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
     rm -f "$RUN_OUT" "$RUN_ERR"
     cp "$bak/qa" "$qa"
-    run_in_fixture AG09 mature "$d" opencode_agentic
+    run_in_fixture AG09 mature "$d" opencode_v2
     local green_rc=$RUN_RC
     rm -f "$RUN_OUT" "$RUN_ERR"
     rm -rf "$d" "$bak"
@@ -2054,13 +1772,13 @@ REVERT
   # with a single MISMATCH: mature line, then restores it green inside that
   # fixture before it is destroyed. The real repository is never mutated.
   so08_neg_orchestrator_early() {
-    sed -i 's|^    - In case of a major oversight you consult with the user$|    - If a minor oversight of the spec has been discovered during this procedure you let the user know and add it to the spec\n    - In case of a major oversight you consult with the user|' "$1/shipped/opencode_agentic/orchestrator.md"
+    sed -i 's|^    - In case of a major oversight you consult with the user$|    - If a minor oversight of the spec has been discovered during this procedure you let the user know and add it to the spec\n    - In case of a major oversight you consult with the user|' "$1/shipped/opencode_v2/orchestrator.md"
   }
   so08_neg_pi_orchestrator_early() {
     sed -i 's|^    - In case of a major oversight you consult with the user$|    - If a minor oversight of the spec has been discovered during this procedure you let the user know and add it to the spec\n    - In case of a major oversight you consult with the user|' "$1/shipped/pi/prompts/orchestrator.md"
   }
   so08_neg_child_early() {
-    sed -i 's|^Do not write to the spec during planning or building\.|Minor amendments only; record every such change and each hypothesis that did not hold in the session notes. Do not write to the spec during planning or building.|' "$1/shipped/opencode_agentic/sessionchild.md"
+    sed -i 's|^Do not write to the spec during planning or building\.|Minor amendments only; record every such change and each hypothesis that did not hold in the session notes. Do not write to the spec during planning or building.|' "$1/shipped/opencode_v2/sessionchild.md"
   }
   so08_neg_pi_child_early() {
     sed -i 's|^Do not write to the spec during planning or building\.|Minor amendments only; record every such change and each hypothesis that did not hold in the session notes. Do not write to the spec during planning or building.|' "$1/shipped/pi/prompts/sessionchild.md"
@@ -2069,11 +1787,11 @@ REVERT
     sed -i 's|Do not write to the spec while planning or building;|Minor oversights discovered while planning or building are amended into the spec (the same minor amendments the interactive workflow permits); Do not write to the spec while planning or building;|' "$1/shipped/skills/non-interactive-session/SKILL.md"
   }
   so08_neg_criterion() {
-    sed -i 's/major repercussions/major consequence/' "$1/shipped/opencode_agentic/orchestrator.md"
+    sed -i 's/major repercussions/major consequence/' "$1/shipped/opencode_v2/orchestrator.md"
     sed -i 's/major repercussions/major consequence/' "$1/shipped/skills/non-interactive-session/SKILL.md"
   }
   so08_neg_consultation() {
-    sed -i 's|^    - In case of a major oversight you consult with the user$|    - In case of a major oversight you ask the user|' "$1/shipped/opencode_agentic/orchestrator.md"
+    sed -i 's|^    - In case of a major oversight you consult with the user$|    - In case of a major oversight you ask the user|' "$1/shipped/opencode_v2/orchestrator.md"
   }
   so08_negative() {
     local desc="$1" mfn="$2"
@@ -2096,9 +1814,9 @@ REVERT
     record_result "t7: $desc" \
       "$(test "$rc" -ne 0 && test "${mis#MISMATCH: mature}" != "$mis" && test "$lines" -eq 1 && test "$green_rc" -eq 0; echo $?)"
   }
-  so08_negative "restoring the interactive early clause in opencode_agentic flips SO08 red, restoring flips green" so08_neg_orchestrator_early
+  so08_negative "restoring the interactive early clause in opencode_v2 flips SO08 red, restoring flips green" so08_neg_orchestrator_early
   so08_negative "restoring the interactive early clause in pi flips SO08 red, restoring flips green" so08_neg_pi_orchestrator_early
-  so08_negative "restoring the child early clause in opencode_agentic flips SO08 red, restoring flips green" so08_neg_child_early
+  so08_negative "restoring the child early clause in opencode_v2 flips SO08 red, restoring flips green" so08_neg_child_early
   so08_negative "restoring the child early clause in pi flips SO08 red, restoring flips green" so08_neg_pi_child_early
   so08_negative "restoring the skill early clause flips SO08 red, restoring flips green" so08_neg_skill_early
   so08_negative "removing the criterion token from an orchestrator and the skill flips SO08 red, restoring flips green" so08_neg_criterion
@@ -2122,17 +1840,14 @@ REVERT
   # Each mutates a shipped file in its own throwaway fixture, flips NS02 red
   # with a single MISMATCH: mature line, then restores it green inside that
   # fixture before it is destroyed. The real repository is never mutated.
-  ns02_neg_bullet_ag() {
-    sed -i 's|^- a question only the user can answer;$|- a question only the user can answer;\n- a change beyond the minor spec amendments the workflow permits;|' "$1/shipped/opencode_agentic/sessionchild.md"
-  }
-  ns02_neg_bullet_v2() {
+  ns02_neg_bullet_tree() {
     sed -i 's|^- a question only the user can answer;$|- a question only the user can answer;\n- a change beyond the minor spec amendments the workflow permits;|' "$1/shipped/opencode_v2/sessionchild.md"
   }
   ns02_neg_bullet_pi() {
     sed -i 's|^- a question only the user can answer;$|- a question only the user can answer;\n- a change beyond the minor spec amendments the workflow permits;|' "$1/shipped/pi/prompts/sessionchild.md"
   }
   ns02_neg_count() {
-    sed -i 's/on exactly two conditions:/on exactly three conditions:/' "$1/shipped/opencode_agentic/sessionchild.md"
+    sed -i 's/on exactly two conditions:/on exactly three conditions:/' "$1/shipped/opencode_v2/sessionchild.md"
   }
   ns02_neg_skill_sentence() {
     sed -i 's|The return report lists every change and each hypothesis that did not hold\.$|The return report lists every change and each hypothesis that did not hold. A major oversight is never decided by the run — park.|' "$1/shipped/skills/non-interactive-session/SKILL.md"
@@ -2161,8 +1876,7 @@ REVERT
     record_result "t7: $desc" \
       "$(test "$rc" -ne 0 && test "${mis#MISMATCH: mature}" != "$mis" && test "$lines" -eq 1 && test "$green_rc" -eq 0; echo $?)"
   }
-  ns02_negative "restoring the removed bullet in opencode_agentic flips NS02 red, restoring flips green" ns02_neg_bullet_ag
-  ns02_negative "restoring the removed bullet in opencode_v2 flips NS02 red, restoring flips green" ns02_neg_bullet_v2
+  ns02_negative "restoring the removed bullet in the OpenCode child flips NS02 red, restoring flips green" ns02_neg_bullet_tree
   ns02_negative "restoring the removed bullet in pi flips NS02 red, restoring flips green" ns02_neg_bullet_pi
   ns02_negative "flipping the count back to three flips NS02 red, restoring flips green" ns02_neg_count
   ns02_negative "restoring the major-oversight park sentence flips NS02 red, restoring flips green" ns02_neg_skill_sentence
@@ -2187,25 +1901,25 @@ REVERT
   # a single MISMATCH: mature line, then restores them green inside that fixture
   # before it is destroyed. The real repository is never mutated.
   uc01_neg_write_allow() {
-    sed -i '/^  write:$/{n;s/^    "\*": deny$/    "*": allow/;}' "$1/shipped/opencode_agentic/researcher.md"
+    sed -i '/^  write:$/{n;s/^    "\*": deny$/    "*": allow/;}' "$1/shipped/opencode_v2/researcher.md"
   }
   uc01_neg_no_question() {
-    sed -i 's/do you agree?/do you accept?/g' "$1/shipped/opencode_agentic/orchestrator.md"
+    sed -i 's/do you agree?/do you accept?/g' "$1/shipped/opencode_v2/orchestrator.md"
   }
   uc01_neg_no_roadmap_row() {
-    sed -i '/^| Roadmap pitch | Runs |$/d' "$1/shipped/opencode_agentic/orchestrator.md"
+    sed -i '/^| Roadmap pitch | Runs |$/d' "$1/shipped/opencode_v2/orchestrator.md"
   }
   uc01_neg_no_fail_fast() {
-    sed -i 's/"Proceed with drafting, or stop here?"/"Proceed?"/' "$1/shipped/opencode_agentic/orchestrator.md"
+    sed -i 's/"Proceed with drafting, or stop here?"/"Proceed?"/' "$1/shipped/opencode_v2/orchestrator.md"
   }
   uc01_neg_missing_resolution() {
-    sed -i 's/update, supersede, merge, or deviate-with-sign-off/update, supersede, or deviate-with-sign-off/' "$1/shipped/opencode_agentic/orchestrator.md"
+    sed -i 's/update, supersede, merge, or deviate-with-sign-off/update, supersede, or deviate-with-sign-off/' "$1/shipped/opencode_v2/orchestrator.md"
   }
   uc01_neg_pi_researcher() {
-    cp "$1/shipped/opencode_agentic/researcher.md" "$1/shipped/pi/prompts/researcher.md"
+    cp "$1/shipped/opencode_v2/researcher.md" "$1/shipped/pi/prompts/researcher.md"
   }
   uc01_neg_entry_fields() {
-    sed -i '/^- When: YYYY-MM-DD$/d' "$1/shipped/opencode_agentic/researcher.md"
+    sed -i '/^- When: YYYY-MM-DD$/d' "$1/shipped/opencode_v2/researcher.md"
   }
   uc01_negative() {
     local desc="$1" mfn="$2"

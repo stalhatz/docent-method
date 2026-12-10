@@ -1,27 +1,27 @@
 #!/usr/bin/env node
-// AG03 — this repository's own permission suite for the FIRST runtime variant.
+// AG03 — this repository's own permission suite for the OpenCode runtime variant.
 //
-// Why this file exists and why it is not pi/test.cjs: pi/test.cjs is the second
+// Why this file exists and why it is not pi/test.cjs: pi/test.cjs is the pi
 // runtime's portable suite. Roughly 155 of its checks drive their assertions
-// through pi/extensions/persona-permissions.ts — the other runtime's permission
+// through pi/extensions/persona-permissions.ts — that runtime's permission
 // table — and its persona blocks (orchestrator, builder, session child,
 // debugger) are untouched by AG03, because AG03 declares a gap: the tester
-// role cannot be dispatched in that variant, so the orchestrator's and the
-// child's testing permissions stay there. Writing the first variant's
-// assertions in that file would put the first variant's surface under the
-// second variant's ownership, which is exactly the ownership inversion the
-// declared gap exists to avoid.
+// role cannot be dispatched in pi, so pi's orchestrator and child keep their
+// testing permissions there. Writing the OpenCode variant's assertions in that
+// file would put the OpenCode surface under pi's ownership, which is exactly
+// the ownership inversion the declared gap exists to avoid.
 //
 // So this suite is owned by this repository, lives under tests/ beside the
-// other repository-owned suites, and is driven from the first variant's
+// other repository-owned suites, and is driven from the OpenCode variant's
 // prompts directly: it reads the shipped permission: blocks and evaluates
 // them, reaching through no persona table. The absence of any pi assertion
 // here is a decision, not an oversight.
 //
 // Rows: the new tester's grant, the tester's ordering, the orchestrator's
-// narrowing, the child's narrowing — plus three negative proofs, each carried
-// by this suite on a temp copy of the prompt tree, so the live tree is never
-// mutated and "restored afterwards" is structural rather than a promise.
+// narrowing, the child's narrowing, and the QA bridge's native V2 reach — plus
+// negative proofs, each carried by this suite on a temp copy of the prompt
+// tree, so the live tree is never mutated and "restored afterwards" is
+// structural rather than a promise.
 //
 // Prompt root override: AG03_PROMPT_ROOT. That is what makes the negative
 // proofs possible without touching the shipped tree.
@@ -33,11 +33,11 @@ const os = require("os");
 const path = require("path");
 
 const REPO_ROOT = path.resolve(__dirname, "..");
-const PROMPT_ROOT = process.env.AG03_PROMPT_ROOT || path.join(REPO_ROOT, "opencode_agentic");
+const PROMPT_ROOT = process.env.AG03_PROMPT_ROOT || path.join(REPO_ROOT, "opencode_v2");
 
 // The eleven history-writing verbs. Identical to the CLASS_VERBS list the
 // pi/test.cjs order guard walks (pi/test.cjs L511), which is why that guard
-// covers opencode_agentic/tester.md the first time it runs — with no code
+// covers opencode_v2/tester.md the first time it runs — with no code
 // change to it — and why this suite emits eleven `git <verb> *` deny
 // assertions of its own.
 const CLASS_VERBS = [
@@ -178,8 +178,7 @@ function scalarVerdict(fm, tool) {
 
 /**
  * The ordered native-V2 permission list: [{ action, resource, effect }].
- * Returns [] when the prompt carries the first-track `permission:` map instead,
- * which is how the qa row branches on the frontmatter idiom (AG11).
+ * Returns [] when the prompt carries a `permission:` map instead.
  */
 function v2Permissions(fm) {
   const out = [];
@@ -420,7 +419,7 @@ function assertTesterOrdering(c, root) {
 }
 
 // ---------------------------------------------------------------------------
-// Row 3 — the orchestrator's narrowing, over the first variant's own tree.
+// Row 3 — the orchestrator's narrowing, over the OpenCode variant's own tree.
 //
 // Asserted behaviourally as well as by presence: the evaluator must now
 // REFUSE a runner, the general-purpose command host, and this repository's
@@ -520,7 +519,7 @@ function assertOrchestratorNarrowing(c, root) {
 }
 
 // ---------------------------------------------------------------------------
-// Row 4 — the child's narrowing, over the first variant's own tree.
+// Row 4 — the child's narrowing, over the OpenCode variant's own tree.
 //
 // Every repository entry stays, INCLUDING the commit grant: that is the
 // absence-is-the-grant exception NS01 sanctions, so it is asserted as PRESENT.
@@ -590,59 +589,32 @@ function assertChildNarrowing(c, root) {
 }
 
 // ---------------------------------------------------------------------------
-// Row 5 — the QA bridge's reach (AG11), idiom-aware.
+// Row 5 — the QA bridge's reach (AG11), native V2 idiom.
 //
-// The bridge ships in both OpenCode trees and its reach is the load-bearing
-// surface: exactly two helpers, never a general shell. On the first track that
-// is the `permission:` map with a deny-all bash block and two narrow grants; on
-// the V2 track it is the native ordered `permissions` list with shell denied and
-// two tool allows, which this row evaluates with last-match-wins. The row is the
-// same assertion in two idioms, so the suite can be run at either prompt root.
+// The bridge's reach is the load-bearing surface: exactly two tools, never a
+// general shell. The V2 qa prompt carries the native ordered `permissions` list
+// with shell denied and two tool allows, which this row evaluates with
+// last-match-wins.
 // ---------------------------------------------------------------------------
 
-const QA_REACH_V1 = [
+const QA_SHELL_REFUSALS = [
+  "ls -la",
+  "rm -rf /",
+  "cat /etc/passwd",
+  "bash -c id",
+  "pytest -l",
+  // Helper-shaped commands are still shell resources and stay refused on V2.
   "qa-verifier --help",
   "qa-verifier",
   "qa-restore snapshot /p /s",
   "qa-restore cleanup /s",
 ];
-const QA_ARBITRARY_SHELL = ["ls -la", "rm -rf /", "cat /etc/passwd", "bash -c id", "pytest -l"];
 
 function assertQaReach(c, root) {
   const fm = frontmatter(root, "qa.md");
-  const isV2 = /^permissions:\s*$/m.test(fm);
 
   c.ok("qa: the bridge prompt ships in this tree", fm.length > 0);
   c.ok("qa: mode is subagent", /^mode: subagent$/m.test(fm));
-
-  if (!isV2) {
-    // ---- First-track idiom: permission: map, deny-all bash, two grants ----
-    c.ok("qa: first-track permission: map present", /^ {2}permission:$/m.test(fm) || /^permission:$/m.test(fm));
-    c.ok("qa: no native shell action block in the first-track idiom", !/^ {2}shell:$/m.test(fm) && !/^ {2}subagent:/m.test(fm));
-
-    const bash = toolBlock(fm, "bash");
-    c.ok("qa: the bash block is exactly the deny-all plus both helper grants",
-      bash.length === 3
-      && bash[0].pattern === "*" && bash[0].verdict === "deny"
-      && bash[1].pattern === "qa-verifier *" && bash[1].verdict === "allow"
-      && bash[2].pattern === "qa-restore *" && bash[2].verdict === "allow");
-
-    for (const cmd of QA_REACH_V1) {
-      c.ok(`qa: reaches \`${cmd}\``, bashDecide(bash, cmd) === "allow");
-    }
-    for (const cmd of QA_ARBITRARY_SHELL) {
-      c.ok(`qa: refuses arbitrary shell \`${cmd}\``, bashDecide(bash, cmd) === "deny");
-    }
-    for (const tool of ["write", "edit"]) {
-      const entries = toolBlock(fm, tool);
-      c.ok(`qa: ${tool} denies every path (single deny-all)`,
-        entries.length === 1 && entries[0].pattern === "*" && entries[0].verdict === "deny");
-    }
-    c.ok("qa: no task grant", scalarVerdict(fm, "task") === "deny");
-    c.ok("qa: webfetch explicitly denied", scalarVerdict(fm, "webfetch") === "deny");
-    c.ok("qa: websearch explicitly denied", scalarVerdict(fm, "websearch") === "deny");
-    return;
-  }
 
   // ---- Native V2 idiom: ordered {action, resource, effect} list ----------
   const rules = v2Permissions(fm);
@@ -658,7 +630,7 @@ function assertQaReach(c, root) {
   for (const action of ["write", "edit", "subagent", "webfetch", "websearch"]) {
     c.ok(`qa(v2): ${action} is denied`, v2Decide(rules, action, "*") === "deny");
   }
-  for (const resource of QA_ARBITRARY_SHELL.concat(QA_REACH_V1)) {
+  for (const resource of QA_SHELL_REFUSALS) {
     c.ok(`qa(v2): shell is deny-all, so \`${resource}\` is refused`,
       v2Decide(rules, "shell", resource) === "deny");
   }
@@ -718,7 +690,7 @@ function runLive() {
 
 function withMutatedPromptTree(mutate, fn) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ag03-prompts-"));
-  const root = path.join(tmp, "opencode_agentic");
+  const root = path.join(tmp, "opencode_v2");
   fs.cpSync(PROMPT_ROOT, root, { recursive: true });
   try {
     mutate(root);
@@ -816,25 +788,18 @@ function negativeProofs() {
     p3["sessionchild narrowing"].fail >= 2
   );
 
-  // 4. The QA reach row is idiom-aware, and its mutation must be too: a shell
-  //    permission added on the first track (an extra grant in the bash block) or
-  //    on the V2 track (a shell allow rule after the denies, which last-match
-  //    wins makes effective) must turn the row red at either root.
+  // 4. The QA reach row must bite: a shell allow rule added after the denies,
+  //    which last-match-wins makes effective, turns the row red.
   const p4 = withMutatedPromptTree(
     (root) => {
       const full = path.join(root, "qa.md");
-      const fm = frontmatter(root, "qa.md");
-      if (/^permissions:\s*$/m.test(fm)) {
-        const text = fs.readFileSync(full, "utf8");
-        const mutated = text.replace(
-          '  - action: qa_restore\n    resource: "*"\n    effect: allow',
-          '  - action: qa_restore\n    resource: "*"\n    effect: allow\n  - action: shell\n    resource: "*"\n    effect: allow'
-        );
-        if (mutated === text) throw new Error("qa.md: native permission list not found to mutate");
-        fs.writeFileSync(full, mutated);
-      } else {
-        insertBashEntry(root, "qa.md", '    "pytest *": "allow"');
-      }
+      const text = fs.readFileSync(full, "utf8");
+      const mutated = text.replace(
+        '  - action: qa_restore\n    resource: "*"\n    effect: allow',
+        '  - action: qa_restore\n    resource: "*"\n    effect: allow\n  - action: shell\n    resource: "*"\n    effect: allow'
+      );
+      if (mutated === text) throw new Error("qa.md: native permission list not found to mutate");
+      fs.writeFileSync(full, mutated);
     },
     (root) => runRows(root, false)
   );

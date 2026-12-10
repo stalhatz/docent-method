@@ -48,7 +48,7 @@ done
 # Single shared copy: exactly one shipped file carries the shared body marker.
 copies="$(grep -rlF -- "branch list is the mandate" "$SHIPPED" 2>/dev/null | wc -l)"
 [[ "$copies" -eq 1 ]] || fail "shared skill not a single copy ($copies files carry the marker)"
-for d in "$SHIPPED/opencode" "$SHIPPED/opencode_agentic" "$SHIPPED/opencode_v2" "$SHIPPED/pi"; do
+for d in "$SHIPPED/opencode_v2" "$SHIPPED/pi"; do
   [[ ! -e "$d/non-interactive-session" ]] || fail "second skill copy under $(basename "$d")"
 done
 
@@ -59,16 +59,16 @@ grep -qF 'opencode run' "$SKILL" && fail "skill restates the launch command"
 grep -qF 'git checkout' "$SKILL" && fail "skill restates the child permission mechanics"
 
 # Child personas x2 (the two in-scope orchestrator-bearing trees).
-CHILD_AG="$SHIPPED/opencode_agentic/sessionchild.md"
+CHILD_AG="$SHIPPED/opencode_v2/sessionchild.md"
 CHILD_PI="$SHIPPED/pi/prompts/sessionchild.md"
-[[ -f "$CHILD_AG" ]] || fail "opencode_agentic session-child persona missing"
+[[ -f "$CHILD_AG" ]] || fail "opencode_v2 session-child persona missing"
 [[ -f "$CHILD_PI" ]] || fail "pi session-child persona missing"
 # The opencode child allowlist omits the parent-owned branch/merge commands.
 grep -Eq '"(git (checkout|switch|merge|rebase|push))' "$CHILD_AG" &&
-  fail "opencode_agentic child allowlist grants a parent-owned git command"
+  fail "opencode_v2 child allowlist grants a parent-owned git command"
 
 # Versionner session-commit mode x2 (in-scope trees).
-for v in "$SHIPPED/opencode_agentic/versionner.md" "$SHIPPED/pi/prompts/versionner.md"; do
+for v in "$SHIPPED/opencode_v2/versionner.md" "$SHIPPED/pi/prompts/versionner.md"; do
   [[ -f "$v" ]] || fail "in-scope versionner missing: $v"
   grep -qF 'branch commit' "$v" || fail "branch-commit mode absent from $v"
   grep -qF 'does not freeze' "$v" || fail "non-freezing statement absent from $v"
@@ -76,8 +76,8 @@ for v in "$SHIPPED/opencode_agentic/versionner.md" "$SHIPPED/pi/prompts/versionn
 done
 
 # Runtime permission deltas.
-grep -qF '"opencode *"' "$SHIPPED/opencode_agentic/orchestrator.md" ||
-  fail "opencode_agentic orchestrator lacks the opencode * permission"
+grep -qF '"opencode *"' "$SHIPPED/opencode_v2/orchestrator.md" ||
+  fail "opencode_v2 orchestrator lacks the opencode * permission"
 grep -qF '"pi *"' "$SHIPPED/pi/extensions/persona-permissions.ts" ||
   fail "pi orchestrator lacks the pi * permission"
 grep -qF 'sessionchild' "$SHIPPED/pi/extensions/persona-permissions.ts" ||
@@ -406,7 +406,7 @@ echo "NS01 non-interactive session Mature-age exercise"
 echo "skill: non-interactive-session present once with shared markers"
 echo "skill-markers: four axes, branch list is the mandate, NS-TERMINAL, NS-STATUS, --no-ff, never proposes a session"
 echo "skill-no-duplication: no child-permission block and no versionner step text"
-echo "parity: child personas x2 (opencode_agentic, pi)"
+echo "parity: child personas x2 (opencode_v2, pi)"
 echo "parity: versionner session-commit mode x2; config permissions opencode*/pi*+sessionchild"
 echo "selection: 5 candidates -> admitted AA01,AA02"
 echo "selection: excluded AA03 below-threshold(4<8); AA04 depends-on-unapproved(AA03); AA05 missing-maturity"

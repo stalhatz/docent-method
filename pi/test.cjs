@@ -502,7 +502,7 @@ async function persona(name, fn) {
   // re-drift of the prose class visible to this suite.
   const proseChecks = [
     ["prompts/debugger.md", "read-only commands by default"],
-    ["../opencode_agentic/debugger.md", "read-only commands by default"],
+    ["../opencode_v2/debugger.md", "read-only commands by default"],
     ["extensions/persona-permissions.ts", "Rule semantics (same as opencode frontmatter)"],
     ["extensions/persona-permissions.ts", "Bash patterns are prefix matches"],
     ["README.md", "Semantics (same as opencode frontmatter)"],
@@ -524,9 +524,9 @@ async function persona(name, fn) {
   // entry that any later allow entry shadows is INERT, so guard the order in every
   // shipped opencode block. pi is deny-first in `decide`, so it needs no such guard.
   const CLASS_VERBS = ["commit", "rebase", "merge", "tag", "push", "pull", "fetch", "cherry-pick", "revert", "apply", "update-ref"];
-  for (const file of fs.readdirSync(path.join(REPO_ROOT, "opencode_agentic"))) {
+  for (const file of fs.readdirSync(path.join(REPO_ROOT, "opencode_v2"))) {
     if (!file.endsWith(".md")) continue;
-    const text = fs.readFileSync(path.join(REPO_ROOT, "opencode_agentic", file), "utf8");
+    const text = fs.readFileSync(path.join(REPO_ROOT, "opencode_v2", file), "utf8");
     const bashBlock = text.match(/^ {2}bash:\n((?: {4}.*\n)+)/m);
     if (!bashBlock) continue;
     const lines = bashBlock[1].split("\n").filter(Boolean);

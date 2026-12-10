@@ -1,5 +1,5 @@
 ---
-modified_date: 2026-10-02
+modified_date: 2026-12-09
 ---
 
 # Runtime Idiom Parity
@@ -8,7 +8,7 @@ modified_date: 2026-10-02
 
 The system's stance toward its runtime variants is governed by two `VISION.md` working rules — **Variant parity** and **Capability sourcing**. This theme links those rules rather than restating them (VISION principle 4); what it supplies is their interpretation and the rationale that holds them together.
 
-**Parity is a property of the method, not of a runtime's surface.** The variants are the orchestrator-bearing trees `opencode_agentic/` and `pi/`; both carry the **same roles, workflows, and artifacts**, orchestrated automatically in each. Each variant realises that shared method in its **runtime's native idiom** — not by bending one runtime into the other's shape, and not down to a lowest common denominator.
+**Parity is a property of the method, not of a runtime's surface.** The variants are the orchestrator-bearing trees `opencode_v2/` and `pi/`; both carry the **same roles, workflows, and artifacts**, orchestrated automatically in each. Each variant realises that shared method in its **runtime's native idiom** — not by bending one runtime into the other's shape, and not down to a lowest common denominator.
 
 **Feature lists never converge.** A feature one runtime supplies and another lacks is left where it lives; it is not manufactured for the other variant. VISION's non-goal clause names plan mode, to-dos, and MCP as current instances — the class is what matters, and it is open-ended.
 
@@ -76,7 +76,7 @@ It governs **how parity is maintained and how a gap is declared** — the mechan
 
 - **User ruling of 2026-09-16**, recorded as the Principle above: parity is at the method level — the same roles, workflows, and artifacts, orchestrated automatically in each variant, each implemented in that runtime's native idiom.
 - **User ruling of 2026-09-16:** parity does **not** mean manufacturing a runtime's feature list onto the other; opencode features pi lacks — plan mode, to-dos, MCP — are explicitly not manufactured. Carried as the non-goal clause of VISION's **Variant parity** working rule.
-- **User ruling of 2026-09-16:** the non-agentic `opencode/` tree is dropped entirely, because it reflected less and less of the functions the system supports; the two remaining variants, `opencode_agentic/` and `pi/`, are both orchestrator-bearing.
+- **User ruling of 2026-09-16:** the non-agentic `opencode/` tree is dropped entirely, because it reflected less and less of the functions the system supports; the two remaining variants, `opencode_v2/` and `pi/`, are both orchestrator-bearing.
 - **User ruling of 2026-09-16:** capability sourcing — the runtime's own provision, then a popular, well-maintained plugin, then shipped code, descending only when the higher rung cannot serve. Carried as VISION's **Capability sourcing** working rule; the Principle above links it rather than restating it (VISION principle 4).
 - **Supersession:** this theme replaces [variant-scope](variant-scope.md) and supersedes that theme's founding ruling of 2026-09-14 — parity scoped by a capability's execution prerequisites, with a coordinator-less variant read as scoped out rather than partially rolled out. Its premise, a coordinator-less variant, no longer exists; the successor reasoning is the Principle above.
 - **Trail, recorded here as evidence only:** commit `6e900bf` (2026-09-16) dropped `opencode/` from the variant set, replaced the "Nothing installed" positioning with the **Agentic by default** bullet, and added the **Capability sourcing** working rule; the follow-up amendment added the feature-list non-goal clause to **Variant parity**.

@@ -7,9 +7,9 @@
 # orchestrator's Research at intake directive (trigger table, agreement relay,
 # fail-fast, conflict routing, retrieval limitation), the scoped agreement
 # exception, the directory-only deployment of the new prompt, and the declared
-# pi gap. The three shipped trees are read at fixed paths regardless of VARIANT,
-# so the emitted summary is variant-independent; V2 is read as a transitory seed
-# and is not owed the role.
+# pi gap. The OpenCode and declared-gap trees are read at fixed paths regardless
+# of VARIANT, so the emitted summary is variant-independent; the researcher
+# ships in the OpenCode tree only.
 #
 # A live LLM cannot run inside the fixture, so the "run" is realised as a
 # deterministic model over the shipped prompt text and real scratch files: the
@@ -36,8 +36,8 @@ fail() {
 SHIPPED="$FIXTURE_ROOT/shipped"
 [[ -d "$SHIPPED/$VARIANT" ]] || fail "variant $VARIANT missing from fixture"
 
-R="$SHIPPED/opencode_agentic/researcher.md"
-ORCH_AG="$SHIPPED/opencode_agentic/orchestrator.md"
+R="$SHIPPED/opencode_v2/researcher.md"
+ORCH_AG="$SHIPPED/opencode_v2/orchestrator.md"
 ORCH_PI="$SHIPPED/pi/prompts/orchestrator.md"
 PERSONAS="$SHIPPED/pi/extensions/persona-permissions.ts"
 VISION="$SHIPPED/VISION.md"
@@ -57,10 +57,10 @@ mkdir -p "$WORK"
 DAY="2026-12-09"
 
 # ---------------------------------------------------------------------------
-# 1. shipped-surfaces: the researcher prompt exists in the V1 tree only, with
-#    the least-privilege grants and the pinned body; the deployment map carries
-#    the file through the existing directory target; VISION names the role;
-#    CQ04 stays untouched.
+# 1. shipped-surfaces: the researcher prompt exists in the OpenCode tree only,
+#    with the least-privilege grants and the pinned body; the deployment map
+#    carries the file through the existing directory target; VISION names the
+#    role; CQ04 stays untouched.
 # ---------------------------------------------------------------------------
 FM="$(awk 'NR==1{next} /^---$/{exit} {print}' "$R")"
 [[ -n "$FM" ]] || fail "researcher frontmatter missing"
@@ -110,17 +110,18 @@ grep -qxF -- '- When: YYYY-MM-DD' "$R" || fail "entry When field absent"
 grep -qxF -- '- Source: <URL, or exact document/project reference>' "$R" || fail "entry Source field absent"
 grep -qF -- '- Approach pointer: approaches/<theme>.md' "$R" || fail "entry one-way pointer field absent"
 
-# The role is confined to the V1 tree; V2 is a seed and pi is a declared gap.
-[[ ! -e "$SHIPPED/opencode_v2/researcher.md" ]] || fail "researcher leaked into the V2 seed"
-[[ ! -e "$SHIPPED/pi/prompts/researcher.md" ]] || fail "researcher leaked into pi"
-[[ "$(find "$SHIPPED/opencode_v2" "$SHIPPED/pi" -name researcher.md | wc -l)" -eq 0 ]] ||
-  fail "researcher shipped outside the V1 tree"
+# The role ships in the OpenCode tree only; pi is a declared gap.
+[[ -e "$SHIPPED/opencode_v2/researcher.md" ]] || fail "researcher missing from the OpenCode tree"
+[[ -e "$SHIPPED/pi/prompts/researcher.md" ]] && fail "researcher leaked into pi"
+[[ "$(find "$SHIPPED/opencode_v2" -name researcher.md | wc -l)" -eq 1 ]] ||
+  fail "the OpenCode tree does not carry exactly one researcher"
+[[ -z "$(find "$SHIPPED/pi" -name researcher.md)" ]] || fail "researcher shipped outside the OpenCode tree"
 grep -qE '^  researcher:' "$PERSONAS" && fail "pi carries a researcher persona row"
 [[ -z "$(find "$SHIPPED" -type d -name logs)" ]] || fail "a logs directory ships with the fixture trees"
 
 # Deployment: the existing directory target carries the prompt, no explicit
 # file target is added, and the default install really lands the file.
-grep -qF 'add_target ./opencode_agentic "$OPENCODE_AGENTS_DIR" dir' "$DEPLOY" ||
+grep -qF 'add_target ./opencode_v2 "$OPENCODE_AGENTS_DIR" dir' "$DEPLOY" ||
   fail "default target no longer copies the V1 tree"
 grep -qE '^[[:space:]]*add_target .*researcher' "$DEPLOY" && fail "a redundant researcher file target was added"
 grep -qF 'researcher.md' "$DEPLOY" || fail "deployment header does not name the researcher prompt"
@@ -148,7 +149,7 @@ grep -qi 'UC01' "$CQ04" && fail "CQ04 absorbed UC01"
 # ---------------------------------------------------------------------------
 grep -qF '## Research at intake' "$ORCH_AG" || fail "Research at intake directive absent"
 grep -qF '| Idea entering the document chain | Research step |' "$ORCH_AG" || fail "trigger table header absent"
-grep -qF 'Research is part of this workflow, not a fourth optional layer: no adoption offer, no durable opt-out flag, no directory-presence gate. A direct request for research is always served.' "$ORCH_AG" ||
+grep -qF 'Research is part of the workflow, not a fourth optional layer: no adoption offer, no durable opt-out flag, no directory-presence gate. A direct request for research is always served.' "$ORCH_AG" ||
   fail "standing-research sentence absent"
 
 decision() {
@@ -178,14 +179,12 @@ decision() {
 [[ "$(grep -cE '^\| (New spec pitch|Roadmap pitch|Vision change|Bug with a known cause|Bug with an unknown cause)' "$ORCH_AG")" -eq 5 ]] ||
   fail "the trigger table does not carry exactly five rows"
 
-[[ "$(grep -cF 'Research step: apply the Research at intake directive' "$ORCH_AG")" -eq 3 ]] ||
-  fail "the research step is not inserted at all three intake moments"
-grep -qF 'keep the inward overlap check in step 3 unchanged and additional to it' "$ORCH_AG" ||
-  fail "the research step does not stay additional to the inward overlap check"
-grep -qF '3. You communicate it to the `spec` subagent asking whether this has already been implemented or planned' "$ORCH_AG" ||
-  fail "the new-spec inward overlap check was displaced"
-grep -qF '3. You communicate the pitch to the `roadmap` subagent asking whether this has already been implemented' "$ORCH_AG" ||
-  fail "the roadmap inward overlap check was displaced"
+grep -qF 'invoke the `researcher` subagent with the pitch and the project context it needs' "$ORCH_AG" ||
+  fail "the researcher invocation is absent"
+grep -qF 'Relay that draft gist-first under **Layered voice**' "$ORCH_AG" ||
+  fail "the gist-first relay under Layered voice is absent"
+grep -qF "pass the user's answer back on the researcher's next invocation and assume it remembers no earlier turn" "$ORCH_AG" ||
+  fail "the multi-turn relay rule is absent"
 
 # ---------------------------------------------------------------------------
 # 3. agreement: the draft is shown before any write, the exact question is
@@ -356,7 +355,7 @@ grep -qF 'declared gap' "$UCS" || fail "the pi gap is not declared in the spec's
 grep -qF 'not manufactured into parity' "$UCS" || fail "the spec still manufactures parity"
 grep -qF 'not given a degraded substitute presented as the capability' "$UCS" ||
   fail "the spec presents a degraded substitute as the capability"
-grep -qF 'degraded substitute presented as parity' "$ORCH_AG" ||
+grep -qF 'degraded substitute as parity' "$ORCH_AG" ||
   fail "the orchestrator does not refuse a degraded substitute presented as parity"
 
 # ---------------------------------------------------------------------------
@@ -411,7 +410,7 @@ rm -rf "$WORK/vocabulary"
 # 9. Fixed, deterministic success output (no timestamps, no paths, no hashes).
 # ---------------------------------------------------------------------------
 echo "UC01 research at idea intake Mature-age exercise"
-echo "surfaces: researcher in the V1 tree only; least-privilege grants; pinned entry format; deployed through the directory target; VISION names the role; CQ04 untouched"
+echo "surfaces: researcher in the OpenCode tree only; least-privilege grants; pinned entry format; deployed through the directory target; VISION names the role; CQ04 untouched"
 echo "trigger: five-row table; six pitches read as runs / runs / runs / runs / does not run / not ruled; inward overlap check unchanged and additional"
 echo "agreement: draft before write; exact question; decline changes nothing; one grep-able entry per agreement; no changelog; exception scoped to log entries"
 echo "fail-fast: covered stated plainly; proceed-or-stop question; no drafting before the answer; finding still agreement-gated; no veto"

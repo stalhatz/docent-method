@@ -122,7 +122,7 @@ check_prompt() {
 }
 
 check_prompt "$FIXTURE_ROOT/shipped/pi/prompts/spec.md" pi
-check_prompt "$FIXTURE_ROOT/shipped/opencode_agentic/spec.md" opencode_agentic
+check_prompt "$FIXTURE_ROOT/shipped/opencode_v2/spec.md" opencode_v2
 
 # --- Shipped selection skills: Maturity column and below-threshold routing ---
 SK_NEXT="$FIXTURE_ROOT/shipped/skills/next-specs-candidates/SKILL.md"

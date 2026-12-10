@@ -38,11 +38,10 @@ fail() {
 
 SHIPPED="$FIXTURE_ROOT/shipped"
 [[ -d "$SHIPPED/$VARIANT" ]] || fail "variant $VARIANT missing from the fixture"
-[[ -d "$SHIPPED/opencode_agentic" ]] || fail "first variant tree missing from the fixture"
-[[ -d "$SHIPPED/opencode_v2" ]] || fail "second orchestrated variant tree missing from the fixture"
+[[ -d "$SHIPPED/opencode_v2" ]] || fail "OpenCode variant tree missing from the fixture"
 [[ -d "$SHIPPED/pi" ]] || fail "declared-gap variant tree missing from the fixture"
 
-AG="$SHIPPED/opencode_agentic"
+AG="$SHIPPED/opencode_v2"
 V2="$SHIPPED/opencode_v2"
 PI="$SHIPPED/pi"
 
@@ -51,79 +50,45 @@ PI="$SHIPPED/pi"
 #    VARIANT, so the emitted summary is variant-independent).
 # ---------------------------------------------------------------------------
 
-# The qa role ships to the parity-pair tree (opencode_agentic) with the D1
-# permission shape: read/glob/grep allowed, write/edit deny-all, no task,
-# no web; transport reach is the verifier command, never a runtime default.
-# V2 is a deployable seed, not a parity member: only its presence and
-# readability are asserted, never its conformance to this contract.
-# AG06 re-pin (legitimate flip, recorded in the harness decision log): AG06
-# changed the shipped prompt's transport and permission shape, but AG05's
-# described system otherwise stands. Each flipped pin below carries its reason
-# inline and is proved to bite by a t7 negative; the golden is unchanged.
-QA_AG="$AG/qa.md"
-QA_V2="$V2/qa.md"
-for q in "$QA_AG"; do
-  [[ -f "$q" ]] || fail "the qa role prompt is not shipped: $q"
-  grep -qx 'mode: subagent' "$q" || fail "the qa role is not a subagent: $q"
-  for tool in read glob grep; do
-    grep -qx "  $tool: \"allow\"" "$q" || fail "the qa role cannot $tool: $q"
-  done
-  for tool in write edit; do
-    grep -qx "  $tool:" "$q" || fail "the qa role has no $tool block: $q"
-    [[ "$(sed -n "/^  $tool:$/,/^  [a-z]/p" "$q" | grep -cE '^    "\*": "deny"')" -eq 1 ]] ||
-      fail "the qa role's $tool is not a single deny-all entry: $q"
-  done
-  # AG06 re-pin: scalar `bash: "deny"` became a narrow grant block (wildcard
-  # deny plus the single `qa-verifier *` allowance). t7 reverts it to the scalar.
-  for tool in task webfetch websearch; do
-    grep -qx "  $tool: \"deny\"" "$q" || fail "the qa role holds a $tool grant it must not: $q"
-  done
-  grep -qx '  bash:' "$q" || fail "the qa role has no bash grant block: $q"
-  grep -qF '    "qa-verifier *": "allow"' "$q" ||
-    fail "the qa role's bash block lacks the narrow verifier-command grant: $q"
-  # AG06 re-pin (second pass): the floor moved out of the shipped profile into
-  # the verifier's own provisioning outside the repository. t7 restores the old
-  # MCP/copy-paste markers and requires this exercise red.
-  grep -qF "deny-list floor is pinned in the verifier's own profile configuration" "$q" ||
-    fail "the qa role does not locate the deny-list floor in the verifier's own profile configuration: $q"
-  # AG06 re-pin: "no verifier transport permission" reworded to "no verifier
-  # command grant" (same ruling, new transport idiom).
-  grep -qF 'orchestrator holds no verifier command grant' "$q" ||
-    fail "the qa role does not state that the orchestrator holds no verifier command grant: $q"
-  # AG06 re-pin: headings renamed to the active-interpreter/command idiom.
-  for heading in '## Identity' '## Verifier request' '## Verifier command' \
-    '## Report contract' '## Unavailable contract' '## No memory, no code, no exceptions' \
-    '## What this role is not'; do
-    grep -qxF "$heading" "$q" || fail "the qa role prompt lacks the section: $heading"
-  done
-  for marker in 'own communication with one external verifier' \
-    'bounded, numbered list' 'the orchestrator handed' 'Derive nothing from the landing spec' \
-    'well-posed questions of a capable verifier' \
-    'no file trees, no code narrative, no pre-digested observations' \
-    'never carries a verifier conversation' \
-    'one-shot' 'approvals bypassed' 'deny-list floor' 'resume' 'session identifier' \
-    'QA verifier unavailable' \
-    'no verdict, recommendation, fix, or editorial note authored by you' \
-    "contrary to the builder's account" 'You create no memory file' \
-    'neither decide an exception nor talk to the human' 'not containment, not a failsafe'; do
-    grep -qF "$marker" "$q" || fail "the qa role prompt lacks the marker: $marker"
-  done
+# The qa role ships to the OpenCode tree with the AG11 native-permission content:
+# shell is deny-all, both scoped tools are allowed, and neither shell helper is
+# named as a command. Assertions are silent on success, so the golden is
+# unchanged; each is proved to bite by a t7 negative.
+QA="$AG/qa.md"
+[[ -f "$QA" ]] || fail "the qa role prompt is not shipped: $QA"
+grep -qx 'mode: subagent' "$QA" || fail "the qa role is not a subagent: $QA"
+grep -qx 'permissions:' "$QA" || fail "the qa prompt lacks native V2 permissions: $QA"
+grep -qE '^[[:space:]]*permission:' "$QA" && fail "the qa prompt still carries the first-track permission map: $QA"
+grep -qF 'temperature' "$QA" && fail "the qa prompt still carries the inert sampling field: $QA"
+grep -qF 'qa-verifier *' "$QA" && fail "the qa prompt still grants the verifier shell command: $QA"
+grep -qF 'qa-restore *' "$QA" && fail "the qa prompt still grants the cleanup shell command: $QA"
+grep -qx '  - action: qa_verifier' "$QA" || fail "the qa prompt lacks the qa_verifier tool allow: $QA"
+grep -qx '  - action: qa_restore' "$QA" || fail "the qa prompt lacks the qa_restore tool allow: $QA"
+grep -qx '  - action: shell' "$QA" || fail "the qa prompt lacks the shell deny entry: $QA"
+[[ "$(grep -cx '  - action: shell' "$QA")" -eq 1 ]] || fail "the qa prompt has more than one shell entry: $QA"
+[[ "$(awk '/^  - action: shell$/{s=1;next} s && /^  - action:/{exit} s && /^    effect:/{print $2; exit}' "$QA")" == 'deny' ]] || fail "the qa prompt's shell entry is not deny: $QA"
+for heading in '## Identity' '## Verifier request' '## Verifier tool' \
+  '## Report contract' '## Unavailable contract' '## No memory, no code, no exceptions' \
+  '## What this role is not'; do
+  grep -qxF "$heading" "$QA" || fail "the qa role prompt lacks the section: $heading"
 done
-[[ -r "$QA_V2" ]] || fail "the V2 seed does not carry a readable qa.md: $QA_V2"
-# AG11: the V2 seed's qa prompt carries the converted native-permission content —
-# shell is deny-all, both tools are allowed, and neither helper is a shell
-# command. Silent on success: a new echo line would force a golden edit.
-grep -qx 'permissions:' "$QA_V2" || fail "the V2 qa prompt lacks native V2 permissions: $QA_V2"
-grep -qE '^[[:space:]]*permission:' "$QA_V2" && fail "the V2 qa prompt still carries the first-track permission map: $QA_V2"
-grep -qF 'temperature' "$QA_V2" && fail "the V2 qa prompt still carries the inert sampling field: $QA_V2"
-grep -qF 'qa-verifier *' "$QA_V2" && fail "the V2 qa prompt still grants the verifier shell command: $QA_V2"
-grep -qF 'qa-restore *' "$QA_V2" && fail "the V2 qa prompt still grants the cleanup shell command: $QA_V2"
-grep -qx '  - action: qa_verifier' "$QA_V2" || fail "the V2 qa prompt lacks the qa_verifier tool allow: $QA_V2"
-grep -qx '  - action: qa_restore' "$QA_V2" || fail "the V2 qa prompt lacks the qa_restore tool allow: $QA_V2"
-CLEANUP_V2="$(awk '/^## Post-call project-state cleanup$/ {p=1} p {print}' "$QA_V2")"
-grep -qF '`qa_restore`' <<<"$CLEANUP_V2" || fail "the V2 cleanup section does not name the qa_restore tool: $QA_V2"
+for marker in 'own communication with one external verifier' \
+  'bounded, numbered list' 'the orchestrator handed' 'Derive nothing from the landing spec' \
+  'well-posed questions of a capable verifier' \
+  'no file trees, no code narrative, no pre-digested observations' \
+  'never carries a verifier conversation' \
+  'one-shot' 'approvals bypassed' 'deny-list floor' 'resume' 'session identifier' \
+  'QA verifier unavailable' \
+  'no verdict, recommendation, fix, or editorial note authored by you' \
+  "contrary to the builder's account" 'You create no memory file' \
+  'neither decide an exception nor talk to the human' 'not containment, not a failsafe' \
+  'orchestrator holds no verifier tool grant' 'deny-list floor lives in the verifier'; do
+  grep -qF "$marker" "$QA" || fail "the qa role prompt lacks the marker: $marker"
+done
+CLEANUP="$(awk '/^## Post-call project-state cleanup$/ {p=1} p {print}' "$QA")"
+grep -qF '`qa_restore`' <<<"$CLEANUP" || fail "the cleanup section does not name the qa_restore tool: $QA"
 for op in snapshot compare restore cleanup; do
-  grep -qF "\`$op\`" <<<"$CLEANUP_V2" || fail "the V2 cleanup section does not name the $op operation: $QA_V2"
+  grep -qF "\`$op\`" <<<"$CLEANUP" || fail "the cleanup section does not name the $op operation: $QA"
 done
 
 # The orchestrator carries the QA directive exactly once, outside every
@@ -141,7 +106,7 @@ for o in "$O_AG"; do
     'interpretation of the result' 'small example project used as a fixture qualifies' \
     'Act on the report' \
     'The spec type, the workflow moment, and the label never decide the route' \
-    'You hold no verifier transport permission' 'you decide that the exception applies' \
+    'You hold no verifier tool permission' 'you decide that the exception applies' \
     'State the specific blockage' 'request the human in the loop' \
     "take your next step from the person's answer" 'Record it visibly as an exception' \
     'neither decide an exception nor talk to the human' 'QA verifier unavailable' \
@@ -166,19 +131,19 @@ for o in "$O_AG"; do
   grep -qE '^  (mcp|mcp__|webfetch|websearch):' "$o" &&
     fail "the orchestrator gained a verifier transport permission: $o"
 done
-[[ -r "$O_V2" ]] || fail "the V2 seed does not carry a readable orchestrator.md: $O_V2"
+[[ -r "$O_V2" ]] || fail "the OpenCode tree does not carry a readable orchestrator.md: $O_V2"
 
 # Placement: the QA directive sits after Testing and before Version contract,
-# outside all four cross-variant byte-compared regions.
+# outside the byte-compared regions.
 TG_LINE="$(grep -n '^## Testing (delegation and recording)$' "$O_AG" | head -1 | cut -d: -f1)"
 QA_LINE="$(grep -n '^## Quality assurance (delegation and action)$' "$O_AG" | head -1 | cut -d: -f1)"
 VC_LINE="$(grep -n '^## Version contract' "$O_AG" | head -1 | cut -d: -f1)"
 [[ -n "$TG_LINE" && -n "$QA_LINE" && -n "$VC_LINE" && "$TG_LINE" -lt "$QA_LINE" && "$QA_LINE" -lt "$VC_LINE" ]] ||
   fail "the QA directive is not placed between Testing and Version contract"
 
-# The drafting guidance carries no QA section and no AG05 delta in any of the
-# three shipped spec prompts.
-for s in "$AG/spec.md" "$V2/spec.md" "$PI/prompts/spec.md"; do
+# The drafting guidance carries no QA section and no AG05 delta in the OpenCode
+# and declared-gap spec prompts.
+for s in "$SHIPPED/opencode_v2/spec.md" "$PI/prompts/spec.md"; do
   [[ -f "$s" ]] || fail "spec prompt missing: $s"
   ! grep -q '^## QA' "$s" || fail "the spec prompt carries a QA section: $s"
   ! grep -qF 'AG05 delta' "$s" || fail "the spec prompt carries the AG05 delta: $s"
@@ -357,5 +322,5 @@ echo "qa9-transports: same delegation over MCP-shaped and in-role copy/paste tra
 echo "qa10-no-memory: two delegations against two specs each built a fresh checklist from its own spec; no memory file created or extended; only the verifier's durable memory in play"
 echo "qa11-testing-separation: a tester delegation in the same deployment still ran a named suite and reported exit-status evidence; no tester permission moved and no role merged"
 echo "qa12-declared-gap: the pi variant carries no QA persona or prompt and its human-run quality-assurance step is unchanged"
-echo "qa13-deployment: deployment ships qa.md to the parity-pair tree and the V2 seed and records the pi absence; no repository-private harness name, cq05 path or todo.js in any shipped prompt"
+echo "qa13-deployment: deployment ships qa.md to the OpenCode tree and records the pi absence; no repository-private harness name, cq05 path or todo.js in any shipped prompt"
 exit 0

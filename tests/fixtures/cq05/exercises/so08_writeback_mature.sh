@@ -3,7 +3,7 @@
 #
 # Owner: SO08 late consolidation of spec write-back. Content, not mechanism:
 # the frozen-fixture harness (CQ05) owns recreation/run/check; this file owns
-# the actions and the expected answer. It exercises all seven shipped surfaces
+# the actions and the expected answer. It exercises the shipped surfaces
 # (three interactive orchestrators, three session children, one shared skill):
 # the early write-back clause is absent everywhere, the major-repercussions
 # criterion is stated once in each surface, the step-9 consultation line and
@@ -40,10 +40,10 @@ SHIPPED="$FIXTURE_ROOT/shipped"
 # 1. Seven shipped surfaces, read from fixed paths regardless of VARIANT so
 #    the emitted summary is variant-independent.
 # ---------------------------------------------------------------------------
-ORCH_AG="$SHIPPED/opencode_agentic/orchestrator.md"
+ORCH_AG="$SHIPPED/opencode_v2/orchestrator.md"
 ORCH_V2="$SHIPPED/opencode_v2/orchestrator.md"
 ORCH_PI="$SHIPPED/pi/prompts/orchestrator.md"
-CHILD_AG="$SHIPPED/opencode_agentic/sessionchild.md"
+CHILD_AG="$SHIPPED/opencode_v2/sessionchild.md"
 CHILD_V2="$SHIPPED/opencode_v2/sessionchild.md"
 CHILD_PI="$SHIPPED/pi/prompts/sessionchild.md"
 SKILL="$SHIPPED/skills/non-interactive-session/SKILL.md"
@@ -51,7 +51,7 @@ for f in "$ORCH_AG" "$ORCH_V2" "$ORCH_PI" "$CHILD_AG" "$CHILD_V2" "$CHILD_PI" "$
   [[ -f "$f" ]] || fail "shipped surface missing: $f"
 done
 
-# 1a. Early clause absent everywhere (three interactive, three children, skill),
+# 1a. Early clause absent everywhere (two orchestrators, two children, skill),
 #     plus the old late-clause relevance phrase gone from the orchestrators.
 for f in "$ORCH_AG" "$ORCH_V2" "$ORCH_PI"; do
   grep -qF 'If a minor oversight of the spec has been discovered during this procedure you let the user know and add it to the spec' "$f" &&
@@ -66,7 +66,7 @@ done
 grep -qF 'Minor oversights discovered while planning or building are amended into the spec' "$SKILL" &&
   fail "skill early clause still present"
 
-# 1b. Criterion present exactly once in all seven, with both parity tokens.
+# 1b. Criterion present exactly once in each surface, with both parity tokens.
 for f in "$ORCH_AG" "$ORCH_V2" "$ORCH_PI" "$CHILD_AG" "$CHILD_V2" "$CHILD_PI" "$SKILL"; do
   [[ "$(grep -cF 'major repercussions' "$f")" -eq 1 ]] || fail "major repercussions not stated exactly once: $f"
   grep -qF 'retrigger' "$f" || fail "retrigger absent: $f"
@@ -74,7 +74,7 @@ for f in "$ORCH_AG" "$ORCH_V2" "$ORCH_PI" "$CHILD_AG" "$CHILD_V2" "$CHILD_PI" "$
 done
 
 # 1c. Byte-stable clauses: consultation line, step-9 correspondence bullets,
-#     step-10 loop, step-14 offers in all three orchestrators.
+#     step-10 loop, step-14 offers in both orchestrators.
 for f in "$ORCH_AG" "$ORCH_V2" "$ORCH_PI"; do
   grep -qxF '    - In case of a major oversight you consult with the user' "$f" || fail "consultation line not byte-stable: $f"
   grep -qxF '    - If something is missing you let the subagent know to correct it' "$f" || fail "step-9 missing bullet absent: $f"
@@ -297,9 +297,9 @@ grep -qF 'Discovery 4' <<<"$NOTES" || fail "return report does not carry the wri
 # 4. Fixed, deterministic success output (no timestamps, no paths, no hashes).
 # ---------------------------------------------------------------------------
 echo "SO08 late consolidation Mature-age exercise"
-echo "early-clause: absent in 3 orchestrators + 3 children + shared skill"
-echo "criterion: present in 7 surfaces (major repercussions / retrigger / consolidation)"
-echo "consultation: step-9 line byte-stable in 3 orchestrators"
+echo "early-clause: absent in 2 orchestrators + 2 children + shared skill"
+echo "criterion: present in 5 surfaces (major repercussions / retrigger / consolidation)"
+echo "consultation: step-9 line byte-stable in 2 orchestrators"
 echo "beat1: 4 rounds, spec diff none, 4 findings in owning layer, no user question"
 echo "beat2: single consolidation, 3 findings absent, 1 written back"
 echo "beat3: developer call; open-branch route + settled-amendment route; no example exclusions"

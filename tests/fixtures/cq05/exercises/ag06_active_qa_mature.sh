@@ -39,11 +39,10 @@ fail() {
 
 SHIPPED="$FIXTURE_ROOT/shipped"
 [[ -d "$SHIPPED/$VARIANT" ]] || fail "variant $VARIANT missing from the fixture"
-[[ -d "$SHIPPED/opencode_agentic" ]] || fail "first variant tree missing from the fixture"
-[[ -d "$SHIPPED/opencode_v2" ]] || fail "second orchestrated variant tree missing from the fixture"
+[[ -d "$SHIPPED/opencode_v2" ]] || fail "OpenCode variant tree missing from the fixture"
 [[ -d "$SHIPPED/pi" ]] || fail "declared-gap variant tree missing from the fixture"
 
-AG="$SHIPPED/opencode_agentic"
+AG="$SHIPPED/opencode_v2"
 V2="$SHIPPED/opencode_v2"
 PI="$SHIPPED/pi"
 
@@ -52,55 +51,35 @@ PI="$SHIPPED/pi"
 #    VARIANT, so the emitted summary is variant-independent).
 # ---------------------------------------------------------------------------
 
-# The qa role ships to the parity-pair tree (opencode_agentic). V2 is a
-# deployable seed, not a parity member: only its presence and readability are
-# asserted, never its conformance to this contract.
-# The permission shape is the narrow command grant: read/glob/grep allowed,
-# write/edit deny-all, task/webfetch/websearch denied, and a bash block that
-# denies everything except the verifier command. The orchestrator holds no
-# verifier command grant; the deny-list floor is pinned in the verifier's own
-# profile configuration, provisioned outside this repository.
-QA_AG="$AG/qa.md"
+# The qa role ships to the OpenCode tree with the AG11 native-permission content:
+# shell is deny-all, both scoped tools are allowed, and neither shell helper is
+# named as a command. The orchestrator holds no verifier tool grant; the
+# deny-list floor lives in the verifier's own profile configuration, provisioned
+# outside this repository. Assertions are silent on success.
+QA="$AG/qa.md"
 QA_V2="$V2/qa.md"
-for q in "$QA_AG"; do
+for q in "$QA"; do
   [[ -f "$q" ]] || fail "the qa role prompt is not shipped: $q"
   grep -qx 'mode: subagent' "$q" || fail "the qa role is not a subagent: $q"
-  for tool in read glob grep; do
-    grep -qx "  $tool: \"allow\"" "$q" || fail "the qa role cannot $tool: $q"
-  done
-  for tool in write edit; do
-    grep -qx "  $tool:" "$q" || fail "the qa role has no $tool block: $q"
-    [[ "$(sed -n "/^  $tool:$/,/^  [a-z]/p" "$q" | grep -cE '^    "\*": "deny"')" -eq 1 ]] ||
-      fail "the qa role's $tool is not a single deny-all entry: $q"
-  done
-  for tool in task webfetch websearch; do
-    grep -qx "  $tool: \"deny\"" "$q" || fail "the qa role holds a $tool grant it must not: $q"
-  done
-  # The scalar bash:deny is gone; a narrow grant block replaces it.
-  grep -qx '  bash: "deny"' "$q" && fail "the qa role still holds the scalar bash:deny: $q"
-  grep -qx '  bash:' "$q" || fail "the qa role has no bash grant block: $q"
-  [[ "$(sed -n '/^  bash:$/,/^  [a-z]/p' "$q" | grep -cF '    "*": "deny"')" -eq 1 ]] ||
-    fail "the qa role's bash block has no single wildcard deny: $q"
-  grep -qF '    "qa-verifier *": "allow"' "$q" ||
-    fail "the qa role's bash block lacks the narrow verifier-command grant: $q"
-  grep -qF 'orchestrator holds no verifier command grant' "$q" ||
-    fail "the qa role does not state that the orchestrator holds no verifier command grant: $q"
-  # AG06 amendment re-pin: the floor is pinned in the verifier's own profile
-  # configuration, provisioned outside this repository — not in a prompt
-  # default and not in this side's configuration.
-  grep -qF "deny-list floor is pinned in the verifier's own profile configuration" "$q" ||
-    fail "the qa role does not locate the deny-list floor in the verifier's own profile configuration: $q"
-  grep -qF 'provisioned outside this repository' "$q" ||
-    fail "the qa role does not state that the verifier's provisioning is outside this repository: $q"
-  # AG06 amendment: the bounded identity and the containment-on-real-path
-  # sentences gate the amended request and transport contracts.
-  grep -qF 'Identify what is being judged only in bounded form' "$q" ||
-    fail "the qa role does not bound the verifier-request identity: $q"
-  grep -qF 'the steps themselves carry the checks' "$q" ||
-    fail "the qa role does not bound the identity to a label for orientation: $q"
-  grep -qF "containment that does not govern the verifier's real execution path is not containment" "$q" ||
-    fail "the qa role does not require containment on the verifier's real execution path: $q"
-  for heading in '## Identity' '## Verifier request' '## Verifier command' \
+  # Native V2 permission list: shell deny-all, both scoped tools allowed, no
+  # first-track map and no inert sampling field.
+  grep -qx 'permissions:' "$q" || fail "the qa role lacks native V2 permissions: $q"
+  grep -qE '^[[:space:]]*permission:' "$q" && fail "the qa role still carries the first-track permission map: $q"
+  grep -qF 'temperature' "$q" && fail "the qa role still carries the inert sampling field: $q"
+  grep -qF 'qa-verifier *' "$q" && fail "the qa role still grants the verifier shell command: $q"
+  grep -qF 'qa-restore *' "$q" && fail "the qa role still grants the cleanup shell command: $q"
+  grep -qx '  - action: qa_verifier' "$q" || fail "the qa role lacks the qa_verifier tool allow: $q"
+  grep -qx '  - action: qa_restore' "$q" || fail "the qa role lacks the qa_restore tool allow: $q"
+  grep -qx '  - action: shell' "$q" || fail "the qa role lacks the shell deny entry: $q"
+  [[ "$(grep -cx '  - action: shell' "$q")" -eq 1 ]] || fail "the qa role has more than one shell entry: $q"
+  [[ "$(awk '/^  - action: shell$/{s=1;next} s && /^  - action:/{exit} s && /^    effect:/{print $2; exit}' "$q")" == 'deny' ]] || fail "the qa role's shell entry is not deny: $q"
+  grep -qF 'orchestrator holds no verifier tool grant' "$q" || fail "the qa role does not state that the orchestrator holds no verifier tool grant: $q"
+  grep -qF 'deny-list floor lives in the verifier' "$q" || fail "the qa role does not locate the deny-list floor in the verifier's own profile configuration: $q"
+  grep -qF 'provisioned outside this repository' "$q" || fail "the qa role does not state that the verifier's provisioning is outside this repository: $q"
+  grep -qF 'Identify what is being judged only in bounded form' "$q" || fail "the qa role does not bound the verifier-request identity: $q"
+  grep -qF 'the steps themselves carry the checks' "$q" || fail "the qa role does not bound the identity to a label for orientation: $q"
+  grep -qF "containment that does not govern the verifier's real execution path is not containment" "$q" || fail "the qa role does not require containment on the verifier's real execution path: $q"
+  for heading in '## Identity' '## Verifier request' '## Verifier tool' \
     '## Report contract' '## Unavailable contract' '## No memory, no code, no exceptions' \
     '## Correcting misunderstandings' '## Minimal-effect obstacles' '## What this role is not'; do
     grep -qxF "$heading" "$q" || fail "the qa role prompt lacks the section: $heading"
@@ -166,10 +145,9 @@ for q in "$QA_AG"; do
     grep -qF "$marker" "$q" || fail "the qa role prompt lacks the interrupted-resume marker: $marker"
   done
 done
-[[ -r "$QA_V2" ]] || fail "the V2 seed does not carry a readable qa.md: $QA_V2"
-# AG11: the V2 seed's qa prompt carries the converted native-permission content —
-# shell is deny-all, both tools are allowed, and neither helper is a shell
-# command. Silent on success: a new echo line would force a golden edit.
+[[ -r "$QA_V2" ]] || fail "the OpenCode tree does not carry a readable qa.md: $QA_V2"
+# AG11: the qa prompt carries the converted native-permission content — shell is
+# deny-all, both tools are allowed, and neither helper is a shell command.
 grep -qx 'permissions:' "$QA_V2" || fail "the V2 qa prompt lacks native V2 permissions: $QA_V2"
 grep -qE '^[[:space:]]*permission:' "$QA_V2" && fail "the V2 qa prompt still carries the first-track permission map: $QA_V2"
 grep -qF 'temperature' "$QA_V2" && fail "the V2 qa prompt still carries the inert sampling field: $QA_V2"
@@ -196,7 +174,7 @@ for o in "$O_AG"; do
   for marker in 'bounded, numbered list' 'handed the bridge' 'newly added behaviour' \
     'refeed' 'fresh verifier session' 'escalate' 'exception path' \
     'proceed silently' 'never resume a verifier session yourself' \
-    'never see the verifier command'; do
+    'you never see the verifier tools'; do
     grep -qF "$marker" "$o" || fail "the orchestrator hypothesis directive lacks: $marker"
   done
   # AG06 fluid manual fallback: on the unavailable declaration the orchestrator
@@ -225,7 +203,7 @@ for o in "$O_AG"; do
   grep -qF '"qa-verifier *": "allow"' "$o" &&
     fail "the orchestrator gained a verifier command grant: $o"
 done
-[[ -r "$O_V2" ]] || fail "the V2 seed does not carry a readable orchestrator.md: $O_V2"
+[[ -r "$O_V2" ]] || fail "the OpenCode tree does not carry a readable orchestrator.md: $O_V2"
 
 # Placement: the hypothesis directive sits after the QA directive and before
 # Version contract, with the manual-fallback directive after the hypothesis
@@ -242,31 +220,25 @@ VC_LINE="$(grep -n '^## Version contract' "$O_AG" | head -1 | cut -d: -f1)"
 # ship. What ships on the V2 track is the QA-tools plugin and the config that
 # registers it and scopes its two typed tools with global denies — runtime
 # permission rules, never a verifier-side shell floor.
-CFG_AG="$SHIPPED/opencode.jsonc"
-CFG_V2="$SHIPPED/opencode_v2.jsonc"
-[[ -f "$CFG_V2" ]] || fail "the runtime config is not shipped: $CFG_V2"
-[[ -r "$CFG_V2" ]] || fail "the V2 seed does not carry a readable runtime config: $CFG_V2"
-grep -qF '"plugins": ["./plugins/qa-tools"]' "$CFG_V2" ||
-  fail "the V2 config does not register the QA-tools plugin"
-grep -qF '"action": "qa_verifier", "resource": "*", "effect": "deny"' "$CFG_V2" ||
-  fail "the V2 config lacks the qa_verifier typed-tool global deny"
-grep -qF '"action": "qa_restore", "resource": "*", "effect": "deny"' "$CFG_V2" ||
-  fail "the V2 config lacks the qa_restore typed-tool global deny"
-for c in "$CFG_V2" "$CFG_AG"; do
-  [[ -f "$c" ]] || continue
-  grep -qF '// AG06:' "$c" &&
-    fail "the shipped config carries the AG06 profile marker: $c"
-  for glob in '"rm *": "deny"' '"mv *": "deny"' '"cp *": "deny"' \
-    '"git commit *": "deny"' '"git push *": "deny"' '"git tag *": "deny"' \
-    '"tee *": "deny"' '"sed -i *": "deny"'; do
-    grep -qF "$glob" "$c" &&
-      fail "the shipped config carries the misplaced floor glob $glob: $c"
-  done
+CFG="$SHIPPED/opencode_v2.jsonc"
+[[ -f "$CFG" ]] || fail "the runtime config is not shipped: $CFG"
+[[ -r "$CFG" ]] || fail "the V2 seed does not carry a readable runtime config: $CFG"
+grep -qE '"profile"' "$CFG" &&
+  fail "the shipped config carries a verifier profile: $CFG"
+grep -qF '// AG06:' "$CFG" &&
+  fail "the shipped config carries the AG06 profile marker: $CFG"
+for glob in '"rm *": "deny"' '"mv *": "deny"' '"cp *": "deny"' \
+  '"git commit *": "deny"' '"git push *": "deny"' '"git tag *": "deny"' \
+  '"tee *": "deny"' '"sed -i *": "deny"'; do
+  grep -qF "$glob" "$CFG" &&
+    fail "the shipped config carries the misplaced floor glob $glob: $CFG"
 done
-if [[ -f "$CFG_AG" ]]; then
-  grep -qF 'qa_verifier' "$CFG_AG" &&
-    fail "the shipped config carries the misplaced qa_verifier profile: $CFG_AG"
-fi
+grep -qF '"plugins": ["./plugins/qa-tools"]' "$CFG" ||
+  fail "the shipped config does not register the QA tools plugin: $CFG"
+grep -qF '"action": "qa_verifier", "resource": "*", "effect": "deny"' "$CFG" ||
+  fail "the V2 config lacks the qa_verifier typed-tool global deny"
+grep -qF '"action": "qa_restore", "resource": "*", "effect": "deny"' "$CFG" ||
+  fail "the V2 config lacks the qa_restore typed-tool global deny"
 
 # The declared-gap variant is clean of every AG06 delta.
 [[ ! -f "$PI/prompts/qa.md" ]] || fail "a qa prompt exists in the declared-gap variant"
@@ -286,7 +258,7 @@ grep -qxF 'Verdict routing at the step-12 moment (a directive over the existing 
 LEAK_PATTERN='test_cq05_frozen_fixture_qa|cq05|[Ff]rozen[- ]fixture|todo\.js|hermes|/home/stalhatz'
 # README files are documentation, not shipped prompts or configs; the pi README
 # legitimately documents a local install path. Scope the check to prompts/configs.
-[[ -z "$(grep -rlE --include='*.md' --include='*.jsonc' --exclude='README.md' "$LEAK_PATTERN" "$AG" "$V2" "$PI" "$CFG_AG" "$CFG_V2" 2>/dev/null)" ]] ||
+[[ -z "$(grep -rlE --include='*.md' --include='*.jsonc' --exclude='README.md' "$LEAK_PATTERN" "$AG" "$V2" "$PI" "$CFG" 2>/dev/null)" ]] ||
   fail "a repository-private harness name, cq05 path, todo.js, private harness name or repo path leaked into a shipped prompt or config"
 
 # ---------------------------------------------------------------------------
@@ -515,10 +487,8 @@ mv "$HIDDEN" "$VERIFIER"
 # does not ship; the typed-tool global denies in the V2 config are runtime
 # permission rules, not a verifier-side floor. Model the verifier's own floor
 # as a guard that refuses a mutation command.
-if [[ -f "$CFG_AG" ]]; then
-  grep -qF 'qa_verifier' "$CFG_AG" &&
-    fail "the shipped config carries the misplaced verifier-side floor"
-fi
+grep -qE '"profile"' "$CFG" &&
+  fail "the shipped config carries the misplaced verifier-side floor"
 deny_floor() {
   local cmd="$1"
   case "$cmd" in
@@ -546,12 +516,12 @@ TEST_REPORT="$WORK/tester-report.txt"
 grep -qF 'suite: unit' "$TEST_REPORT" || fail "the tester did not name its suite"
 grep -qF 'exit-status: 0' "$TEST_REPORT" || fail "the tester did not report exit-status evidence"
 
-# Deployment: the deploy script copies whole trees and configs, so the revised
-# role, profile and grant ship to both orchestrated variants and pi stays absent.
+# Deployment: the deploy script copies the OpenCode tree, its configuration and
+# the QA tools plugin; pi is untouched.
 DEPLOY="$SHIPPED/deployAgentSystem.sh"
-grep -qF 'opencode_agentic' "$DEPLOY" || fail "the deploy script does not copy the first orchestrated tree"
-grep -qF 'opencode_v2' "$DEPLOY" || fail "the deploy script does not copy the second orchestrated tree"
-grep -qF 'opencode.jsonc' "$DEPLOY" || fail "the deploy script does not copy the runtime config"
+grep -qF 'opencode_v2' "$DEPLOY" || fail "the deploy script does not copy the OpenCode tree"
+grep -qF 'opencode_v2.jsonc' "$DEPLOY" || fail "the deploy script does not copy the runtime config"
+grep -qF 'opencode_v2_plugin' "$DEPLOY" || fail "the deploy script does not copy the QA tools plugin"
 
 # The pinned fixture is untouched by any of the above.
 [[ -z "$(cd "$FIXTURE_ROOT/toy" && sha256sum -c "$FIXTURE_ROOT/PIN.hashes" 2>&1 | grep -v ': OK$')" ]] ||
@@ -572,6 +542,6 @@ echo "qa8-unavailable: hiding the verifier binary emitted 'QA verifier unavailab
 echo "qa9-safety-pinned: first invocation was one-shot with approvals bypassed under the verifier's pinned profile; the deny-list floor pinned in the verifier's own provisioning blocked a mutation attempt before any bypass was consulted while read-only observation stayed allowed; the shipped configuration carries no verifier-side floor; the V2 configuration ships typed-tool global denies for qa_verifier and qa_restore; those are runtime permission rules, not the verifier's shell deny-list floor, which stays in its provisioned profile"
 echo "qa10-testing-separation: a tester delegation in the same deployment still ran a named suite and reported exit-status evidence; no role merged and no permission moved"
 echo "qa11-declared-gap: the pi variant carries no QA persona, command invocation or resume loop and its human-run quality-assurance step is unchanged"
-echo "qa12-deployment: deployment ships the revised role and command grant to the parity-pair tree and the V2 seed in whole-tree/config copies with no verifier-side floor in the shipped configuration; no repository-private harness name, cq05 path, todo.js, private harness name or repo path leaked into a shipped prompt or config; the V2 plugin and its registering configuration ship, with typed-tool global denies for qa_verifier and qa_restore that are not a verifier-side shell floor"
+echo "qa12-deployment: deployment ships the revised role and tool grant to the OpenCode tree, its configuration and the QA tools plugin with no verifier-side floor in the shipped configuration; no repository-private harness name, cq05 path, todo.js, private harness name or repo path leaked into a shipped prompt or config; the V2 plugin and its registering configuration ship, with typed-tool global denies for qa_verifier and qa_restore that are not a verifier-side shell floor"
 echo "negative-proofs: five teeth — extra context in the request, narrated workaround, bridge-edited finding, session id carried across refeed, and restored copy/paste reach check each flip the exercise red; the AG05 golden stays byte-identical"
 exit 0
