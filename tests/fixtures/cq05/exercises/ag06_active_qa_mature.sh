@@ -135,14 +135,15 @@ for q in "$QA"; do
     'soliciting one is the bridge causing it'; do
     grep -qF "$marker" "$q" || fail "the qa role prompt lacks the solicitation-ban marker: $marker"
   done
-  # AG06 correction re-pin (round-3 QA evidence): the resume principle is
-  # enforced — an interrupted verifier invocation (a timeout, a killed run)
-  # with an observable session identifier is resumed with the remaining or
-  # revised list, never restarted from zero.
-  for marker in 'If a verifier invocation is interrupted' \
-    'resume that session with the remaining or revised list rather than starting a fresh run' \
-    'recovered by resume, not repeated from zero'; do
-    grep -qF "$marker" "$q" || fail "the qa role prompt lacks the interrupted-resume marker: $marker"
+  # AG14 re-scoping (recorded flip, golden byte-identical): AG06's unbounded
+  # always-resume principle is displaced — a captured identifier invites one
+  # bounded resume, a dead session discards its identifier and restarts fresh,
+  # and the inner loop is bounded by the shared attempts budget.
+  for marker in 'a captured identifier invites one bounded resume attempt' \
+    'at most one recovery resume per captured identifier' \
+    'discard the identifier and default to a fresh restart' \
+    'Absent contrary evidence you can name'; do
+    grep -qF "$marker" "$q" || fail "the qa role prompt lacks the bounded-resume marker: $marker"
   done
 done
 [[ -r "$QA_V2" ]] || fail "the OpenCode tree does not carry a readable qa.md: $QA_V2"

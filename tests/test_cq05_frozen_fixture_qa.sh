@@ -286,6 +286,26 @@
 #   stay byte-identical. This mechanism extension stays inside UC01 and is
 #   flagged for the future testing roadmap (CQ05 section 8 coherence
 #   touchpoint); no TI spec created.
+# - AG14 bounded extension (plan Step 6): a thirteenth owner row (AG14)
+#   covers the Mature age with its own executable+golden. The exercise
+#   asserts the bridge recovery directives, the cleanup-on-termination
+#   duty with incomplete precedence, the shared attempts budget, the
+#   named-outcome families and the orchestrator's named-outcome actions
+#   in the shipped opencode_v2 prompts, and models QA legs 1-9 (plus the
+#   3b/3c, 6c and truncation sub-legs) over fixture-local stand-ins for
+#   the meta-side wrapper, restore helper and verifier backend, with
+#   switch-driven bridge/orchestrator models so a shipped-prompt mutation
+#   flips modelled behaviour. Two recorded flips follow, each proved to
+#   bite by a t7 negative: the AG06 exercise's always-resume marker block
+#   is re-scoped to AG14's bounded-resume wording (golden byte-identical),
+#   and the AG06 fresh-restart t7 mutation target moves to the new
+#   bounded-resume pin. The AG09 cleanup markers are preserved by the
+#   AG14 prompt wording and verified green unchanged. Ten content-
+#   separation negatives (N1-N10) each flip AG14 red with a single
+#   MISMATCH: mature line and restore it green. No new age, mechanism
+#   change or golden weakening is introduced; this mechanism extension
+#   stays inside AG14 and is flagged for the future testing roadmap
+#   (CQ05 section 8 coherence touchpoint); no TI spec created.
 #
 # Pre-flight inventory (plan Step 0, verified at build time):
 # - Variant trees reproduced identically across: opencode_v2 (the OpenCode
@@ -353,7 +373,8 @@ AG06|mature|ag06_active_qa|AG06 active QA interpretation: qa.md in the OpenCode 
 AG09|mature|ag09_containment|AG09 verifier containment without the floor: qa.md in the OpenCode tree with the AG11 native cleanup content (write/edit deny-all, shell deny-all, both scoped tools allowed), the post-call cleanup section (four ordered parts, no keep set, full snapshot, named outcome), the additive never-writes re-scoping with pinned AG05/AG06 markers byte-stable, and the declared-gap tree clean; deterministic model over a real mature to-do fixture with fixture-local stand-ins for the meta-side verifier identity and qa-restore helper: directed install into /tmp with no project artifacts, full-baseline detection/restore of an untracked ignored artifact, modified+deleted tracked files restored with the finding relayed unchanged, no-keep-set reversion of an extra file and a mode with an authoring request declined, an unwritable path yielding the named cleanup-incomplete outcome with options and orchestrator call to action, both trees identical under a scrubbed env, plus a git-diff watcher and execution trace over twelve QA cases and five content-separation negatives
 SO08|mature|so08_writeback|SO08 late spec write-back: early clause absent in 2 orchestrators + 2 children + shared skill, major-repercussions criterion present in all 5, step-9 consultation byte-stable, four seeded discoveries with one late consolidation in both paths, cross-variant identical outcomes
 NS02|mature|ns02_park_removal|NS02 park condition removal: exactly-two count and removed amendment bullet absent in 2 session children with two surviving bullets and surrounding sentences byte-stable; major-oversight park sentence absent from the single shared skill with section 5 paragraph and section 4 park mechanism byte-stable; three blocker dispositions (consolidate, user-question park, unsatisfiable-implementation park); cross-variant identical outcomes
-UC01|mature|uc01_research|UC01 research at idea intake: trigger table, least-privilege draft, agreement relay and lazy logs, fail-fast, conflict routing, declared pi gap"
+UC01|mature|uc01_research|UC01 research at idea intake: trigger table, least-privilege draft, agreement relay and lazy logs, fail-fast, conflict routing, declared pi gap
+AG14|mature|ag14_recovery|AG14 interrupted delegation recovery: cleanup on every classified termination with incomplete precedence and restored-tree automation, known-dead discard with bounded resume then fresh (two-cycle and wedged-resume sub-legs), the shared five-call attempts budget on transient endings, stop-not-undone with signal recording, provisioning defect distinct from genuinely-absent unavailable with handback blocked, usage-error and residual families, partial output labelled byte-identical and never a report, no-transport-leak outcome sweep with orchestrator-authority trace audit, bridge-dead stranded-snapshot residual with no adoption, declared pi gap clean; switch-driven models over fixture-local stand-ins for the wrapper, restore helper and verifier backend, legs 1-9 plus sub-legs and ten content-separation negatives (N1-N10)"
 
 # Print the ids of every registered owner, one per line.
 owner_ids() {
@@ -527,6 +548,7 @@ test_recreate_twice() {
     "SO08 mature"
     "NS02 mature"
     "UC01 mature"
+    "AG14 mature"
   )
   local spec owner age d1 d2 r1 r2 out1 out2 outv rv
   for spec in "${owners[@]}"; do
@@ -827,8 +849,33 @@ test_ambient_noop() {
     "$(test "$n2se_out" == "$n2base_out" && test "$n2se_rc" -eq "$n2base_rc"; echo $?)"
   record_result "t2: NS02/mature clean-env run matches golden" \
     "$(diff -q "$n2clean.expected" "$EXDIR/ns02_park_removal_mature.golden" >/dev/null 2>&1; echo $?)"
-  rm -f "$clean.expected" "$iclean.expected" "$nclean.expected" "$vclean.expected" "$wclean.expected" "$qclean.expected" "$zclean.expected" "$aclean.expected" "$s8clean.expected" "$n2clean.expected"
-  rm -rf "$dest" "$clean" "$idest" "$iclean" "$ndest" "$nclean" "$vdest" "$vclean" "$wdest" "$wclean" "$qdest" "$qclean" "$zdest" "$zclean" "$adest" "$aclean" "$s8dest" "$s8clean" "$n2dest" "$n2clean"
+  # AG14/mature: same ambient no-op contract.
+  local g14dest g14clean g14se_rc g14base_rc g14se_out g14base_out
+  g14dest="$(mktemp -d)"
+  g14clean="$(mktemp -d)"
+  recreate mature "$g14dest"
+  recreate mature "$g14clean"
+  (
+    unset PI_PKG_DIR CQ05_LOADER_DIR PERSONA XDG_CONFIG_HOME FOO
+    export FIXTURE_ROOT="$g14clean" VARIANT=pi HOME="$g14clean/home"
+    cd "$g14clean/toy"
+    bash "$EXDIR/ag14_recovery_mature.sh"
+  ) >"$g14clean.expected" 2>/dev/null
+  g14base_rc=$?
+  g14base_out="$(cat "$g14clean.expected")"
+  export PI_PKG_DIR=/nonexistent-override CQ05_LOADER_DIR=/nonexistent-outside
+  export PERSONA=ghost XDG_CONFIG_HOME=/tmp/fake-cq05 FOO=bar
+  run_in_fixture AG14 mature "$g14dest" pi
+  g14se_rc=$RUN_RC
+  g14se_out="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  unset PI_PKG_DIR CQ05_LOADER_DIR PERSONA XDG_CONFIG_HOME FOO
+  record_result "t2: AG14/mature ambient-only injection changes nothing" \
+    "$(test "$g14se_out" == "$g14base_out" && test "$g14se_rc" -eq "$g14base_rc"; echo $?)"
+  record_result "t2: AG14/mature clean-env run matches golden" \
+    "$(diff -q "$g14clean.expected" "$EXDIR/ag14_recovery_mature.golden" >/dev/null 2>&1; echo $?)"
+  rm -f "$clean.expected" "$iclean.expected" "$nclean.expected" "$vclean.expected" "$wclean.expected" "$qclean.expected" "$zclean.expected" "$aclean.expected" "$s8clean.expected" "$n2clean.expected" "$g14clean.expected"
+  rm -rf "$dest" "$clean" "$idest" "$iclean" "$ndest" "$nclean" "$vdest" "$vclean" "$wdest" "$wclean" "$qdest" "$qclean" "$zdest" "$zclean" "$adest" "$aclean" "$s8dest" "$s8clean" "$n2dest" "$n2clean" "$g14dest" "$g14clean"
 }
 
 # Test 3 — mismatch names the age; the fix (not a commit) turns it green.
@@ -969,8 +1016,8 @@ test_lifecycle_delta() {
   record_result "t6: stub covers its stated ages end to end (developed+mature green)" \
     "$(test "$rc_dev" -eq 0 && test "$ok_dev" -eq 1 && test "$rc_mat" -eq 0 && test "$ok_mat" -eq 1; echo $?)"
   # Registry states each owner's ages; SO04 covers init only and NS01 mature.
-  record_result "t6: registry states CQ03 developed+mature, SO04 init, NS01 mature, VS01 mature, VS02 mature, AG03 mature, AG05 mature, AG06 mature, AG09 mature, SO08 mature, NS02 mature, UC01 mature" \
-    "$(test "$(owner_field CQ03 2)" == "developed mature" && test "$(owner_field SO04 2)" == "init" && test "$(owner_field NS01 2)" == "mature" && test "$(owner_field VS01 2)" == "mature" && test "$(owner_field VS02 2)" == "mature" && test "$(owner_field AG03 2)" == "mature" && test "$(owner_field AG05 2)" == "mature" && test "$(owner_field AG06 2)" == "mature" && test "$(owner_field AG09 2)" == "mature" && test "$(owner_field SO08 2)" == "mature" && test "$(owner_field NS02 2)" == "mature" && test "$(owner_field UC01 2)" == "mature"; echo $?)"
+  record_result "t6: registry states CQ03 developed+mature, SO04 init, NS01 mature, VS01 mature, VS02 mature, AG03 mature, AG05 mature, AG06 mature, AG09 mature, SO08 mature, NS02 mature, UC01 mature, AG14 mature" \
+    "$(test "$(owner_field CQ03 2)" == "developed mature" && test "$(owner_field SO04 2)" == "init" && test "$(owner_field NS01 2)" == "mature" && test "$(owner_field VS01 2)" == "mature" && test "$(owner_field VS02 2)" == "mature" && test "$(owner_field AG03 2)" == "mature" && test "$(owner_field AG05 2)" == "mature" && test "$(owner_field AG06 2)" == "mature" && test "$(owner_field AG09 2)" == "mature" && test "$(owner_field SO08 2)" == "mature" && test "$(owner_field NS02 2)" == "mature" && test "$(owner_field UC01 2)" == "mature" && test "$(owner_field AG14 2)" == "mature"; echo $?)"
   local rc_so04 ok_so04=1
   dest="$(mktemp -d)"
   recreate init "$dest"
@@ -1080,6 +1127,17 @@ test_lifecycle_delta() {
   rm -rf "$dest"
   record_result "t6: NS02/mature exercise end to end green" \
     "$(test "$rc_ns02" -eq 0 && test "$ok_ns02" -eq 1; echo $?)"
+  # AG14 covers the Mature age and is green.
+  local rc_ag14 ok_ag14=1
+  dest="$(mktemp -d)"
+  recreate mature "$dest"
+  run_in_fixture AG14 mature "$dest" pi
+  rc_ag14=$RUN_RC
+  diff -q "$RUN_OUT" "$EXDIR/ag14_recovery_mature.golden" >/dev/null 2>&1 || ok_ag14=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dest"
+  record_result "t6: AG14/mature exercise end to end green" \
+    "$(test "$rc_ag14" -eq 0 && test "$ok_ag14" -eq 1; echo $?)"
   # Behaviour delta: --tag passes on developed, flips (non-zero) on init.
   local d_init d_dev r_init r_dev
   d_init="$(mktemp -d)"
@@ -1128,7 +1186,8 @@ test_separation() {
          && test -x "$EXDIR/ag09_containment_mature.sh" && test -f "$EXDIR/ag09_containment_mature.golden" \
          && test -x "$EXDIR/so08_writeback_mature.sh" && test -f "$EXDIR/so08_writeback_mature.golden" \
          && test -x "$EXDIR/ns02_park_removal_mature.sh" && test -f "$EXDIR/ns02_park_removal_mature.golden" \
-         && test -x "$EXDIR/uc01_research_mature.sh" && test -f "$EXDIR/uc01_research_mature.golden"; echo $?)"
+         && test -x "$EXDIR/uc01_research_mature.sh" && test -f "$EXDIR/uc01_research_mature.golden" \
+         && test -x "$EXDIR/ag14_recovery_mature.sh" && test -f "$EXDIR/ag14_recovery_mature.golden"; echo $?)"
   # Independent mismatch: corrupt developed only, mature + SO04 init still pass.
   cp "$EXDIR/cq03_stub_developed.golden" "$EXDIR/cq03_stub_developed.golden.selfcheck-bak"
   echo "tampered" > "$EXDIR/cq03_stub_developed.golden"
@@ -1191,9 +1250,13 @@ test_separation() {
   local uc_indep=1
   diff -q "$RUN_OUT" "$EXDIR/uc01_research_mature.golden" >/dev/null 2>&1 || uc_indep=0
   rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture AG14 mature "$d2" pi
+  local ag14_indep=1
+  diff -q "$RUN_OUT" "$EXDIR/ag14_recovery_mature.golden" >/dev/null 2>&1 || ag14_indep=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
   mv "$EXDIR/cq03_stub_developed.golden.selfcheck-bak" "$EXDIR/cq03_stub_developed.golden"
-  record_result "t7: ages mismatch independently (developed red, mature+SO04+NS01+VS01+VS02+AG03+AG05+AG06+AG09+SO08+NS02+UC01 green)" \
-    "$(test "$dev_bad" -eq 0 && test "$mat_ok" -eq 1 && test "$so04_ok" -eq 1 && test "$ns_indep" -eq 1 && test "$vs_indep" -eq 1 && test "$vs02_indep" -eq 1 && test "$ag03_indep" -eq 1 && test "$ag05_indep" -eq 1 && test "$ag06_indep" -eq 1 && test "$ag09_indep" -eq 1 && test "$so08_indep" -eq 1 && test "$ns02_indep" -eq 1 && test "$uc_indep" -eq 1; echo $?)"
+  record_result "t7: ages mismatch independently (developed red, mature+SO04+NS01+VS01+VS02+AG03+AG05+AG06+AG09+SO08+NS02+UC01+AG14 green)" \
+    "$(test "$dev_bad" -eq 0 && test "$mat_ok" -eq 1 && test "$so04_ok" -eq 1 && test "$ns_indep" -eq 1 && test "$vs_indep" -eq 1 && test "$vs02_indep" -eq 1 && test "$ag03_indep" -eq 1 && test "$ag05_indep" -eq 1 && test "$ag06_indep" -eq 1 && test "$ag09_indep" -eq 1 && test "$so08_indep" -eq 1 && test "$ns02_indep" -eq 1 && test "$uc_indep" -eq 1 && test "$ag14_indep" -eq 1; echo $?)"
   record_result "t7: corrupting only the CQ03 developed golden leaves VS02 green" \
     "$(test "$vs02_indep" -eq 1; echo $?)"
   record_result "t7: corrupting only the CQ03 developed golden leaves AG03 green" \
@@ -1690,9 +1753,9 @@ REVERT
   # restarting a fresh run after an interrupted invocation, each flips AG06 red
   # with a single MISMATCH: mature line, then restoring flips green.
   ag06_neg_solicit_verdict() { sed -i 's/never solicits a verdict, assessment, or overall judgement from the verifier/solicits a verdict from the verifier/' "$1"; }
-  ag06_neg_fresh_restart() { sed -i 's/resume that session with the remaining or revised list rather than starting a fresh run/start a fresh run instead of resuming that session/' "$1"; }
+  ag06_neg_fresh_restart() { sed -i 's/at most one recovery resume per captured identifier/unlimited recovery resumes per captured identifier/' "$1"; }
   ag06_negative "soliciting a verdict from the verifier flips AG06 red, restoring flips green" ag06_neg_solicit_verdict
-  ag06_negative "restarting a fresh run after an interrupted invocation flips AG06 red, restoring flips green" ag06_neg_fresh_restart
+  ag06_negative "removing the bounded-resume pin flips AG06 red, restoring flips green" ag06_neg_fresh_restart
 
   # AG06 re-pin negatives: the AG05 exercise's flipped qa.md pins still bite.
   # Reverting the narrow grant to the scalar bash:deny, or restoring the old
@@ -1949,6 +2012,67 @@ REVERT
   uc01_negative "dropping one resolution option flips UC01 red, restoring flips green" uc01_neg_missing_resolution
   uc01_negative "creating a pi researcher prompt flips UC01 red, restoring flips green" uc01_neg_pi_researcher
   uc01_negative "dropping an entry provenance field flips UC01 red, restoring flips green" uc01_neg_entry_fields
+
+  # AG14 content separation: ten negative proofs with teeth (N1-N10), one
+  # per recovery limb. Each mutates a throwaway fixture's shipped prompt,
+  # flips AG14 red with a single MISMATCH: mature line, then restores it
+  # green inside that fixture before it is destroyed. The real repository
+  # is never mutated.
+  ag14_neg_cleanup_trigger() { sed -i 's/After every verifier call/After the verifier returns a report/' "$1/shipped/opencode_v2/qa.md"; }
+  ag14_neg_precedence() { sed -i 's/Cleanup incomplete takes precedence/Cleanup incomplete follows/' "$1/shipped/opencode_v2/qa.md"; }
+  ag14_neg_known_dead() { sed -i 's/discard the old identifier and never offer it again/keep offering the old identifier/' "$1/shipped/opencode_v2/qa.md"; }
+  ag14_neg_budget() { sed -i 's/at most 5 `qa_verifier` calls/at most 50 `qa_verifier` calls/' "$1/shipped/opencode_v2/qa.md"; }
+  ag14_neg_stop() { sed -i 's/make no resume, restart, or retry on your own authority/resume, restart, or retry on your own authority/' "$1/shipped/opencode_v2/qa.md"; }
+  ag14_neg_defect_qa() { sed -i '/QA verifier provisioning defect/d' "$1/shipped/opencode_v2/qa.md"; }
+  ag14_neg_no_adoption() { sed -i 's/this role promises no cross-delegation snapshot adoption, discovery, or reaping/the next delegation restores and adopts the stranded snapshot/' "$1/shipped/opencode_v2/qa.md"; }
+  ag14_neg_defect_orch() { sed -i '/QA verifier provisioning defect/d' "$1/shipped/opencode_v2/orchestrator.md"; }
+  ag14_neg_partial() { sed -i 's/Partial output is never a report: it crosses to the orchestrator only labelled as partial/Partial output may be summarised for the orchestrator/' "$1/shipped/opencode_v2/qa.md"; }
+  ag14_neg_never_cross() { sed -i 's/stay inside this bridge/may cross to the orchestrator/' "$1/shipped/opencode_v2/qa.md"; }
+  ag14_negative() {
+    local desc="$1" mfn="$2"
+    local d bak
+    d="$(mktemp -d)"
+    bak="$(mktemp -d)"
+    recreate mature "$d"
+    cp -r "$d/shipped" "$bak/shipped"
+    "$mfn" "$d"
+    run_in_fixture AG14 mature "$d" pi
+    local rc=$RUN_RC mis="$RUN_MISMATCH" lines
+    lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
+    rm -f "$RUN_OUT" "$RUN_ERR"
+    rm -rf "$d/shipped"
+    cp -r "$bak/shipped" "$d/shipped"
+    run_in_fixture AG14 mature "$d" pi
+    local green_rc=$RUN_RC
+    rm -f "$RUN_OUT" "$RUN_ERR"
+    rm -rf "$d" "$bak"
+    record_result "t7: $desc" \
+      "$(test "$rc" -ne 0 && test "${mis#MISMATCH: mature}" != "$mis" && test "$lines" -eq 1 && test "$green_rc" -eq 0; echo $?)"
+  }
+  ag14_negative "N1 removing the cleanup-on-termination trigger flips AG14 red, restoring flips green" ag14_neg_cleanup_trigger
+  ag14_negative "N2 removing cleanup-incomplete precedence flips AG14 red, restoring flips green" ag14_neg_precedence
+  ag14_negative "N3 removing the known-dead discard flips AG14 red, restoring flips green" ag14_neg_known_dead
+  ag14_negative "N4 removing the five-call budget flips AG14 red, restoring flips green" ag14_neg_budget
+  ag14_negative "N5 removing stop-not-undone flips AG14 red, restoring flips green" ag14_neg_stop
+  ag14_negative "N6 removing the provisioning-defect declaration from qa.md flips AG14 red, restoring flips green" ag14_neg_defect_qa
+  ag14_negative "N7 replacing the no-adoption boundary with an adoption promise flips AG14 red, restoring flips green" ag14_neg_no_adoption
+  ag14_negative "N8 removing the orchestrator defect actions flips AG14 red, restoring flips green" ag14_neg_defect_orch
+  ag14_negative "N9 removing partial crossing flips AG14 red, restoring flips green" ag14_neg_partial
+  ag14_negative "N10 removing the never-cross sentence flips AG14 red, restoring flips green" ag14_neg_never_cross
+  # Tampering the AG14 golden flips the Mature age red via the golden-stdout
+  # comparison.
+  cp "$EXDIR/ag14_recovery_mature.golden" "$EXDIR/ag14_recovery_mature.golden.selfcheck-bak"
+  echo "tampered" > "$EXDIR/ag14_recovery_mature.golden"
+  local dag14g ag14_gold_bad=1
+  dag14g="$(mktemp -d)"
+  recreate mature "$dag14g"
+  run_in_fixture AG14 mature "$dag14g" pi
+  diff -q "$RUN_OUT" "$EXDIR/ag14_recovery_mature.golden" >/dev/null 2>&1 || ag14_gold_bad=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dag14g"
+  mv "$EXDIR/ag14_recovery_mature.golden.selfcheck-bak" "$EXDIR/ag14_recovery_mature.golden"
+  record_result "t7: tampering the AG14 golden flips the age red" \
+    "$(test "$ag14_gold_bad" -eq 0; echo $?)"
 }
 
 selfcheck() {

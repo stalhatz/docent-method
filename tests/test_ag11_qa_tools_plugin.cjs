@@ -156,6 +156,10 @@ case "$MODE" in
     echo "qa-verifier: empty request" >&2
     exit 2
     ;;
+  exit2-profile)
+    echo "qa-verifier: profile config missing" >&2
+    exit 2
+    ;;
   hang-session-partial)
     printf 'session_id: local-stub-hang\n' >&2
     echo "partial finding line 1"
@@ -539,6 +543,13 @@ async function runCases() {
     && typeof restoreTool.description === "string" && restoreTool.description.length > 0
     && typeof verifierTool.execute === "function"
     && typeof restoreTool.execute === "function");
+  const EXPECTED_VERIFIER_DESCRIPTION = "Invoke the provisioned qa-verifier wrapper with the bridge's request as data. Returns the verifier's report, or a named classified outcome — unavailable only for a genuinely absent verifier, otherwise the specific class (pin-refused, usage-config-missing, backend-unreachable, backend-restarting-or-draining, no-progress-terminated, dead-session, signalled, transport-failed) — with labelled partial output where present and the verifier session identifier when the transport reported one, for bridge-side resume within the same delegation.";
+  check("registration: qa_verifier description is the pinned classified-outcome string",
+    verifierTool.description === EXPECTED_VERIFIER_DESCRIPTION, verifierTool.description);
+  check("registration: qa_verifier description names the classified contract",
+    verifierTool.description.includes("named classified outcome")
+    && verifierTool.description.includes("pin-refused")
+    && !verifierTool.description.includes("separates a report from an unavailable transport"));
 
   // -------------------------------------------------------------------------
   // Permission assertion first; a denial propagates untouched and no program
@@ -722,6 +733,19 @@ async function runCases() {
     }
     delete process.env.QA_STUB_MODE;
   }
+
+  // AG14: the missing-profile flavour rides the same exit-2 class, with its
+  // wrapper diagnostic carried bridge-side so the bridge can split it.
+  process.env.QA_STUB_MODE = "exit2-profile";
+  clearLog();
+  const profileResult = await verifier.execute({ request: "1. probe\nthis is a QA session", project: PROJECT }, CONTEXT);
+  const profileMeta = JSON.parse(firstLine(payloadOf(profileResult)));
+  check("mapping: exit2-profile -> usage-config-missing classified",
+    profileMeta.class === "usage-config-missing" && profileMeta.outcome === "classified" && profileMeta.exit_code === 2,
+    JSON.stringify(profileMeta));
+  check("mapping: exit2-profile diagnostic carried in the result body",
+    payloadOf(profileResult).includes("qa-verifier: profile config missing"));
+  delete process.env.QA_STUB_MODE;
 
   for (const [mode, wantClass, wantCode] of [
     ["fact-no-progress", "no-progress-terminated", 70],

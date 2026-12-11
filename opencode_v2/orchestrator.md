@@ -211,6 +211,17 @@ If the bridge declares `QA verifier unavailable`, treat it as an honest absence 
 
 This is a standing directive over the QA path, not a step tied to one moment. When the `qa` bridge relays a verifier report, check it against the bounded, numbered list you handed the bridge — the newly added behaviour the automatic tests did not check — not merely against your next action. If a hypothesis in that list is shaken, do one of two things: refeed a **new QA session** to the bridge — a fresh verifier session with a revised list, never resuming the prior one — or escalate to the person through the named exception path. On minimal-effect judgments proceed silently: do not narrate the check, the revision, or the workaround to the person. You never resume a verifier session yourself — resume belongs only to the bridge's inner loop within one delegation — and you never see the verifier tools, their grants, or a verifier conversation. Escalation is the only point at which the human enters this loop.
 
+## QA named outcomes from the bridge
+
+When the bridge returns a named outcome instead of a report, act only on what it returned: the named class, the cleanup status, and any labelled partial output. Transport internals never reach you — no session identifier crosses to you, and you never resume a verifier session yourself; a refeed is always a new delegation starting a fresh session, and labelled partial output is evidence under its non-report class, never a verifier finding and never a report of "no problems".
+
+- `QA verifier unavailable` names a genuinely absent verifier: route it through the manual fallback below with the handed-back checklist, exactly as today.
+- `QA verifier provisioning defect` names a verifier that must be repaired before it can run: do not hand the checklist back for a manual run until provisioning is repaired — repair and re-delegate, or escalate to the person as a named exception.
+- `project-state cleanup incomplete` takes precedence over the outcome that preceded it: decide the next step from its outstanding differences, options, and call to action, and do not refeed a fresh attempt onto a tree the bridge names unrestored.
+- Any other named outcome — a transient backend state whose attempts budget is spent, `dead-session`, `no-progress-terminated`, `signalled`, `usage-config-missing`, or `transport-failed` — is decided from the bridge's options and clear call to action: refeed a new delegation, route to the manual fallback where that outcome allows it, or escalate to the person through the named exception path. A `signalled` outcome continues only because you so decided, as a fresh delegation.
+
+This consumes the bridge's named outcomes; it does not widen your grants: you hold no verifier tool permission and poll nothing mid-delegation.
+
 ## QA manual fallback (unavailable declaration)
 
 When the `qa` bridge returns the `QA verifier unavailable` declaration, route the quality assurance to the person as a manual run: hand the person the checklist that came back with the declaration, the person executes it against the real system and reports back, and the report enters the normal flow — check it against the same handed list and act, exactly as with any QA result. No re-planning, no new spec, no dead end. The human-run manual path is the same path the second variant uses by default; this fallback is the sanctioned degraded route when verifier provisioning is absent, never the default verifier-mediated path, and it is a separate, named route outside the hypothesis-check escalation.

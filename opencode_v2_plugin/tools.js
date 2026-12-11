@@ -87,8 +87,12 @@ const RESTORE_INPUT = {
 
 const VERIFIER_DESCRIPTION =
   "Invoke the provisioned qa-verifier wrapper with the bridge's request as data. "
-  + "Returns the verifier's report, the verifier session identifier when the transport "
-  + "reported one, and an outcome that separates a report from an unavailable transport.";
+  + "Returns the verifier's report, or a named classified outcome — unavailable only "
+  + "for a genuinely absent verifier, otherwise the specific class (pin-refused, "
+  + "usage-config-missing, backend-unreachable, backend-restarting-or-draining, "
+  + "no-progress-terminated, dead-session, signalled, transport-failed) — with labelled "
+  + "partial output where present and the verifier session identifier when the transport "
+  + "reported one, for bridge-side resume within the same delegation.";
 
 const RESTORE_DESCRIPTION =
   "Run one qa-restore operation (snapshot, compare, restore or cleanup) against a snapshot "
