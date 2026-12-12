@@ -15,6 +15,16 @@ set -euo pipefail
 # change). The pi package gains no researcher: pi has no web-fetch capability,
 # recorded as a declared gap.
 #
+# CQ08a: deployment activates a running OpenCode service after verified copies.
+# Phase 2 pre-flight detects a running service read-only (the runtime's own
+# service registration plus an unauthenticated listener probe) and never
+# invokes the CLI before a listener is proven, so this script can never start
+# a service. A warned multi-session reload is confirmed or declined pre-write.
+# Phase 4 then issues exactly one bounded `opencode reload` after every copy
+# verifies (rollback plus one further trigger on failure; the snapshot is
+# retained until activation resolves). --no-reload and the pi variant are
+# copy-only; pi never contacts an OpenCode service.
+#
 # Copy-only, no purge (CQ01 contract): the script copies the selected variant
 # into the shared paths and never deletes files left by an earlier install. A
 # machine that previously installed the retired V1 tree may therefore still
@@ -42,12 +52,14 @@ DST_FINAL_ARR=()
 
 # Defaults
 DRY_RUN=0
+NO_RELOAD=0
 PROJECT_DIR=""
 VARIANT=""
+ACTIVATION_STATE="skip"
 
 print_help() {
   cat <<'EOF'
-Usage: deployAgentSystem.sh [--dry-run] [--project <dir>] [pi]
+Usage: deployAgentSystem.sh [--dry-run] [--no-reload] [--project <dir>] [pi]
   Deploys this repo's agent system to XDG user dirs (or, with --project, into <dir>).
 
   Tracks (positional, optional):
@@ -63,7 +75,21 @@ Usage: deployAgentSystem.sh [--dry-run] [--project <dir>] [pi]
   Options:
     --project <dir>   deploy into project <dir> instead of user config
     --dry-run         preview the copy plan; write and snapshot nothing
+    --no-reload         copy only; do not reload a running OpenCode service
     --help, -h        show this help and exit
+
+  Activation:
+    An OpenCode deployment reloads a running OpenCode service once, after all
+    copies verify, so the service rebuilds from the complete new files. With
+    --no-reload the deployment is copy-only: no service is contacted and no
+    reload is attempted. When no service is running the deployment is
+    copy-only and the script notes that the new files take effect on next
+    start. If a reload is required and the service reports more than one
+    active session, the script warns that reloading rebuilds every location
+    the service has loaded and cancels pending permission prompts and forms,
+    then asks for confirmation; a non-interactive stdin cannot confirm, so
+    the run aborts before writing anything. The pi variant is always
+    copy-only and never contacts an OpenCode service.
 
   Skills (./skills) are always deployed to .agents/skills — the cross-harness
   Agent Skills location shared by opencode, pi, Codex, Cursor, and Copilot.
@@ -89,6 +115,10 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run)
       DRY_RUN=1
+      shift
+      ;;
+    --no-reload)
+      NO_RELOAD=1
       shift
       ;;
     --project)
@@ -190,6 +220,13 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   else
     echo "dry-run: variant=${VARIANT:-default} target=user"
   fi
+  if [[ "$VARIANT" == "pi" ]]; then
+    echo "dry-run: activation=copy-only (pi variant)"
+  elif [[ "$NO_RELOAD" -eq 1 ]]; then
+    echo "dry-run: activation=skipped (--no-reload)"
+  else
+    echo "dry-run: activation=reload planned (a running OpenCode service will be reloaded after verified copies)"
+  fi
   for i in "${!SRC[@]}"; do
     dst_final_for "$i"
     echo "dry-run: would copy ${SRC[i]} -> $_DST (kind=${KIND[i]})"
@@ -197,31 +234,187 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   exit 0
 fi
 
+# Step 4b — Phase 2: activation pre-flight (before any snapshot or write).
+# Order pin: skip (pi/--no-reload) -> registration -> listener probe ->
+# availability -> version compare -> bounded count -> gate iff total > 1.
+# No opencode CLI invocation happens before the listener probe proves a
+# service is running, so this script can never start a service.
+preflight_indeterminate() {
+  echo "error: could not determine whether an OpenCode service is running ($1); aborting before any write. Re-run with --no-reload to deploy copy-only." >&2
+  exit 1
+}
+
+preflight_unavailable() {
+  echo "error: an OpenCode service is running but the $1 command is not on PATH; aborting before any write. Re-run with --no-reload to deploy copy-only." >&2
+  exit 1
+}
+
+activation_preflight() {
+  if [[ "$VARIANT" == "pi" || "$NO_RELOAD" -eq 1 ]]; then
+    ACTIVATION_STATE="skip"
+    return 0
+  fi
+
+  local reg_file="${XDG_STATE_HOME:-$HOME/.local/state}/opencode/service.json"
+  if [[ ! -e "$reg_file" ]]; then
+    ACTIVATION_STATE="not-running"
+    return 0
+  fi
+
+  local reg_fields=""
+  if ! reg_fields="$(python3 -c 'import json,sys
+try:
+    with open(sys.argv[1]) as f: d = json.load(f)
+    url = d["url"]; ver = d["version"]
+    if not isinstance(url, str) or not url or not isinstance(ver, str) or not ver: sys.exit(3)
+    print(url + "\t" + ver)
+except Exception:
+    sys.exit(3)' "$reg_file" 2>/dev/null)"; then
+    preflight_indeterminate "registration-unparseable"
+  fi
+  local reg_url="${reg_fields%%$'\t'*}"
+  local reg_version="${reg_fields#*$'\t'}"
+  if [[ -z "$reg_url" || -z "$reg_version" || "$reg_version" == "$reg_fields" ]]; then
+    preflight_indeterminate "registration-unparseable"
+  fi
+
+  # Unauthenticated listener probe of the registered URL root: a plain TCP/HTTP
+  # exchange with an existing listener (or a refusal/timeout to nothing); it
+  # cannot start a service. Any HTTP status classifies running.
+  local probe_code="" probe_rc=0
+  probe_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$reg_url" 2>/dev/null)" || probe_rc=$?
+  if [[ "$probe_rc" -eq 0 && "$probe_code" != "000" && -n "$probe_code" ]]; then
+    : # running; continue below
+  elif [[ "$probe_rc" -eq 7 && "$probe_code" == "000" ]]; then
+    ACTIVATION_STATE="not-running"
+    return 0
+  elif [[ "$probe_rc" -eq 28 ]]; then
+    preflight_indeterminate "probe-timeout"
+  else
+    preflight_indeterminate "probe-unreachable"
+  fi
+
+  if ! command -v opencode >/dev/null 2>&1; then
+    preflight_unavailable "opencode"
+  fi
+  if ! command -v timeout >/dev/null 2>&1; then
+    preflight_unavailable "timeout"
+  fi
+
+  local cli_raw="" cli_rc=0 cli_ver=""
+  cli_raw="$(opencode --version 2>/dev/null)" || cli_rc=$?
+  if [[ "$cli_rc" -ne 0 ]]; then
+    preflight_indeterminate "version-unparseable"
+  fi
+  if [[ "$cli_raw" =~ ([0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z.+-]*) ]]; then
+    cli_ver="${BASH_REMATCH[1]}"
+  else
+    preflight_indeterminate "version-unparseable"
+  fi
+  if [[ "$cli_ver" != "$reg_version" ]]; then
+    echo "warning: opencode CLI version $cli_ver differs from running service version $reg_version; proceeding" >&2
+  fi
+
+  # Bounded read-only count through the runtime's own API CLI: total active
+  # sessions = number of keys in the envelope's data object.
+  local count_out="" count_rc=0
+  count_out="$(timeout -k 5 30 opencode api GET /api/session/active 2>/dev/null)" || count_rc=$?
+  if [[ "$count_rc" -ne 0 ]]; then
+    preflight_indeterminate "count-unavailable"
+  fi
+  local count_total=""
+  if ! count_total="$(printf '%s' "$count_out" | python3 -c 'import json,sys
+d = json.load(sys.stdin)
+data = d["data"]
+assert isinstance(data, dict)
+print(len(data))' 2>/dev/null)"; then
+    preflight_indeterminate "count-unparseable"
+  fi
+
+  if [[ "$count_total" -gt 1 ]]; then
+    echo "warning: an OpenCode service is running with $count_total active sessions."
+    echo "Reloading rebuilds all locations loaded by the service (agents, configuration, plugin, skills), not only the deployed target."
+    echo "Sessions continue at their next step boundary, but pending permission prompts and forms are cancelled."
+    if [[ ! -t 0 ]]; then
+      echo "Confirmation cannot be collected from a non-interactive stdin; aborting before any write."
+      echo "Close the other sessions and re-run, or re-run with --no-reload to deploy without reloading."
+      exit 1
+    fi
+    echo "Proceed with reloading after this deployment? [y/N]"
+    local reply=""
+    IFS= read -r reply || reply=""
+    reply="${reply%$'\r'}"
+    while [[ "$reply" == *[[:space:]] ]]; do
+      reply="${reply%?}"
+    done
+    if [[ "$reply" != "y" && "$reply" != "Y" ]]; then
+      echo "aborted before any write; no files were changed. Close the other sessions and re-run, or re-run with --no-reload to deploy without reloading."
+      echo "error: aborted by operator; no files were changed" >&2
+      exit 1
+    fi
+  fi
+
+  ACTIVATION_STATE="running"
+  return 0
+}
+
+activation_preflight
+
+# Phase 4 trigger: exactly one bounded reload, in the project directory for
+# --project targets and the caller's unchanged cwd otherwise.
+TRIGGER_OUT=""
+TRIGGER_RC=0
+run_reload_trigger() {
+  TRIGGER_OUT=""
+  TRIGGER_RC=0
+  if [[ -n "$PROJECT_DIR" ]]; then
+    TRIGGER_OUT="$((cd "$PROJECT_DIR" && timeout -k 5 120 opencode reload) 2>&1)" || TRIGGER_RC=$?
+  else
+    TRIGGER_OUT="$(timeout -k 5 120 opencode reload 2>&1)" || TRIGGER_RC=$?
+  fi
+}
+
+trigger_succeeded() {
+  if [[ "$TRIGGER_RC" -ne 0 ]]; then
+    return 1
+  fi
+  if printf '%s' "$TRIGGER_OUT" | grep -qiE 'service[- ]unavailable'; then
+    return 1
+  fi
+  return 0
+}
+
 # Step 5 — snapshot phase (BEFORE any write)
 mkdir -p "$SNAPSHOT_ROOT"
 
 # Register the trap now (after snapshot root exists), so the root is never
 # left behind even if snapshotting itself fails.
+# One coherent restore, shared by the EXIT trap and Phase 4 failure handling.
+restore_snapshot() {
+  local i dst snap
+  for i in "${!SNAP_KEY[@]}"; do
+    dst="${DST_FINAL_ARR[i]}"
+    snap="$SNAPSHOT_ROOT/${SNAP_KEY[i]}"
+    if [[ "${EXISTED[i]}" -eq 1 ]]; then
+      # Existed initially -> restore from snapshot.
+      rm -rf "$dst"
+      if [[ -d "$snap" ]]; then
+        mkdir -p "$dst"
+        cp -r "$snap/." "$dst/"
+      else
+        cp -r "$snap" "$dst"
+      fi
+    else
+      # Did not exist initially -> return to non-existent state.
+      rm -rf "$dst"
+    fi
+  done
+  RESTORE_DONE=1
+}
+
 cleanup() {
   if [[ "$SUCCESS" -ne 1 && "$RESTORE_DONE" -ne 1 ]]; then
-    RESTORE_DONE=1
-    for i in "${!SNAP_KEY[@]}"; do
-      local dst="${DST_FINAL_ARR[i]}"
-      local snap="$SNAPSHOT_ROOT/${SNAP_KEY[i]}"
-      if [[ "${EXISTED[i]}" -eq 1 ]]; then
-        # Existed initially -> restore from snapshot.
-        rm -rf "$dst"
-        if [[ -d "$snap" ]]; then
-          mkdir -p "$dst"
-          cp -r "$snap/." "$dst/"
-        else
-          cp -r "$snap" "$dst"
-        fi
-      else
-        # Did not exist initially -> return to non-existent state.
-        rm -rf "$dst"
-      fi
-    done
+    restore_snapshot
   fi
   # Never leave the snapshot dir behind (success or failure).
   rm -rf "$SNAPSHOT_ROOT"
@@ -294,5 +487,31 @@ for i in "${!SRC[@]}"; do
     exit 1
   fi
 done
+
+# Step 8 — Phase 4: activation. Runs before SUCCESS=1 while the snapshot root
+# is still retained, so a trigger failure can roll back through the same
+# restore routine the EXIT trap uses (no double-restore: RESTORE_DONE is set).
+if [[ "$VARIANT" == "pi" ]]; then
+  echo "note: pi variant is copy-only; no OpenCode service was contacted and no reload was performed"
+elif [[ "$NO_RELOAD" -eq 1 ]]; then
+  echo "note: reloading skipped (--no-reload); no running service was contacted"
+elif [[ "$ACTIVATION_STATE" == "not-running" ]]; then
+  echo "note: no running OpenCode service detected; the new files take effect on next start"
+elif [[ "$ACTIVATION_STATE" == "running" ]]; then
+  run_reload_trigger
+  if trigger_succeeded; then
+    echo "reloaded: the running OpenCode service was reloaded from the deployed files"
+  else
+    echo "error: reloading the running service failed; the deployment was rolled back to the pre-deployment state" >&2
+    restore_snapshot
+    run_reload_trigger
+    if trigger_succeeded; then
+      echo "note: the service was reloaded onto the restored previous state"
+    else
+      echo "error: the service could not be reloaded onto the restored state either; run /reload in the running OpenCode session to bring the service in line with the restored files" >&2
+    fi
+    exit 1
+  fi
+fi
 
 SUCCESS=1

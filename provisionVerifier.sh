@@ -2394,16 +2394,18 @@ probe_wrapper_contract() {
 # deploy_qa_tools <log> <dest> — deploy the QA-tools track into <dest>. Only the
 # exit status of a dry-run decides the invocation: `v2` where the token is
 # accepted (today's opt-in track), the default where it is rejected (V2 becomes
-# the default after the replacement work). The dry-run writes nothing.
+# the default after the replacement work). The dry-run writes nothing. Real
+# invocations carry --no-reload (CQ08a) so the probe never contacts or reloads
+# the real service.
 deploy_qa_tools() {
   local log="$1" dest="$2" use_v2=0
   if (cd "$REPO_ROOT" && bash ./deployAgentSystem.sh --dry-run v2 > /dev/null 2>&1); then
     use_v2=1
   fi
   if [[ "$use_v2" -eq 1 ]]; then
-    (cd "$REPO_ROOT" && bash ./deployAgentSystem.sh --project "$dest" v2 > "$log" 2>&1)
+    (cd "$REPO_ROOT" && bash ./deployAgentSystem.sh --project "$dest" --no-reload v2 > "$log" 2>&1)
   else
-    (cd "$REPO_ROOT" && bash ./deployAgentSystem.sh --project "$dest" > "$log" 2>&1)
+    (cd "$REPO_ROOT" && bash ./deployAgentSystem.sh --project "$dest" --no-reload > "$log" 2>&1)
   fi
 }
 
