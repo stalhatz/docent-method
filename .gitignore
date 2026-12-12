@@ -1,3 +1,7 @@
 # Implementation plans are working documents, kept on disk but not tracked.
 plans/
 opencode.jsonc
+# Private local-only nested repositories in top-level dot-directories are never tracked in this repo (.github excepted).
+/.*/
+!/.github/
+AGENTS.local.md
