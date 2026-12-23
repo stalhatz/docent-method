@@ -306,6 +306,26 @@
 #   change or golden weakening is introduced; this mechanism extension
 #   stays inside AG14 and is flagged for the future testing roadmap
 #   (CQ05 section 8 coherence touchpoint); no TI spec created.
+# - VS04 bounded extension (plan Step 7): a fourteenth owner row (VS04)
+#   covers the Mature age with its own executable+golden. The exercise
+#   asserts the planning-document refresh duty on the seven shipped
+#   surfaces: both orchestrators with the ordered bump kind -> refresh ->
+#   version bump -> squash beat and the version-contract route (the
+#   exceptional direct commit carries it too), the single shared session
+#   skill's accept beat with the discard no-touch rule, both roadmap prompts
+#   with the bounded three-tier refresh, and both project-planner prompts
+#   with the bounded plan refresh; their cross-tree byte identity; the
+#   step-14 discovery lines pinned verbatim with the flag semantics
+#   byte-stable; the positive/minimal wording with the design-time
+#   disambiguations absent from every added block; and the child prompts
+#   free of the duty. Then a real-git walk over a seeded managed project:
+#   member, mention-only, already-correct and unreferenced roadmaps, a
+#   project plan (the refreshed documents cite no commit hash), the four
+#   existence combinations, the never-ask flags present and untouched, and
+#   the refresh edits as branch commits riding the landing squash with no
+#   bump, marker or tag of their own. No new age;
+#   runtime material lives under vs04-work/. The CQ05 contract and shape
+#   budgets are unchanged; no TI spec created.
 #
 # Pre-flight inventory (plan Step 0, verified at build time):
 # - Variant trees reproduced identically across: opencode_v2 (the OpenCode
@@ -374,7 +394,8 @@ AG09|mature|ag09_containment|AG09 verifier containment without the floor: qa.md 
 SO08|mature|so08_writeback|SO08 late spec write-back: early clause absent in 2 orchestrators + 2 children + shared skill, major-repercussions criterion present in all 5, step-9 consultation byte-stable, four seeded discoveries with one late consolidation in both paths, cross-variant identical outcomes
 NS02|mature|ns02_park_removal|NS02 park condition removal: exactly-two count and removed amendment bullet absent in 2 session children with two surviving bullets and surrounding sentences byte-stable; major-oversight park sentence absent from the single shared skill with section 5 paragraph and section 4 park mechanism byte-stable; three blocker dispositions (consolidate, user-question park, unsatisfiable-implementation park); cross-variant identical outcomes
 UC01|mature|uc01_research|UC01 research at idea intake: trigger table, least-privilege draft, agreement relay and lazy logs, fail-fast, conflict routing, declared pi gap
-AG14|mature|ag14_recovery|AG14 interrupted delegation recovery: cleanup on every classified termination with incomplete precedence and restored-tree automation, known-dead discard with bounded resume then fresh (two-cycle and wedged-resume sub-legs), the shared five-call attempts budget on transient endings, stop-not-undone with signal recording, provisioning defect distinct from genuinely-absent unavailable with handback blocked, usage-error and residual families, partial output labelled byte-identical and never a report, no-transport-leak outcome sweep with orchestrator-authority trace audit, bridge-dead stranded-snapshot residual with no adoption, declared pi gap clean; switch-driven models over fixture-local stand-ins for the wrapper, restore helper and verifier backend, legs 1-9 plus sub-legs and ten content-separation negatives (N1-N10)"
+AG14|mature|ag14_recovery|AG14 interrupted delegation recovery: cleanup on every classified termination with incomplete precedence and restored-tree automation, known-dead discard with bounded resume then fresh (two-cycle and wedged-resume sub-legs), the shared five-call attempts budget on transient endings, stop-not-undone with signal recording, provisioning defect distinct from genuinely-absent unavailable with handback blocked, usage-error and residual families, partial output labelled byte-identical and never a report, no-transport-leak outcome sweep with orchestrator-authority trace audit, bridge-dead stranded-snapshot residual with no adoption, declared pi gap clean; switch-driven models over fixture-local stand-ins for the wrapper, restore helper and verifier backend, legs 1-9 plus sub-legs and ten content-separation negatives (N1-N10)
+VS04|mature|vs04_planning_refresh|VS04 planning-document refresh at landing: refresh duty x2 orchestrators + shared skill accept beat, ordered bump kind -> refresh -> version bump -> squash; three-tier roadmap pass (member full, mention verify-and-correct, unreferenced no work) and bounded plan refresh; wording positive/minimal with design-time disambiguations absent; real-git walk of member/mention/already-correct/unreferenced refreshes, independent documents, branch-commit routing inside the squash; discovery lines and flag semantics byte-stable"
 
 # Print the ids of every registered owner, one per line.
 owner_ids() {
@@ -549,6 +570,7 @@ test_recreate_twice() {
     "NS02 mature"
     "UC01 mature"
     "AG14 mature"
+    "VS04 mature"
   )
   local spec owner age d1 d2 r1 r2 out1 out2 outv rv
   for spec in "${owners[@]}"; do
@@ -874,8 +896,33 @@ test_ambient_noop() {
     "$(test "$g14se_out" == "$g14base_out" && test "$g14se_rc" -eq "$g14base_rc"; echo $?)"
   record_result "t2: AG14/mature clean-env run matches golden" \
     "$(diff -q "$g14clean.expected" "$EXDIR/ag14_recovery_mature.golden" >/dev/null 2>&1; echo $?)"
-  rm -f "$clean.expected" "$iclean.expected" "$nclean.expected" "$vclean.expected" "$wclean.expected" "$qclean.expected" "$zclean.expected" "$aclean.expected" "$s8clean.expected" "$n2clean.expected" "$g14clean.expected"
-  rm -rf "$dest" "$clean" "$idest" "$iclean" "$ndest" "$nclean" "$vdest" "$vclean" "$wdest" "$wclean" "$qdest" "$qclean" "$zdest" "$zclean" "$adest" "$aclean" "$s8dest" "$s8clean" "$n2dest" "$n2clean" "$g14dest" "$g14clean"
+  # VS04/mature: same ambient no-op contract.
+  local v4dest v4clean v4se_rc v4base_rc v4se_out v4base_out
+  v4dest="$(mktemp -d)"
+  v4clean="$(mktemp -d)"
+  recreate mature "$v4dest"
+  recreate mature "$v4clean"
+  (
+    unset PI_PKG_DIR CQ05_LOADER_DIR PERSONA XDG_CONFIG_HOME FOO
+    export FIXTURE_ROOT="$v4clean" VARIANT=pi HOME="$v4clean/home"
+    cd "$v4clean/toy"
+    bash "$EXDIR/vs04_planning_refresh_mature.sh"
+  ) >"$v4clean.expected" 2>/dev/null
+  v4base_rc=$?
+  v4base_out="$(cat "$v4clean.expected")"
+  export PI_PKG_DIR=/nonexistent-override CQ05_LOADER_DIR=/nonexistent-outside
+  export PERSONA=ghost XDG_CONFIG_HOME=/tmp/fake-cq05 FOO=bar
+  run_in_fixture VS04 mature "$v4dest" pi
+  v4se_rc=$RUN_RC
+  v4se_out="$(cat "$RUN_OUT")"
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  unset PI_PKG_DIR CQ05_LOADER_DIR PERSONA XDG_CONFIG_HOME FOO
+  record_result "t2: VS04/mature ambient-only injection changes nothing" \
+    "$(test "$v4se_out" == "$v4base_out" && test "$v4se_rc" -eq "$v4base_rc"; echo $?)"
+  record_result "t2: VS04/mature clean-env run matches golden" \
+    "$(diff -q "$v4clean.expected" "$EXDIR/vs04_planning_refresh_mature.golden" >/dev/null 2>&1; echo $?)"
+  rm -f "$clean.expected" "$iclean.expected" "$nclean.expected" "$vclean.expected" "$wclean.expected" "$qclean.expected" "$zclean.expected" "$aclean.expected" "$s8clean.expected" "$n2clean.expected" "$g14clean.expected" "$v4clean.expected"
+  rm -rf "$dest" "$clean" "$idest" "$iclean" "$ndest" "$nclean" "$vdest" "$vclean" "$wdest" "$wclean" "$qdest" "$qclean" "$zdest" "$zclean" "$adest" "$aclean" "$s8dest" "$s8clean" "$n2dest" "$n2clean" "$g14dest" "$g14clean" "$v4dest" "$v4clean"
 }
 
 # Test 3 — mismatch names the age; the fix (not a commit) turns it green.
@@ -1016,8 +1063,8 @@ test_lifecycle_delta() {
   record_result "t6: stub covers its stated ages end to end (developed+mature green)" \
     "$(test "$rc_dev" -eq 0 && test "$ok_dev" -eq 1 && test "$rc_mat" -eq 0 && test "$ok_mat" -eq 1; echo $?)"
   # Registry states each owner's ages; SO04 covers init only and NS01 mature.
-  record_result "t6: registry states CQ03 developed+mature, SO04 init, NS01 mature, VS01 mature, VS02 mature, AG03 mature, AG05 mature, AG06 mature, AG09 mature, SO08 mature, NS02 mature, UC01 mature, AG14 mature" \
-    "$(test "$(owner_field CQ03 2)" == "developed mature" && test "$(owner_field SO04 2)" == "init" && test "$(owner_field NS01 2)" == "mature" && test "$(owner_field VS01 2)" == "mature" && test "$(owner_field VS02 2)" == "mature" && test "$(owner_field AG03 2)" == "mature" && test "$(owner_field AG05 2)" == "mature" && test "$(owner_field AG06 2)" == "mature" && test "$(owner_field AG09 2)" == "mature" && test "$(owner_field SO08 2)" == "mature" && test "$(owner_field NS02 2)" == "mature" && test "$(owner_field UC01 2)" == "mature" && test "$(owner_field AG14 2)" == "mature"; echo $?)"
+  record_result "t6: registry states CQ03 developed+mature, SO04 init, NS01 mature, VS01 mature, VS02 mature, AG03 mature, AG05 mature, AG06 mature, AG09 mature, SO08 mature, NS02 mature, UC01 mature, AG14 mature, VS04 mature" \
+    "$(test "$(owner_field CQ03 2)" == "developed mature" && test "$(owner_field SO04 2)" == "init" && test "$(owner_field NS01 2)" == "mature" && test "$(owner_field VS01 2)" == "mature" && test "$(owner_field VS02 2)" == "mature" && test "$(owner_field AG03 2)" == "mature" && test "$(owner_field AG05 2)" == "mature" && test "$(owner_field AG06 2)" == "mature" && test "$(owner_field AG09 2)" == "mature" && test "$(owner_field SO08 2)" == "mature" && test "$(owner_field NS02 2)" == "mature" && test "$(owner_field UC01 2)" == "mature" && test "$(owner_field AG14 2)" == "mature" && test "$(owner_field VS04 2)" == "mature"; echo $?)"
   local rc_so04 ok_so04=1
   dest="$(mktemp -d)"
   recreate init "$dest"
@@ -1138,6 +1185,17 @@ test_lifecycle_delta() {
   rm -rf "$dest"
   record_result "t6: AG14/mature exercise end to end green" \
     "$(test "$rc_ag14" -eq 0 && test "$ok_ag14" -eq 1; echo $?)"
+  # VS04 covers the Mature age and is green.
+  local rc_vs04 ok_vs04=1
+  dest="$(mktemp -d)"
+  recreate mature "$dest"
+  run_in_fixture VS04 mature "$dest" pi
+  rc_vs04=$RUN_RC
+  diff -q "$RUN_OUT" "$EXDIR/vs04_planning_refresh_mature.golden" >/dev/null 2>&1 || ok_vs04=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dest"
+  record_result "t6: VS04/mature exercise end to end green" \
+    "$(test "$rc_vs04" -eq 0 && test "$ok_vs04" -eq 1; echo $?)"
   # Behaviour delta: --tag passes on developed, flips (non-zero) on init.
   local d_init d_dev r_init r_dev
   d_init="$(mktemp -d)"
@@ -1187,7 +1245,8 @@ test_separation() {
          && test -x "$EXDIR/so08_writeback_mature.sh" && test -f "$EXDIR/so08_writeback_mature.golden" \
          && test -x "$EXDIR/ns02_park_removal_mature.sh" && test -f "$EXDIR/ns02_park_removal_mature.golden" \
          && test -x "$EXDIR/uc01_research_mature.sh" && test -f "$EXDIR/uc01_research_mature.golden" \
-         && test -x "$EXDIR/ag14_recovery_mature.sh" && test -f "$EXDIR/ag14_recovery_mature.golden"; echo $?)"
+         && test -x "$EXDIR/ag14_recovery_mature.sh" && test -f "$EXDIR/ag14_recovery_mature.golden" \
+         && test -x "$EXDIR/vs04_planning_refresh_mature.sh" && test -f "$EXDIR/vs04_planning_refresh_mature.golden"; echo $?)"
   # Independent mismatch: corrupt developed only, mature + SO04 init still pass.
   cp "$EXDIR/cq03_stub_developed.golden" "$EXDIR/cq03_stub_developed.golden.selfcheck-bak"
   echo "tampered" > "$EXDIR/cq03_stub_developed.golden"
@@ -1254,9 +1313,13 @@ test_separation() {
   local ag14_indep=1
   diff -q "$RUN_OUT" "$EXDIR/ag14_recovery_mature.golden" >/dev/null 2>&1 || ag14_indep=0
   rm -f "$RUN_OUT" "$RUN_ERR"
+  run_in_fixture VS04 mature "$d2" pi
+  local vs04_indep=1
+  diff -q "$RUN_OUT" "$EXDIR/vs04_planning_refresh_mature.golden" >/dev/null 2>&1 || vs04_indep=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
   mv "$EXDIR/cq03_stub_developed.golden.selfcheck-bak" "$EXDIR/cq03_stub_developed.golden"
-  record_result "t7: ages mismatch independently (developed red, mature+SO04+NS01+VS01+VS02+AG03+AG05+AG06+AG09+SO08+NS02+UC01+AG14 green)" \
-    "$(test "$dev_bad" -eq 0 && test "$mat_ok" -eq 1 && test "$so04_ok" -eq 1 && test "$ns_indep" -eq 1 && test "$vs_indep" -eq 1 && test "$vs02_indep" -eq 1 && test "$ag03_indep" -eq 1 && test "$ag05_indep" -eq 1 && test "$ag06_indep" -eq 1 && test "$ag09_indep" -eq 1 && test "$so08_indep" -eq 1 && test "$ns02_indep" -eq 1 && test "$uc_indep" -eq 1 && test "$ag14_indep" -eq 1; echo $?)"
+  record_result "t7: ages mismatch independently (developed red, mature+SO04+NS01+VS01+VS02+AG03+AG05+AG06+AG09+SO08+NS02+UC01+AG14+VS04 green)" \
+    "$(test "$dev_bad" -eq 0 && test "$mat_ok" -eq 1 && test "$so04_ok" -eq 1 && test "$ns_indep" -eq 1 && test "$vs_indep" -eq 1 && test "$vs02_indep" -eq 1 && test "$ag03_indep" -eq 1 && test "$ag05_indep" -eq 1 && test "$ag06_indep" -eq 1 && test "$ag09_indep" -eq 1 && test "$so08_indep" -eq 1 && test "$ns02_indep" -eq 1 && test "$uc_indep" -eq 1 && test "$ag14_indep" -eq 1 && test "$vs04_indep" -eq 1; echo $?)"
   record_result "t7: corrupting only the CQ03 developed golden leaves VS02 green" \
     "$(test "$vs02_indep" -eq 1; echo $?)"
   record_result "t7: corrupting only the CQ03 developed golden leaves AG03 green" \
@@ -2073,6 +2136,79 @@ REVERT
   mv "$EXDIR/ag14_recovery_mature.golden.selfcheck-bak" "$EXDIR/ag14_recovery_mature.golden"
   record_result "t7: tampering the AG14 golden flips the age red" \
     "$(test "$ag14_gold_bad" -eq 0; echo $?)"
+  # Tampering the VS04 golden flips the Mature age red via the golden-stdout
+  # comparison.
+  cp "$EXDIR/vs04_planning_refresh_mature.golden" "$EXDIR/vs04_planning_refresh_mature.golden.selfcheck-bak"
+  echo "tampered" > "$EXDIR/vs04_planning_refresh_mature.golden"
+  local dvs04g vs04_gold_bad=1
+  dvs04g="$(mktemp -d)"
+  recreate mature "$dvs04g"
+  run_in_fixture VS04 mature "$dvs04g" pi
+  diff -q "$RUN_OUT" "$EXDIR/vs04_planning_refresh_mature.golden" >/dev/null 2>&1 || vs04_gold_bad=0
+  rm -f "$RUN_OUT" "$RUN_ERR"
+  rm -rf "$dvs04g"
+  mv "$EXDIR/vs04_planning_refresh_mature.golden.selfcheck-bak" "$EXDIR/vs04_planning_refresh_mature.golden"
+  record_result "t7: tampering the VS04 golden flips the age red" \
+    "$(test "$vs04_gold_bad" -eq 0; echo $?)"
+  # VS04 content separation: nine negative proofs with teeth (eight named
+  # mutations plus the golden tamper), one per named
+  # mutation. Each mutates a shipped file in its own throwaway fixture,
+  # flips VS04 red with a single MISMATCH: mature line, then restores it
+  # green inside that fixture before it is destroyed. The real repository is
+  # never mutated.
+  vs04_neg_remove_pi_duty() {
+    sed -i '/^    - \*\*Planning-document refresh (mandatory landing duty)\.\*\*/d' "$1/shipped/pi/prompts/orchestrator.md"
+  }
+  vs04_neg_reorder_refresh() {
+    sed -i 's/you refresh the planning documents, you author the version bump, and the squash merge forms with the freeze\/tag on it\./you author the version bump, and the squash merge forms with the freeze\/tag on it, then refresh the planning documents./' "$1/shipped/opencode_v2/orchestrator.md"
+  }
+  vs04_neg_add_planning_number() {
+    sed -i 's/The refresh adds no planning numbers\./The refresh may add a date or estimate for future work./' "$1/shipped/opencode_v2/roadmap.md"
+  }
+  vs04_neg_rescope_scenario() {
+    sed -i 's/Keep to status and sequencing: the ambition, the selected scenario, and the set of specs are not re-discussed or re-scoped\./Keep to status and sequencing, but re-scope the selected scenario and drop specs the landing makes unnecessary./' "$1/shipped/opencode_v2/roadmap.md"
+  }
+  vs04_neg_stale_mention() {
+    sed -i 's/ and correct it minimally when it does not//' "$1/shipped/opencode_v2/roadmap.md"
+  }
+  vs04_neg_restructure_mention() {
+    sed -i 's/Restructure nothing for a mention:/You may restructure a mention:/' "$1/shipped/pi/prompts/roadmap.md"
+  }
+  vs04_neg_commit_hash() {
+    sed -i 's/name its deterministic tag path, never a commit hash/name its deterministic tag path or the commit hash/' "$1/shipped/opencode_v2/roadmap.md"
+  }
+  vs04_neg_disambiguation() {
+    sed -i "s/take the user's decision\./take the user's decision. This is not a discovery offer and asks no Yes\/No\/Never answer./" "$1/shipped/opencode_v2/orchestrator.md"
+  }
+  vs04_negative() {
+    local desc="$1" mfn="$2"
+    local d bak
+    d="$(mktemp -d)"
+    bak="$(mktemp -d)"
+    recreate mature "$d"
+    cp -r "$d/shipped" "$bak/shipped"
+    "$mfn" "$d"
+    run_in_fixture VS04 mature "$d" pi
+    local rc=$RUN_RC mis="$RUN_MISMATCH" lines
+    lines="$(grep -c '^MISMATCH:' "$RUN_OUT" || true)"
+    rm -f "$RUN_OUT" "$RUN_ERR"
+    rm -rf "$d/shipped"
+    cp -r "$bak/shipped" "$d/shipped"
+    run_in_fixture VS04 mature "$d" pi
+    local green_rc=$RUN_RC
+    rm -f "$RUN_OUT" "$RUN_ERR"
+    rm -rf "$d" "$bak"
+    record_result "t7: $desc" \
+      "$(test "$rc" -ne 0 && test "${mis#MISMATCH: mature}" != "$mis" && test "$lines" -eq 1 && test "$green_rc" -eq 0; echo $?)"
+  }
+  vs04_negative "removing the refresh duty from pi flips VS04 red, restoring flips green" vs04_neg_remove_pi_duty
+  vs04_negative "moving the refresh to a follow-up commit after landing flips VS04 red, restoring flips green" vs04_neg_reorder_refresh
+  vs04_negative "letting the refresh add a planning number flips VS04 red, restoring flips green" vs04_neg_add_planning_number
+  vs04_negative "letting the refresh re-scope the scenario or drop specs flips VS04 red, restoring flips green" vs04_neg_rescope_scenario
+  vs04_negative "leaving a stale mention uncorrected flips VS04 red, restoring flips green" vs04_neg_stale_mention
+  vs04_negative "restructuring a mention-only roadmap flips VS04 red, restoring flips green" vs04_neg_restructure_mention
+  vs04_negative "citing a commit hash in a refreshed roadmap flips VS04 red, restoring flips green" vs04_neg_commit_hash
+  vs04_negative "reintroducing a design-time disambiguation flips VS04 red, restoring flips green" vs04_neg_disambiguation
 }
 
 selfcheck() {

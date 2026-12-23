@@ -108,6 +108,11 @@ with explicit user confirmation before anything is written — UNLESS the `never
   - Present the hierarchy and the assumptions behind it
   - List alternative scenarios
   - Detail the selected scenario and its state via text and graphs
+
+### Landing refresh (bounded)
+
+When a spec lands, refresh `PROJECT_PLAN.md` to status plus sequencing depth: the spec appears as implemented in every table and diagram that carries it, the calendar bars and milestones it completed are marked done or reached, the narration states what is now true, and the sequencing and decision points its landing resolved are updated. The plan keeps its own exposition level; it is not re-planned: the objective hierarchy, the selected scenario and its rationale, and the effort, duration, and risk figures stay as they are. When the landing contradicts a planning assumption, surface the conflict to the orchestrator with the options and a clear call to action. Record the landing date; if you name the implementation marker, name its deterministic tag path, never a commit hash. Update the plan's `modified_date`.
+
 ### MermaidJS usage rules
 
 - Wrap diagrams in triple backticks with `mermaid`.

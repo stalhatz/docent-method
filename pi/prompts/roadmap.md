@@ -99,6 +99,16 @@ not a step of any workflow.
 7. **Create spec stubs when gaps appear**
    If the discussion reveals a missing capability that has no spec yet, instruct the `spec` subagent to create stub specs. 
 
+### Landing refresh (bounded)
+
+When a spec lands, refresh every roadmap that references it, at the depth its reference deserves:
+
+- **Member** — the spec has a tracked place in the ordering structure: a planned table row, a dependency or sequence node, an ordered scenario step, or a done-section entry. Update it in full as you already update roadmaps: its status becomes implemented with the landing date, it leaves the planned or next set, the next pointer advances, and the sequence after it is adjusted for the dependencies the completion satisfies. An entry that already reads implemented is verified against those facts and corrected if stale.
+- **Mentioned** — prose that assigns no tracked place: another item's rationale, a relationship note, a passing mention. Verify the statement still holds after the landing and correct it minimally when it does not. Restructure nothing for a mention: no row, node, sequence step, or done-section entry is added, moved, or reordered.
+- **Not referenced** — no work.
+
+Keep the roadmap's own structure: a status column stays a status column, a done section receives the item, a dependency diagram marks the node done rather than deleting the record. A roadmap that is both a member and a mentioner is governed by the member refresh, which keeps its mentions true. The refresh adds no planning numbers. Keep to status and sequencing: the ambition, the selected scenario, and the set of specs are not re-discussed or re-scoped. When the landing contradicts a planning assumption, surface the conflict to the orchestrator with the options and a clear call to action. Record the landing date; if you name the implementation marker, name its deterministic tag path, never a commit hash. Update the roadmap's `modified_date`.
+
 ## MermaidJS usage rules
 
 - Wrap diagrams in triple backticks with `mermaid`.

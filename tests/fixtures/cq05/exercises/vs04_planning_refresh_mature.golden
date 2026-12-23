@@ -1,0 +1,15 @@
+VS04 planning-document refresh at landing Mature-age exercise
+orchestrators: refresh duty x2, ordered bump kind -> refresh -> version bump -> squash; discovery lines byte-stable
+version-contract: refresh before the version-file authoring; exceptional direct commit carries it
+skill-accept: refresh before the squash in the single shared skill; discard leaves planning untouched; --no-ff quote and ns/ markers intact
+roadmap-role: bounded refresh x2 (member full, mention verify-and-correct, unreferenced no work, no restructuring, no planning numbers); blocks byte-identical
+projectplanner-role: bounded refresh x2 (diagram status, milestones, narration, sequencing/decision points, no re-planning); blocks byte-identical
+wording: positive rules present; design-time disambiguations absent from every added block
+member: implemented + dated, out of the planned set, next pointer advanced, satisfied dependency resolved, no commit hash cited, modified_date current
+member-already-correct: verified with no edit (not skipped)
+mention: stale statement minimally corrected; rows, nodes, steps, done entries unchanged
+unreferenced: no work; modified_date unchanged
+project-plan: bar done, milestone reached, narration current, sequencing and decision point updated; scenario untouched, no commit hash cited
+independence: roadmaps only -> plan untouched; plan only -> roadmaps untouched; neither -> no work
+flags: refresh runs with never-ask flags present and writes none
+branch-commit: refresh edits ride the squash; no bump, no marker, no tag on the branch commit

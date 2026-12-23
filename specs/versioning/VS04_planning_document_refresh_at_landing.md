@@ -4,6 +4,7 @@ size: medium
 maturity: 9
 modified_date: 2026-12-23
 approaches: [spec-semantics, planning-document-layers, runtime-idiom-parity, meta-managed-separation, opt-in-skills, escalation-and-delegation, questions-worth-asking]
+implemented_git_tag: specs/versioning/VS04_planning_document_refresh_at_landing.md/implemented
 ---
 
 # Planning-document refresh at spec landing
