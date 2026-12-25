@@ -40,6 +40,14 @@
 # `script -qec` the child stdin is a tty, `y` reads back, EOF reads empty/fail,
 # and the child exit code propagates. Listener spike: live loopback -> HTTP 200,
 # closed port -> http_code 000 with curl exit 7, slow listener -> 000 exit 28.
+# CQ08b extends this harness: one install manifest per deployment root at
+# ${XDG_STATE_HOME:-$HOME/.local/state}/docent-method/install-manifest.json (user,
+# relative paths based on HOME) or <project>/.agents/docent-method-install.json
+# (project, relative paths based on PROJECT_DIR); pinned fields schema_version,
+# VERSION, variant, target_scope, ISO-8601 timestamp, and SHA-256 checksums of
+# destination files actually copied and verified, sorted by relative path. No
+# env/flag seam exists in the shipped script: every leg pins HOME and
+# XDG_STATE_HOME to throwaway dirs and drives the real script only.
 # Sets up sandboxed HOME / project dirs and asserts the required behaviors.
 set -u
 
@@ -71,6 +79,7 @@ make_fixture() {
   local fx
   fx="$(mktemp -d)"
   cp "$SCRIPT" "$fx/"
+  cp "$REPO/VERSION" "$fx/VERSION"
   cp -r "$REPO/skills" "$fx/skills"
   cp -r "$REPO/opencode_v2" "$fx/opencode_v2"
   cp "$REPO/opencode_v2.jsonc" "$fx/opencode_v2.jsonc"
@@ -349,6 +358,111 @@ assert_previous_intact() {
 # Count leftover snapshot dirs in TMPDIR.
 snapshot_left_count() {
   ls -d "${TMPDIR:-/tmp}/deployAgentSystem."* 2>/dev/null | wc -l
+}
+
+# ---------------------------------------------------------------------------
+# CQ08b helpers: pinned manifest paths, strict inventory/checksum validation,
+# prior-manifest seeding, and exact drift-line assertions.
+# ---------------------------------------------------------------------------
+manifest_user_path() {
+  echo "$1/.local/state/docent-method/install-manifest.json"
+}
+
+manifest_state_path() {
+  echo "$1/docent-method/install-manifest.json"
+}
+
+manifest_project_path() {
+  echo "$1/.agents/docent-method-install.json"
+}
+
+# assert_manifest_valid <path> <root> <version> <variant> <scope>
+assert_manifest_valid() {
+  python3 - "$@" <<'PYEOF'
+import hashlib, json, re, sys
+path, root, version, variant, scope = sys.argv[1:6]
+TS_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$")
+SHA_RE = re.compile(r"^[0-9a-f]{64}$")
+with open(path, encoding="utf-8") as f:
+    d = json.load(f)
+assert isinstance(d, dict)
+sv = d.get("schema_version")
+assert not isinstance(sv, bool) and isinstance(sv, int) and sv >= 1
+assert d["version"] == version
+assert d["variant"] == variant
+assert d["target_scope"] == scope
+assert isinstance(d["timestamp"], str) and TS_RE.match(d["timestamp"])
+files = d["files"]
+assert isinstance(files, list) and files
+paths = []
+for entry in files:
+    assert isinstance(entry, dict)
+    p = entry["path"]
+    c = entry["checksum"]
+    assert isinstance(p, str) and p and not p.startswith("/") and not p.startswith("./")
+    assert "\\" not in p and all(part not in ("", ".", "..") for part in p.split("/"))
+    assert isinstance(c, str) and SHA_RE.match(c)
+    paths.append(p)
+assert paths == sorted(set(paths))
+assert "docent-method-install.json" not in paths
+assert "install-manifest.json" not in paths
+for entry in files:
+    dest = root + "/" + entry["path"]
+    with open(dest, "rb") as f:
+        h = hashlib.sha256()
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    assert h.hexdigest() == entry["checksum"], dest
+PYEOF
+}
+
+# seed_manifest <path> <root> <version> <variant> <scope> <relative-file...>
+# Writes a valid prior manifest using real checksums of existing destination files.
+seed_manifest() {
+  python3 - "$@" <<'PYEOF'
+import datetime, hashlib, json, os, sys
+path, root, version, variant, scope = sys.argv[1:6]
+entries = []
+for rel in sys.argv[6:]:
+    with open(os.path.join(root, rel), "rb") as f:
+        h = hashlib.sha256(f.read()).hexdigest()
+    entries.append({"path": rel, "checksum": h})
+entries.sort(key=lambda e: e["path"])
+payload = {
+    "schema_version": 1,
+    "version": version,
+    "variant": variant,
+    "target_scope": scope,
+    "timestamp": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "files": entries,
+}
+os.makedirs(os.path.dirname(path), exist_ok=True)
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(payload, f, indent=2)
+    f.write("\n")
+PYEOF
+}
+
+manifest_file_count() {
+  python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["files"]))' "$1"
+}
+
+manifest_field() {
+  python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$1" "$2"
+}
+
+assert_exact_drift_line() {
+  local n="$1" ver="$2" expected
+  expected="warning: $n installed files differ from version $ver (modified outside this deployer)"
+  assert_cmd "cq08b: exact single drift line (N=$n, version=$ver)" \
+    bash -c 'test "$(grep -cxF "$1" <<<"$2")" -eq 1 && ! grep -qF "differ from version" <<<"$3"' _ "$expected" "$LAST_ERR" "$LAST_OUT"
+  assert_cmd "cq08b: no other drift lines (N=$n, version=$ver)" \
+    bash -c 'test "$(grep -cF "differ from version" <<<"$1")" -eq 1' _ "$LAST_ERR"
+}
+
+assert_no_drift_line() {
+  assert_cmd "cq08b: no drift warning" \
+    bash -c '! grep -qF "differ from version" <<<"$1" && ! grep -qF "differ from version" <<<"$2"' _ "$LAST_OUT" "$LAST_ERR"
 }
 
 # ---------------------------------------------------------------------------
@@ -1440,6 +1554,534 @@ test_cq08a_bound_availability_skew() {
   rm -rf "$home" "$stubdir" "$fx"
 }
 
+# ---------------------------------------------------------------------------
+# CQ08b 1 — first-deploy matrix: default/pi x user/project, pinned manifest
+# path, schema fields, relative-path inventory, SHA-256 cross-check, and
+# no-manifest wording. One manifest per deployment root, never one per target.
+# ---------------------------------------------------------------------------
+test_cq08b_first_deploy_matrix() {
+  local ver fx home proj pi_count default_count args scope variant root mpath expect xdg_rc actual expected_sum
+  ver="$(cat "$REPO/VERSION")"
+  pi_count="$(find "$REPO/pi" -type f | wc -l)"
+  default_count=29
+
+  for variant in default pi; do
+    for scope in user project; do
+      fx="$(make_fixture)"
+      home="$(mktemp -d)"
+      proj="$(mktemp -d)"
+      args=()
+      [[ "$variant" == "pi" ]] && args+=(pi)
+      if [[ "$scope" == "project" ]]; then
+        args+=(--project "$proj")
+        root="$proj"
+        mpath="$(manifest_project_path "$proj")"
+      else
+        root="$home"
+        mpath="$(manifest_user_path "$home")"
+      fi
+
+      run_script "$fx" "$home" "${args[@]}"
+      assert_cmd "cq08b first $variant/$scope: exit 0" test "$LAST_RC" -eq 0
+      assert_cmd "cq08b first $variant/$scope: manifest at pinned path" test -s "$mpath"
+      assert_cmd "cq08b first $variant/$scope: no-manifest wording" \
+        grep -qxF "install state: no install state found; deploying $ver (variant=$variant, scope=$scope)" <<<"$LAST_OUT"
+      assert_cmd "cq08b first $variant/$scope: no invented before/after comparison" \
+        bash -c '! grep -qF "previously installed" <<<"$1" && ! grep -qF "install state: already at" <<<"$1"' _ "$LAST_OUT"
+      assert_cmd "cq08b first $variant/$scope: no history pointer" \
+        bash -c '! grep -qF "history:" <<<"$1"' _ "$LAST_OUT"
+      assert_no_drift_line
+      assert_manifest_valid "$mpath" "$root" "$ver" "$variant" "$scope"
+      assert_cmd "cq08b first $variant/$scope: schema_version is 1" \
+        test "$(manifest_field "$mpath" schema_version)" -eq 1
+
+      expect="$default_count"
+      [[ "$variant" == "pi" ]] && expect=$((12 + pi_count))
+      assert_cmd "cq08b first $variant/$scope: inventory has only copied files ($expect)" \
+        test "$(manifest_file_count "$mpath")" -eq "$expect"
+
+      if [[ "$variant" == "default" && "$scope" == "user" ]]; then
+        assert_cmd "cq08b first default/user: config inventory path" \
+          python3 -c 'import json,sys; assert ".config/opencode/opencode.jsonc" in [e["path"] for e in json.load(open(sys.argv[1]))["files"]]' "$mpath"
+        assert_cmd "cq08b first default/user: agent inventory path" \
+          python3 -c 'import json,sys; assert ".config/opencode/agents/orchestrator.md" in [e["path"] for e in json.load(open(sys.argv[1]))["files"]]' "$mpath"
+        assert_cmd "cq08b first default/user: plugin inventory path" \
+          python3 -c 'import json,sys; assert ".config/opencode/plugins/qa-tools/tools.js" in [e["path"] for e in json.load(open(sys.argv[1]))["files"]]' "$mpath"
+        local actual expected_sum
+        actual="$(sha256sum "$root/.config/opencode/opencode.jsonc")"
+        actual="${actual%% *}"
+        expected_sum="$(python3 -c 'import json,sys; print([e["checksum"] for e in json.load(open(sys.argv[1]))["files"] if e["path"]==".config/opencode/opencode.jsonc"][0])' "$mpath")"
+        assert_cmd "cq08b first default/user: sha256sum cross-check on installed config" \
+          test "$actual" = "$expected_sum"
+        assert_cmd "cq08b first default/user: no embedded version metadata in deployed config" \
+          bash -c '! grep -qF "schema_version" "$1"' _ "$root/.config/opencode/opencode.jsonc"
+      fi
+      if [[ "$variant" == "pi" ]]; then
+        assert_cmd "cq08b first pi/$scope: .pi files in inventory" \
+          python3 -c 'import json,sys; assert any(e["path"].startswith(".pi/") for e in json.load(open(sys.argv[1]))["files"])' "$mpath"
+        assert_cmd "cq08b first pi/$scope: no opencode config in inventory" \
+          python3 -c 'import json,sys; assert not any("opencode.jsonc" in e["path"] for e in json.load(open(sys.argv[1]))["files"])' "$mpath"
+      fi
+      if [[ "$scope" == "project" ]]; then
+        assert_cmd "cq08b first $variant/project: no user manifest written" \
+          test ! -e "$(manifest_user_path "$home")"
+        assert_cmd "cq08b first $variant/project: project-relative paths" \
+          python3 -c 'import json,sys; assert all(not e["path"].startswith(".agents/docent-method-install") for e in json.load(open(sys.argv[1]))["files"])' "$mpath"
+      else
+        assert_cmd "cq08b first $variant/user: exactly one manifest under root" \
+          test "$(find "$root" \( -name 'install-manifest.json' -o -name 'docent-method-install.json' \) | wc -l)" -eq 1
+      fi
+      assert_cmd "cq08b first $variant/$scope: no snapshot left" test "$(snapshot_left_count)" -eq 0
+      rm -rf "$fx" "$home" "$proj"
+    done
+  done
+
+  # S1: XDG_STATE_HOME outside HOME relocates the user manifest while
+  # files[].path stays relative to HOME.
+  fx="$(make_fixture)"; home="$(mktemp -d)"; state="$(mktemp -d)"
+  ( cd "$fx" && HOME="$home" XDG_STATE_HOME="$state" bash "./deployAgentSystem.sh" --no-reload ) >/dev/null 2>&1
+  xdg_rc=$?
+  assert_cmd "cq08b XDG split: exit 0" test "$xdg_rc" -eq 0
+  mpath="$(manifest_state_path "$state")"
+  assert_cmd "cq08b XDG split: manifest follows XDG_STATE_HOME" test -s "$mpath"
+  assert_cmd "cq08b XDG split: no manifest under HOME" \
+    bash -c '! find "$1" -name "install-manifest.json" | grep -q .' _ "$home"
+  assert_manifest_valid "$mpath" "$home" "$ver" "default" "user"
+  rm -rf "$fx" "$home" "$state"
+}
+
+# ---------------------------------------------------------------------------
+# CQ08b 2 — transition report cases: differing version with Git-history
+# pointer, same-version replacement, corrupt/missing-field/traversal manifests,
+# and unknown-key tolerance. No release notes are generated.
+# ---------------------------------------------------------------------------
+test_cq08b_transition_reports() {
+  local ver fx home mpath edited
+  ver="$(cat "$REPO/VERSION")"
+
+  # Different version: prior 0.28.0 -> deploying ver, with Git-history pointer.
+  fx="$(make_fixture)"; home="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+  run_script "$fx" "$home"
+  seed_manifest "$mpath" "$home" 0.28.0 default user \
+    .config/opencode/opencode.jsonc .config/opencode/agents/orchestrator.md \
+    .agents/skills/code-quality-review/SKILL.md
+  printf '\n// cq08b prior-version edit\n' >> "$home/.config/opencode/opencode.jsonc"
+  run_script "$fx" "$home"
+  assert_cmd "cq08b differing version: exit 0" test "$LAST_RC" -eq 0
+  assert_cmd "cq08b differing version: exact transition line" \
+    grep -qxF "install state: previously installed 0.28.0 (variant=default, scope=user) -> deploying $ver (variant=default, scope=user)" <<<"$LAST_OUT"
+  assert_cmd "cq08b differing version: Git-history pointer" \
+    grep -qxF "history: check what changed in Git history under Conventional Commits (0.28.0..$ver); no release notes are generated" <<<"$LAST_OUT"
+  assert_exact_drift_line 1 0.28.0
+  assert_cmd "cq08b differing version: files still replaced" \
+    bash -c '! grep -qF "cq08b prior-version edit" "$1"' _ "$home/.config/opencode/opencode.jsonc"
+  assert_cmd "cq08b differing version: no release notes or changelog file created" \
+    bash -c '! find "$1" -iname "*release*note*" -o -iname "*changelog*" | grep -q .' _ "$home"
+  assert_manifest_valid "$mpath" "$home" "$ver" default user
+  rm -rf "$fx" "$home"
+
+  # Same-version redeploy: mutated listed file is replaced, no version change
+  # wording, no history pointer; drift check still warns read-only.
+  fx="$(make_fixture)"; home="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+  run_script "$fx" "$home"
+  edited="$home/.config/opencode/agents/orchestrator.md"
+  printf '\n<!-- cq08b same-version edit -->\n' >> "$edited"
+  run_script "$fx" "$home"
+  assert_cmd "cq08b same-version: exit 0" test "$LAST_RC" -eq 0
+  assert_cmd "cq08b same-version: exact wording" \
+    grep -qxF "install state: already at $ver; replacing with $ver (no version change) (previously variant=default, scope=user -> deploying variant=default, scope=user)" <<<"$LAST_OUT"
+  assert_cmd "cq08b same-version: no history pointer" \
+    bash -c '! grep -qF "history:" <<<"$1"' _ "$LAST_OUT"
+  assert_exact_drift_line 1 "$ver"
+  assert_cmd "cq08b same-version: deploy not skipped (mutated file replaced)" \
+    bash -c '! grep -qF "cq08b same-version edit" "$1"' _ "$edited"
+  assert_manifest_valid "$mpath" "$home" "$ver" default user
+  rm -rf "$fx" "$home"
+
+  # Corrupt JSON, missing required field, and traversal path: warning plus
+  # unknown prior state, no abort, valid new manifest.
+  local leg
+  for leg in "invalid-json" "missing-field" "traversal-path"; do
+    fx="$(make_fixture)"; home="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+    mkdir -p "$(dirname "$mpath")"
+    case "$leg" in
+      invalid-json) printf '{not json at all\n' > "$mpath" ;;
+      missing-field) printf '{"schema_version":1,"version":"0.28.0","variant":"default","target_scope":"user","files":[]}\n' > "$mpath" ;;
+      traversal-path) printf '{"schema_version":1,"version":"0.28.0","variant":"default","target_scope":"user","timestamp":"2026-01-01T00:00:00Z","files":[{"path":"../outside","checksum":"%s"}]}\n' "$(printf 'a%.0s' {1..64})" > "$mpath" ;;
+    esac
+    run_script "$fx" "$home"
+    assert_cmd "cq08b corrupt '$leg': exit 0 (no abort)" test "$LAST_RC" -eq 0
+    assert_cmd "cq08b corrupt '$leg': exact warning on stderr" \
+      grep -qxF "warning: install manifest at $mpath is corrupt or unparseable; treating prior install state as unknown" <<<"$LAST_ERR"
+    assert_cmd "cq08b corrupt '$leg': unknown prior state with deploying version" \
+      grep -qxF "install state: unknown prior install; deploying $ver (variant=default, scope=user)" <<<"$LAST_OUT"
+    assert_cmd "cq08b corrupt '$leg': no history pointer" \
+      bash -c '! grep -qF "history:" <<<"$1"' _ "$LAST_OUT"
+    assert_no_drift_line
+    assert_manifest_valid "$mpath" "$home" "$ver" default user
+    rm -rf "$fx" "$home"
+  done
+
+  # Unknown keys (top-level and entry-level) are tolerated on read.
+  fx="$(make_fixture)"; home="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+  run_script "$fx" "$home"
+  python3 - "$mpath" <<'PYEOF'
+import hashlib, json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["future_top_level"] = {"extra": True}
+d["files"][0]["future_entry_key"] = "ignored"
+with open(p, "w") as f:
+    json.dump(d, f, indent=2)
+    f.write("\n")
+PYEOF
+  printf '\n// cq08b unknown-key drift\n' >> "$home/.config/opencode/opencode.jsonc"
+  run_script "$fx" "$home"
+  assert_cmd "cq08b unknown keys: exit 0" test "$LAST_RC" -eq 0
+  assert_cmd "cq08b unknown keys: prior state parsed (no corrupt warning)" \
+    bash -c '! grep -qF "corrupt or unparseable" <<<"$1"' _ "$LAST_ERR"
+  assert_cmd "cq08b unknown keys: same-version wording" \
+    grep -qxF "install state: already at $ver; replacing with $ver (no version change) (previously variant=default, scope=user -> deploying variant=default, scope=user)" <<<"$LAST_OUT"
+  assert_exact_drift_line 1 "$ver"
+  assert_manifest_valid "$mpath" "$home" "$ver" default user
+  rm -rf "$fx" "$home"
+}
+
+# ---------------------------------------------------------------------------
+# CQ08b 3 — manifest inside the atomic boundary: prior manifest restored
+# byte-for-byte on copy-verification failure, removed on rolled-back first
+# deploy, and next run's report reflecting the restored prior version.
+# ---------------------------------------------------------------------------
+test_cq08b_rollback_manifest() {
+  local ver fx home proj mpath saved
+  ver="$(cat "$REPO/VERSION")"
+
+  # Valid prior manifest + last-target verification failure -> byte-identical.
+  fx="$(make_fixture)"; home="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+  run_script "$fx" "$home"
+  seed_manifest "$mpath" "$home" 0.28.0 default user \
+    .config/opencode/opencode.jsonc .config/opencode/agents/orchestrator.md
+  saved="$(mktemp)"
+  cp "$mpath" "$saved"
+  rm -rf "$fx/opencode_v2_plugin" "$home/.config/opencode/plugins/qa-tools"
+  mkdir -p "$fx/opencode_v2_plugin"
+  run_script "$fx" "$home"
+  assert_cmd "cq08b verify-fail rollback: exit 1" test "$LAST_RC" -eq 1
+  assert_cmd "cq08b verify-fail rollback: prior manifest restored byte-for-byte" cmp -s "$saved" "$mpath"
+  assert_cmd "cq08b verify-fail rollback: prior version preserved" \
+    test "$(manifest_field "$mpath" version)" = 0.28.0
+  assert_cmd "cq08b verify-fail rollback: no snapshot left" test "$(snapshot_left_count)" -eq 0
+
+  # Next good deploy reports the restored prior version, not the failed one.
+  cp -r "$REPO/opencode_v2_plugin" "$fx/opencode_v2_plugin"
+  run_script "$fx" "$home"
+  assert_cmd "cq08b post-rollback report: exit 0" test "$LAST_RC" -eq 0
+  assert_cmd "cq08b post-rollback report: prior 0.28.0 -> deploying $ver" \
+    grep -qxF "install state: previously installed 0.28.0 (variant=default, scope=user) -> deploying $ver (variant=default, scope=user)" <<<"$LAST_OUT"
+  assert_no_drift_line
+  assert_manifest_valid "$mpath" "$home" "$ver" default user
+  rm -rf "$fx" "$home" "$saved"
+
+  # Rolled-back first deploy leaves no manifest behind (negative proof).
+  fx="$(make_fixture)"; home="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+  rm -rf "$fx/opencode_v2_plugin"; mkdir -p "$fx/opencode_v2_plugin"
+  run_script "$fx" "$home"
+  assert_cmd "cq08b first-deploy rollback: exit 1" test "$LAST_RC" -eq 1
+  assert_cmd "cq08b first-deploy rollback: no manifest left behind" test ! -e "$mpath"
+  assert_cmd "cq08b first-deploy rollback: no snapshot left" test "$(snapshot_left_count)" -eq 0
+  rm -rf "$fx" "$home"
+
+  # Project scope: prior manifest restored byte-for-byte on verify failure.
+  fx="$(make_fixture)"; home="$(mktemp -d)"; proj="$(mktemp -d)"
+  mpath="$(manifest_project_path "$proj")"
+  run_script "$fx" "$home" --project "$proj"
+  seed_manifest "$mpath" "$proj" 0.28.0 default project .opencode/opencode.jsonc
+  saved="$(mktemp)"; cp "$mpath" "$saved"
+  rm -rf "$fx/opencode_v2_plugin" "$proj/.opencode/plugins/qa-tools"
+  mkdir -p "$fx/opencode_v2_plugin"
+  run_script "$fx" "$home" --project "$proj"
+  assert_cmd "cq08b project verify-fail rollback: exit 1" test "$LAST_RC" -eq 1
+  assert_cmd "cq08b project verify-fail rollback: prior manifest byte-identical" cmp -s "$saved" "$mpath"
+  assert_cmd "cq08b project verify-fail rollback: no snapshot left" test "$(snapshot_left_count)" -eq 0
+  rm -rf "$fx" "$home" "$proj" "$saved"
+}
+
+# ---------------------------------------------------------------------------
+# CQ08b 4 — reload-triggered rollback (fail-once and fail-always) restores
+# the prior manifest alongside file restore, before the second trigger.
+# ---------------------------------------------------------------------------
+test_cq08b_reload_rollback_manifest() {
+  local ver fx home stubdir log mpath saved mode
+  ver="$(cat "$REPO/VERSION")"
+  fx="$(make_fixture)"
+  start_listener fast
+
+  for mode in fail-once fail-always; do
+    home="$(mktemp -d)"; stubdir="$(mktemp -d)"
+    mpath="$(manifest_user_path "$home")"
+    seed_previous "$home"
+    run_script "$fx" "$home"
+    seed_manifest "$mpath" "$home" 0.28.0 default user \
+      .config/opencode/opencode.jsonc .config/opencode/agents/SENTINEL.txt \
+      .agents/skills/SENTINEL.txt
+    saved="$(mktemp)"; cp "$mpath" "$saved"
+    make_stub_opencode "$stubdir" "$mode" 1 2.5.1 "$home/.config/opencode/agents/orchestrator.md"
+    log="$STUB_LOG"
+    write_registration "$home" "$LISTENER_URL" 2.5.1
+    RAW_PATH_PREFIX="$stubdir"
+    run_script_raw "$fx" "$home"
+    RAW_PATH_PREFIX=""
+    assert_cmd "cq08b reload '$mode': exit 1" test "$LAST_RC" -eq 1
+    assert_cmd "cq08b reload '$mode': exactly two triggers" test "$(stub_reload_count "$log")" -eq 2
+    assert_cmd "cq08b reload '$mode': prior manifest restored byte-for-byte" cmp -s "$saved" "$mpath"
+    assert_cmd "cq08b reload '$mode': no snapshot left" test "$(snapshot_left_count)" -eq 0
+
+    # No stale version claim on the next run, and no false drift warning.
+    run_script "$fx" "$home"
+    assert_cmd "cq08b reload '$mode': next run reports prior 0.28.0" \
+      grep -qxF "install state: previously installed 0.28.0 (variant=default, scope=user) -> deploying $ver (variant=default, scope=user)" <<<"$LAST_OUT"
+    assert_no_drift_line
+    assert_manifest_valid "$mpath" "$home" "$ver" default user
+    rm -rf "$home" "$stubdir" "$saved"
+  done
+
+  stop_listener
+  rm -rf "$fx"
+}
+
+# ---------------------------------------------------------------------------
+# CQ08b 5 — --dry-run and --no-reload parity with prior manifest and drift.
+# ---------------------------------------------------------------------------
+test_cq08b_flag_parity() {
+  local ver fx home stubdir log mpath saved edited
+  ver="$(cat "$REPO/VERSION")"
+  fx="$(make_fixture)"
+  start_listener fast
+
+  # --dry-run: exact report/history/drift lines, read-only, zero service contact.
+  home="$(mktemp -d)"; stubdir="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+  run_script "$fx" "$home"
+  seed_manifest "$mpath" "$home" 0.28.0 default user \
+    .config/opencode/opencode.jsonc .config/opencode/agents/orchestrator.md
+  edited="$home/.config/opencode/opencode.jsonc"
+  printf '\n// cq08b dry-run drift edit\n' >> "$edited"
+  saved="$(mktemp)"; cp "$mpath" "$saved"
+  make_stub_opencode "$stubdir" ok 1 2.5.1 "$home/.config/opencode/agents/orchestrator.md"
+  log="$STUB_LOG"
+  write_registration "$home" "$LISTENER_URL" 2.5.1
+  RAW_PATH_PREFIX="$stubdir"
+  run_script_raw "$fx" "$home" --dry-run
+  RAW_PATH_PREFIX=""
+  assert_cmd "cq08b dry-run drift: exit 0" test "$LAST_RC" -eq 0
+  assert_cmd "cq08b dry-run drift: exact transition line" \
+    grep -qxF "install state: previously installed 0.28.0 (variant=default, scope=user) -> deploying $ver (variant=default, scope=user)" <<<"$LAST_OUT"
+  assert_cmd "cq08b dry-run drift: exact history pointer" \
+    grep -qxF "history: check what changed in Git history under Conventional Commits (0.28.0..$ver); no release notes are generated" <<<"$LAST_OUT"
+  assert_exact_drift_line 1 0.28.0
+  assert_cmd "cq08b dry-run drift: prior manifest byte-identical" cmp -s "$saved" "$mpath"
+  assert_cmd "cq08b dry-run drift: edited destination untouched" \
+    grep -qF 'cq08b dry-run drift edit' "$edited"
+  assert_cmd "cq08b dry-run drift: zero CLI calls" test "$(stub_call_count "$log")" -eq 0
+  assert_cmd "cq08b dry-run drift: no snapshot left" test "$(snapshot_left_count)" -eq 0
+  rm -rf "$home" "$stubdir" "$saved"
+
+  # --dry-run with no manifest and with a corrupt manifest.
+  home="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+  run_script_raw "$fx" "$home" --dry-run
+  assert_cmd "cq08b dry-run no-manifest: no-state wording" \
+    grep -qxF "install state: no install state found; deploying $ver (variant=default, scope=user)" <<<"$LAST_OUT"
+  assert_cmd "cq08b dry-run no-manifest: no manifest written" test ! -e "$mpath"
+  mkdir -p "$(dirname "$mpath")"
+  printf '{bad\n' > "$mpath"
+  run_script_raw "$fx" "$home" --dry-run
+  assert_cmd "cq08b dry-run corrupt: exact warning" \
+    grep -qxF "warning: install manifest at $mpath is corrupt or unparseable; treating prior install state as unknown" <<<"$LAST_ERR"
+  assert_cmd "cq08b dry-run corrupt: unknown prior state" \
+    grep -qxF "install state: unknown prior install; deploying $ver (variant=default, scope=user)" <<<"$LAST_OUT"
+  assert_cmd "cq08b dry-run corrupt: corrupt file untouched" grep -qF '{bad' "$mpath"
+  rm -rf "$home"
+
+  # --no-reload: same lines verbatim, copy-only, manifest inside boundary.
+  home="$(mktemp -d)"; stubdir="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+  run_script "$fx" "$home"
+  seed_manifest "$mpath" "$home" 0.28.0 default user \
+    .config/opencode/opencode.jsonc .config/opencode/agents/orchestrator.md
+  edited="$home/.config/opencode/opencode.jsonc"
+  printf '\n// cq08b no-reload drift edit\n' >> "$edited"
+  make_stub_opencode "$stubdir" ok 2 2.5.1 "$home/.config/opencode/agents/orchestrator.md"
+  log="$STUB_LOG"
+  write_registration "$home" "$LISTENER_URL" 2.5.1
+  RAW_PATH_PREFIX="$stubdir"
+  run_script_raw "$fx" "$home" --no-reload
+  RAW_PATH_PREFIX=""
+  assert_cmd "cq08b --no-reload drift: exit 0" test "$LAST_RC" -eq 0
+  assert_cmd "cq08b --no-reload drift: exact transition line" \
+    grep -qxF "install state: previously installed 0.28.0 (variant=default, scope=user) -> deploying $ver (variant=default, scope=user)" <<<"$LAST_OUT"
+  assert_cmd "cq08b --no-reload drift: exact history pointer" \
+    grep -qxF "history: check what changed in Git history under Conventional Commits (0.28.0..$ver); no release notes are generated" <<<"$LAST_OUT"
+  assert_exact_drift_line 1 0.28.0
+  assert_cmd "cq08b --no-reload drift: edited file replaced" \
+    bash -c '! grep -qF "cq08b no-reload drift edit" "$1"' _ "$edited"
+  assert_cmd "cq08b --no-reload drift: zero CLI calls" test "$(stub_call_count "$log")" -eq 0
+  assert_cmd "cq08b --no-reload drift: no snapshot left" test "$(snapshot_left_count)" -eq 0
+  assert_manifest_valid "$mpath" "$home" "$ver" default user
+  rm -rf "$home" "$stubdir"
+
+  stop_listener
+  rm -rf "$fx"
+}
+
+# ---------------------------------------------------------------------------
+# CQ08b 6 — read-only drift warning: exact N and prior version, warning-only,
+# bounded to the prior inventory (stale and out-of-band files stay invisible).
+# ---------------------------------------------------------------------------
+test_cq08b_drift_bounded() {
+  local ver fx home mpath cfg agent
+  ver="$(cat "$REPO/VERSION")"
+
+  # One listed file edited out of band: exact single line N=1, still deployed.
+  fx="$(make_fixture)"; home="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+  run_script "$fx" "$home"
+  seed_manifest "$mpath" "$home" 0.28.0 default user \
+    .config/opencode/opencode.jsonc .config/opencode/agents/orchestrator.md \
+    .agents/skills/code-quality-review/SKILL.md
+  cfg="$home/.config/opencode/opencode.jsonc"
+  printf '\n// cq08b drift-1\n' >> "$cfg"
+  run_script "$fx" "$home"
+  assert_cmd "cq08b drift N=1: exit 0 (no abort)" test "$LAST_RC" -eq 0
+  assert_exact_drift_line 1 0.28.0
+  assert_cmd "cq08b drift N=1: edited file replaced (no repair/restore)" \
+    bash -c '! grep -qF "cq08b drift-1" "$1" && ! grep -qiE "restor|repair" <<<"$2$3"' _ "$cfg" "$LAST_OUT" "$LAST_ERR"
+  assert_manifest_valid "$mpath" "$home" "$ver" default user
+  rm -rf "$fx" "$home"
+
+  # Two listed files edited: exact single line N=2.
+  fx="$(make_fixture)"; home="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+  run_script "$fx" "$home"
+  seed_manifest "$mpath" "$home" 0.28.0 default user \
+    .config/opencode/opencode.jsonc .config/opencode/agents/orchestrator.md
+  cfg="$home/.config/opencode/opencode.jsonc"
+  agent="$home/.config/opencode/agents/orchestrator.md"
+  printf '\n// cq08b drift-2a\n' >> "$cfg"
+  printf '\n<!-- cq08b drift-2b -->\n' >> "$agent"
+  run_script "$fx" "$home"
+  assert_cmd "cq08b drift N=2: exit 0" test "$LAST_RC" -eq 0
+  assert_exact_drift_line 2 0.28.0
+  assert_cmd "cq08b drift N=2: both edited files replaced" \
+    bash -c '! grep -qF "cq08b drift-2a" "$1" && ! grep -qF "cq08b drift-2b" "$2"' _ "$cfg" "$agent"
+  assert_manifest_valid "$mpath" "$home" "$ver" default user
+  rm -rf "$fx" "$home"
+
+  # Deleted listed file counts as differing (N=1) and is replaced by deploy.
+  fx="$(make_fixture)"; home="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+  run_script "$fx" "$home"
+  seed_manifest "$mpath" "$home" 0.28.0 default user \
+    .config/opencode/opencode.jsonc .config/opencode/agents/orchestrator.md
+  agent="$home/.config/opencode/agents/orchestrator.md"
+  rm -f "$agent"
+  run_script "$fx" "$home"
+  assert_cmd "cq08b drift missing: exit 0" test "$LAST_RC" -eq 0
+  assert_exact_drift_line 1 0.28.0
+  assert_cmd "cq08b drift missing: file restored by normal copy" test -s "$agent"
+  assert_manifest_valid "$mpath" "$home" "$ver" default user
+  rm -rf "$fx" "$home"
+
+  # Stale file from earlier install + newly added out-of-band file: no drift
+  # warning, both survive copy-only deployment, and neither is inventoried.
+  fx="$(make_fixture)"; home="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+  run_script "$fx" "$home"
+  seed_manifest "$mpath" "$home" 0.28.0 default user \
+    .config/opencode/opencode.jsonc .config/opencode/agents/orchestrator.md
+  printf 'stale from earlier install\n' > "$home/.config/opencode/agents/STALE.txt"
+  printf 'added out of band\n' > "$home/.agents/skills/ADDED.txt"
+  run_script "$fx" "$home"
+  assert_cmd "cq08b drift bound: exit 0" test "$LAST_RC" -eq 0
+  assert_no_drift_line
+  assert_cmd "cq08b drift bound: stale file survives" \
+    grep -qxF 'stale from earlier install' "$home/.config/opencode/agents/STALE.txt"
+  assert_cmd "cq08b drift bound: out-of-band file survives" \
+    grep -qxF 'added out of band' "$home/.agents/skills/ADDED.txt"
+  assert_cmd "cq08b drift bound: unlisted files absent from new manifest" \
+    python3 -c 'import json,sys; ps=[e["path"] for e in json.load(open(sys.argv[1]))["files"]]; assert ".config/opencode/agents/STALE.txt" not in ps and ".agents/skills/ADDED.txt" not in ps' "$mpath"
+  assert_manifest_valid "$mpath" "$home" "$ver" default user
+  rm -rf "$fx" "$home"
+}
+
+# ---------------------------------------------------------------------------
+# CQ08b 7 — pre-write abort prints no transition report and writes no
+# manifest; help documents the manifest, transition report and drift warning
+# with a planted-removal negative; no active drift or status flags are added.
+# ---------------------------------------------------------------------------
+test_cq08b_preflight_and_help() {
+  local fx home stubdir log mpath scratch out
+  fx="$(make_fixture)"
+  start_listener fast
+
+  # Pre-write abort (count-fail): no misleading "deploying" line, no manifest.
+  home="$(mktemp -d)"; stubdir="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+  make_stub_opencode "$stubdir" count-fail 1 2.5.1 "$home/.config/opencode/agents/orchestrator.md"
+  log="$STUB_LOG"
+  write_registration "$home" "$LISTENER_URL" 2.5.1
+  RAW_PATH_PREFIX="$stubdir"
+  run_script_raw "$fx" "$home"
+  RAW_PATH_PREFIX=""
+  assert_cmd "cq08b preflight abort: exit 1" test "$LAST_RC" -eq 1
+  assert_cmd "cq08b preflight abort: no install state deploying claim" \
+    bash -c '! grep -qF "install state:" <<<"$1"' _ "$LAST_OUT"
+  assert_cmd "cq08b preflight abort: no manifest written" test ! -e "$mpath"
+  rm -rf "$home" "$stubdir"
+
+  # Non-interactive multi-session gate abort: same pre-report claim.
+  home="$(mktemp -d)"; stubdir="$(mktemp -d)"; mpath="$(manifest_user_path "$home")"
+  make_stub_opencode "$stubdir" ok 2 2.5.1 "$home/.config/opencode/agents/orchestrator.md"
+  log="$STUB_LOG"
+  write_registration "$home" "$LISTENER_URL" 2.5.1
+  RAW_PATH_PREFIX="$stubdir"
+  run_script_raw "$fx" "$home"
+  RAW_PATH_PREFIX=""
+  assert_cmd "cq08b gate abort: exit 1" test "$LAST_RC" -eq 1
+  assert_cmd "cq08b gate abort: no install state deploying claim" \
+    bash -c '! grep -qF "install state:" <<<"$1"' _ "$LAST_OUT"
+  assert_cmd "cq08b gate abort: no manifest written" test ! -e "$mpath"
+  rm -rf "$home" "$stubdir"
+  stop_listener
+
+  # Help documentation for manifest, transition report and drift warning.
+  home="$(mktemp -d)"
+  run_script_raw "$fx" "$home" --help
+  assert_cmd "cq08b help: user manifest path documented" \
+    grep -qF '${XDG_STATE_HOME:-$HOME/.local/state}/docent-method/install-manifest.json' <<<"$LAST_OUT"
+  assert_cmd "cq08b help: project manifest path documented" \
+    grep -qF '<project>/.agents/docent-method-install.json' <<<"$LAST_OUT"
+  assert_cmd "cq08b help: schema version and VERSION documented" \
+    bash -c 'grep -qF "schema version" <<<"$1" && grep -qF "VERSION" <<<"$1"' _ "$LAST_OUT"
+  assert_cmd "cq08b help: variant, scope, ISO-8601 and SHA-256 documented" \
+    bash -c 'grep -qF "variant, target" <<<"$1" && grep -qF "ISO-8601" <<<"$1" && grep -qF "SHA-256" <<<"$1"' _ "$LAST_OUT"
+  assert_cmd "cq08b help: bounded claim documented" \
+    grep -qF 'makes no claim about stale files from' <<<"$LAST_OUT"
+  assert_cmd "cq08b help: transition report cases documented" \
+    bash -c 'grep -qF "transition report" <<<"$1" && grep -qF "no install state was found" <<<"$1" && grep -qF "corrupt manifest" <<<"$1" && grep -qF "same-version replacement" <<<"$1"' _ "$LAST_OUT"
+  assert_cmd "cq08b help: Git history pointer with no release notes documented" \
+    bash -c 'grep -qF "Git history under Conventional Commits" <<<"$1" && grep -qF "no release notes are" <<<"$1"' _ "$LAST_OUT"
+  assert_cmd "cq08b help: read-only bounded drift warning documented" \
+    bash -c 'grep -qF "read-only drift check" <<<"$1" && grep -qF "N installed files differ from the prior version" <<<"$1" && grep -qF "listed in that manifest" <<<"$1"' _ "$LAST_OUT"
+  assert_cmd "cq08b help: warning-only semantics and flag parity documented" \
+    bash -c 'flat="$(tr "\n" " " <<<"$1" | tr -s " ")"; grep -qF "never aborts, restores, repairs" <<<"$flat" && grep -qF -- "--dry-run and --no-reload show the same report and warning" <<<"$flat"' _ "$LAST_OUT"
+  assert_cmd "cq08b help: usage line unchanged with no status/check flags" \
+    bash -c 'grep -qF "Usage: deployAgentSystem.sh [--dry-run] [--no-reload] [--project <dir>] [pi]" <<<"$1" && ! grep -qE -- "--status|--check" <<<"$1"' _ "$LAST_OUT"
+
+  # Planted-removal negative: removing the Install state block loses the docs.
+  scratch="$(mktemp -d)"
+  cp "$SCRIPT" "$scratch/deployAgentSystem.sh"
+  python3 -c 'import sys; p=sys.argv[1]; s=open(p).read(); a=s.index("  Install state:\n"); b=s.index("  Skills (./skills)"); open(p,"w").write(s[:a]+s[b:])' "$scratch/deployAgentSystem.sh"
+  out="$(bash "$scratch/deployAgentSystem.sh" --help)"
+  assert_cmd "cq08b help planted-removal: manifest path documentation gone" \
+    bash -c '! grep -qF "docent-method-install.json" <<<"$1"' _ "$out"
+  assert_cmd "cq08b help planted-removal: other help sections survive" \
+    grep -qF 'Usage: deployAgentSystem.sh' <<<"$out"
+  rm -rf "$scratch" "$fx" "$home"
+}
+
 main() {
   test_core_bugfix
   test_strict_mode
@@ -1461,6 +2103,13 @@ main() {
   test_cq08a_indeterminate
   test_cq08a_dryrun_help_validation
   test_cq08a_bound_availability_skew
+  test_cq08b_first_deploy_matrix
+  test_cq08b_transition_reports
+  test_cq08b_rollback_manifest
+  test_cq08b_reload_rollback_manifest
+  test_cq08b_flag_parity
+  test_cq08b_drift_bounded
+  test_cq08b_preflight_and_help
 
   echo
   echo "==== SUMMARY: $PASS passed, $FAIL failed ===="

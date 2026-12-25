@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ---------------------------------------------------------------------------
-# CQ01/CQ06/CQ07/CQ08: robust, transactional deployment of the whole agent system.
+# CQ01/CQ06/CQ07/CQ08/CQ08b: robust, transactional deployment of the whole agent system.
 #
 # Two deployable tracks (CQ08): the default deploys the orchestrated OpenCode
 # agents (opencode_v2) + its configuration opencode_v2.jsonc, installed under
@@ -30,6 +30,14 @@ set -euo pipefail
 # machine that previously installed the retired V1 tree may therefore still
 # show stale V1 files at its destinations after this install; the script does
 # not remove them.
+#
+# CQ08b: one destination-side install manifest is written per deployment root
+# inside the existing snapshot/verify/rollback boundary, and a pre-write
+# transition report names the prior and deploying version, variant and scope.
+# A read-only drift warning, bounded to the prior manifest's inventory, notes
+# out-of-band changes without aborting, restoring, repairing or skipping.
+# Because deployment is copy-only, the manifest attests only to the files the
+# last successful deployment wrote, not to stale or out-of-band files.
 #
 # - Runs under set -euo pipefail.
 # - Validates CLI args before any work.
@@ -90,6 +98,26 @@ Usage: deployAgentSystem.sh [--dry-run] [--no-reload] [--project <dir>] [pi]
     then asks for confirmation; a non-interactive stdin cannot confirm, so
     the run aborts before writing anything. The pi variant is always
     copy-only and never contacts an OpenCode service.
+
+  Install state:
+    Each deployment writes one manifest for its deployment root:
+    ${XDG_STATE_HOME:-$HOME/.local/state}/docent-method/install-manifest.json for
+    user installs, or <project>/.agents/docent-method-install.json for --project.
+    It records the schema version, the version from VERSION, variant, target
+    scope, an ISO-8601 timestamp, and SHA-256 checksums of the destination files
+    written by the last successful deployment to that root. Because deployment
+    copies without purging, the manifest makes no claim about stale files from
+    earlier installs or files changed out of band afterwards.
+    Before writing, the script prints a transition report: the previously
+    installed version, variant and scope alongside the ones being deployed, or
+    that no install state was found, or a warning for a corrupt manifest, or a
+    same-version replacement with no version change. When versions differ it
+    points to Git history under Conventional Commits; no release notes are
+    generated. With a valid prior manifest, a read-only drift check prints one
+    warning when N installed files differ from the prior version, bounded to the
+    files listed in that manifest. The warning never aborts, restores, repairs
+    or skips the deployment, and --dry-run and --no-reload show the same report
+    and warning.
 
   Skills (./skills) are always deployed to .agents/skills — the cross-harness
   Agent Skills location shared by opencode, pi, Codex, Cursor, and Copilot.
@@ -213,6 +241,211 @@ dst_final_for() {
   fi
 }
 
+# CQ08b — one install manifest per deployment root, plus the version being
+# deployed (root VERSION) and the target descriptors used to build its inventory
+# from the files actually copied and verified.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -f "$SCRIPT_DIR/VERSION" ]]; then
+  DEPLOY_VERSION="$(tr -d '\r\n' < "$SCRIPT_DIR/VERSION")"
+elif [[ -f "$PWD/VERSION" ]]; then
+  DEPLOY_VERSION="$(tr -d '\r\n' < "$PWD/VERSION")"
+else
+  # Standalone copied script (e.g. recreated fixtures) without a root VERSION.
+  DEPLOY_VERSION="unknown"
+fi
+if [[ -n "$PROJECT_DIR" ]]; then
+  DEPLOY_ROOT="$PROJECT_DIR"
+  MANIFEST_PATH="$PROJECT_DIR/.agents/docent-method-install.json"
+  DEPLOY_SCOPE="project"
+else
+  DEPLOY_ROOT="$HOME"
+  MANIFEST_PATH="${XDG_STATE_HOME:-$HOME/.local/state}/docent-method/install-manifest.json"
+  DEPLOY_SCOPE="user"
+fi
+DEPLOY_VARIANT="${VARIANT:-default}"
+
+TARGET_SPECS=()
+for i in "${!SRC[@]}"; do
+  dst_final_for "$i"
+  TARGET_SPECS+=("${KIND[i]}"$'\t'"${SRC[i]}"$'\t'"$_DST")
+done
+
+# Embedded manifest helper: strict tolerant read, pre-write transition report
+# and bounded read-only drift check, atomic write and self-verification.
+# All checksums use SHA-256 over raw destination bytes in 64 KiB chunks.
+manifest_helper() {
+  python3 - "$@" <<'PYEOF'
+import datetime
+import hashlib
+import json
+import os
+import re
+import sys
+
+TS_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$")
+SHA_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def safe_rel(p):
+    if not isinstance(p, str) or not p or p.startswith("/") or p.startswith("./"):
+        return False
+    if "\\" in p:
+        return False
+    return all(part not in ("", ".", "..") for part in p.split("/"))
+
+
+def load_manifest(path):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        if not isinstance(d, dict):
+            return None
+        sv = d.get("schema_version")
+        if isinstance(sv, bool) or not isinstance(sv, int) or sv < 1:
+            return None
+        for key in ("version", "variant", "target_scope", "timestamp"):
+            val = d.get(key)
+            if not isinstance(val, str) or not val:
+                return None
+        if not TS_RE.match(d["timestamp"]):
+            return None
+        files = d.get("files")
+        if not isinstance(files, list):
+            return None
+        for entry in files:
+            if not isinstance(entry, dict):
+                return None
+            if not safe_rel(entry.get("path")):
+                return None
+            csum = entry.get("checksum")
+            if not isinstance(csum, str) or not SHA_RE.match(csum):
+                return None
+        return d
+    except Exception:
+        return None
+
+
+def resolve(root, rel):
+    return os.path.join(root, *rel.split("/"))
+
+
+def report_mode(args):
+    manifest_path, root, version, variant, scope = args[:5]
+    prior = load_manifest(manifest_path)
+    if prior is None:
+        if os.path.exists(manifest_path):
+            print("warning: install manifest at %s is corrupt or unparseable; treating prior install state as unknown" % manifest_path, file=sys.stderr)
+            print("install state: unknown prior install; deploying %s (variant=%s, scope=%s)" % (version, variant, scope))
+        else:
+            print("install state: no install state found; deploying %s (variant=%s, scope=%s)" % (version, variant, scope))
+        return 0
+
+    pv, pv0, ps0 = prior["version"], prior["variant"], prior["target_scope"]
+    if pv == version:
+        print("install state: already at %s; replacing with %s (no version change) (previously variant=%s, scope=%s -> deploying variant=%s, scope=%s)" % (version, version, pv0, ps0, variant, scope))
+    else:
+        print("install state: previously installed %s (variant=%s, scope=%s) -> deploying %s (variant=%s, scope=%s)" % (pv, pv0, ps0, version, variant, scope))
+        print("history: check what changed in Git history under Conventional Commits (%s..%s); no release notes are generated" % (pv, version))
+
+    differing = 0
+    for entry in prior["files"]:
+        try:
+            if sha256_file(resolve(root, entry["path"])).lower() != entry["checksum"].lower():
+                differing += 1
+        except OSError:
+            differing += 1
+    if differing:
+        print("warning: %d installed files differ from version %s (modified outside this deployer)" % (differing, pv), file=sys.stderr)
+    return 0
+
+
+def write_mode(args):
+    manifest_path, root, version, variant, scope = args[:5]
+    specs = args[5:]
+    entries = {}
+    for spec in specs:
+        kind, src, dst = spec.split("\t", 2)
+        if kind == "file":
+            dests = [dst]
+        else:
+            dests = []
+            for dirpath, dirnames, filenames in os.walk(src):
+                dirnames.sort()
+                for name in sorted(filenames):
+                    full = os.path.join(dirpath, name)
+                    if os.path.isfile(full):
+                        dests.append(os.path.join(dst, os.path.relpath(full, src)))
+        for dest in dests:
+            rel = os.path.relpath(dest, root).replace(os.sep, "/")
+            if not safe_rel(rel):
+                print("error: unsafe manifest path for %s" % dest, file=sys.stderr)
+                return 1
+            try:
+                entries[rel] = sha256_file(dest)
+            except OSError:
+                print("error: could not checksum deployed file %s" % dest, file=sys.stderr)
+                return 1
+    if not entries:
+        print("error: no deployed files to record in manifest", file=sys.stderr)
+        return 1
+    files = [{"path": p, "checksum": c} for p, c in sorted(entries.items())]
+    payload = {
+        "schema_version": 1,
+        "version": version,
+        "variant": variant,
+        "target_scope": scope,
+        "timestamp": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "files": files,
+    }
+    tmp = manifest_path + ".tmp"
+    try:
+        os.makedirs(os.path.dirname(manifest_path), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2)
+            f.write("\n")
+        os.replace(tmp, manifest_path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+    written = load_manifest(manifest_path)
+    if (written is None or written["schema_version"] != 1 or written["version"] != version
+            or written["variant"] != variant or written["target_scope"] != scope
+            or written["files"] != files):
+        print("error: manifest self-verification failed for %s" % manifest_path, file=sys.stderr)
+        return 1
+    for entry in written["files"]:
+        try:
+            if sha256_file(resolve(root, entry["path"])).lower() != entry["checksum"].lower():
+                print("error: manifest self-verification failed for %s" % manifest_path, file=sys.stderr)
+                return 1
+        except OSError:
+            print("error: manifest self-verification failed for %s" % manifest_path, file=sys.stderr)
+            return 1
+    return 0
+
+
+mode = sys.argv[1]
+if mode == "report":
+    sys.exit(report_mode(sys.argv[2:]))
+if mode == "write":
+    sys.exit(write_mode(sys.argv[2:]))
+sys.exit(2)
+PYEOF
+}
+
+report_transition_and_drift() {
+  manifest_helper report "$MANIFEST_PATH" "$DEPLOY_ROOT" "$DEPLOY_VERSION" "$DEPLOY_VARIANT" "$DEPLOY_SCOPE" || :
+}
+
 # Step 4 — --dry-run short-circuit (no snapshot, no writes, exit 0)
 if [[ "$DRY_RUN" -eq 1 ]]; then
   if [[ -n "$PROJECT_DIR" ]]; then
@@ -227,6 +460,7 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
   else
     echo "dry-run: activation=reload planned (a running OpenCode service will be reloaded after verified copies)"
   fi
+  report_transition_and_drift
   for i in "${!SRC[@]}"; do
     dst_final_for "$i"
     echo "dry-run: would copy ${SRC[i]} -> $_DST (kind=${KIND[i]})"
@@ -360,6 +594,10 @@ print(len(data))' 2>/dev/null)"; then
 
 activation_preflight
 
+# CQ08b: transition report and bounded read-only drift check run only after
+# the activation pre-flight warning gate passes, and before the first write.
+report_transition_and_drift
+
 # Phase 4 trigger: exactly one bounded reload, in the project directory for
 # --project targets and the caller's unchanged cwd otherwise.
 TRIGGER_OUT=""
@@ -421,8 +659,17 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# CQ08b: the single install manifest joins the snapshot destinations as one
+# more entry (never a copy target, so truthful counts and the copy plan stand).
+SNAP_DST=()
 for i in "${!SRC[@]}"; do
   dst_final_for "$i"
+  SNAP_DST+=("$_DST")
+done
+SNAP_DST+=("$MANIFEST_PATH")
+
+for i in "${!SNAP_DST[@]}"; do
+  _DST="${SNAP_DST[i]}"
   key="t$i"
   if [[ -e "$_DST" ]]; then
     existed=1
@@ -487,6 +734,13 @@ for i in "${!SRC[@]}"; do
     exit 1
   fi
 done
+
+# Step 7b — CQ08b: write and self-verify the single install manifest after all
+# copied files have verified, while the snapshot root is still retained.
+if ! manifest_helper write "$MANIFEST_PATH" "$DEPLOY_ROOT" "$DEPLOY_VERSION" "$DEPLOY_VARIANT" "$DEPLOY_SCOPE" "${TARGET_SPECS[@]}"; then
+  echo "error: verification failed for $MANIFEST_PATH; restoring snapshot" >&2
+  exit 1
+fi
 
 # Step 8 — Phase 4: activation. Runs before SUCCESS=1 while the snapshot root
 # is still retained, so a trigger failure can roll back through the same

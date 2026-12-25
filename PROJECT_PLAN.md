@@ -1,5 +1,5 @@
 ---
-modified_date: 2026-12-09
+modified_date: 2026-12-25
 approaches: [atomic-state-changes, skills-location, runtime-idiom-parity, planning-document-layers]
 ---
 
@@ -70,6 +70,7 @@ The VISION repositioning created three specs. None is scheduled by this plan; th
 - **DC03 (coherence subagent)** — the only RM02 item hard-gated on **CQ04's verify stage** (heaviest prompt surface; cheapest to author once prompts are single-sourced); DC05 follows. *(Tension surfaced 2026-09-16: DC03's own spec now calls this dependency "soft, advisory sequencing (not prerequisite)"; the plan retains the roadmap's hard gate pending the user's call.)*
 - **SO01 / EL01** — no sequence: un-roadmapped loose stubs (EL01 hosted by RM02, deferred); each awaits its own elaboration decision. **DM01** — no sequence, closed: implemented 2026-09-10 outside roadmaps, and it supersedes MC01.
 - **CQ06 / PI01 / DO02** — no sequence yet: created 2026-09-16 and un-roadmapped. CQ06's placement relative to CQ04 is an open decision (D5), not a scheduled change.
+- **CQ08b** — no sequence: implemented 2026-12-25 as an un-roadmapped amendment to CQ08a (destination-side install manifest, pre-write transition report, bounded read-only drift warning; minor bump 0.29.0 → 0.30.0), claiming no roadmap row; no dependency, milestone, or decision point changes.
 
 ## Decision points
 
@@ -112,6 +113,8 @@ This serves the vision directly: the "portable, installable" promise is repaired
 **Progress (2026-09-04):** the document-coherence roadmap was **accepted** as RM02 — superseding the old DC01 stub; six stubs created (DC01–DC05 plus EL01, hosted and deferred). VISION principle 3 was amended the same day to its advisory-machinery form; the roadmap's assumptions cite it. CQ01 status unchanged — implemented, QA-passed. **CQ02 is implemented and verified 66/66** — `npm test` works out of the box with zero knobs — so **M1's both halves are achieved** (deploy script via CQ01 2026-08-30 + `npm test` via CQ02 2026-09-04); the scenario's next spec is CQ03.
 
 **Progress (2026-09-16):** VISION was repositioned to **agentic by default** and trimmed to **two variants** (`opencode_agentic/`, now `opencode_v2/`; `pi/`); the "nothing installed" positioning was retired; **MC01 is superseded by DM01**; **CQ04's mechanism is reopened** for Capability-sourcing rung (a); the `variant-scope` approach theme was replaced by **runtime-idiom parity**; and three specs were created — **CQ06** (agentic-by-default deployment), **PI01** (pi method parity), **DO02** (front-door repositioning). This plan has been re-synced to those facts; its sequence is unchanged, with two proposals (D5 and the DC03 gating tension) recorded for the user.
+
+**Progress (2026-12-25):** **CQ08b is implemented** (minor bump 0.29.0 → 0.30.0; implementation tag `specs/code_quality/CQ08b_deploy_install_manifest.md/implemented`) — `deployAgentSystem.sh` now writes one destination-side install manifest per deployment root inside the atomic snapshot/verify/rollback boundary, prints a pre-write transition report from the prior manifest (with a Git-history pointer when versions differ), and emits a bounded read-only drift warning for prior-inventory files modified outside this deployer; the deployment integration harness grew to 542 assertions. The amendment claims no roadmap row, so the sequence, selected scenario, calendar bars, milestones, and decision points are unchanged.
 
 ### Milestones
 
